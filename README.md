@@ -8,6 +8,8 @@ The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attent
 
 Sprint: 25 November to 9 December 2026. G1 now has a standalone desktop/XR capture harness. Open `godot/project.godot` in **Godot 4.7.2-stable** and run it; desktop is the default and requires no headset. See [G1 controls, interfaces and pending acceptance](docs/g1-capture.md). Depth rendering, backend integration and physical Quest acceptance remain pending.
 
+Engine: **Godot 4.7.2-stable** (standard build).
+
 | Date | Milestone |
 | --- | --- |
 | 1 Dec | Single-model end-to-end VR loop on the lab PC with measured latency; model B chosen |
