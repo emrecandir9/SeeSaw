@@ -8,6 +8,7 @@ signal capture_completed(snapshot: CaptureSnapshot)
 
 @onready var desktop: Camera3D = $DesktopHead
 @onready var headset: XRCamera3D = $XROrigin3D/XRCamera3D
+@onready var left: XRController3D = $XROrigin3D/LeftHand
 @onready var right: XRController3D = $XROrigin3D/RightHand
 @onready var rig: SeeSawCaptureRig = $CaptureRig
 @onready var status: Label = $Debug/Status
@@ -16,9 +17,15 @@ var last_capture: CaptureSnapshot
 var aim_hit: Dictionary = {}
 var _pending_trigger := false
 var _pitch := 0.0
+var _left_marker: MeshInstance3D
+var _right_marker: MeshInstance3D
+var _aim_beam: MeshInstance3D
+var _last_tracking := ""
+var _xr_evidence := false
 
 func _ready() -> void:
 	_install_desktop_actions()
+	_xr_evidence = "--xr-evidence" in OS.get_cmdline_user_args()
 	var xr := XRServer.find_interface("OpenXR")
 	var force_desktop := "--desktop" in OS.get_cmdline_user_args()
 	if not force_desktop and xr != null:
@@ -30,9 +37,14 @@ func _ready() -> void:
 		headset.make_current()
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		right.button_pressed.connect(_controller_button)
+		if calibration_enabled:
+			_add_xr_markers()
 	status.text = "XR active (hardware validation pending)" if xr_active else "Desktop mode | no capture yet"
 	rig.capture_completed.connect(_on_capture)
-	rig.capture_failed.connect(func(reason: String): status.text = reason)
+	rig.capture_failed.connect(_on_capture_failed)
+	print("G1 startup: XR active=%s, evidence=%s" % [xr_active, _xr_evidence])
+	if _xr_evidence and not xr_active:
+		push_warning("OpenXR not initialized; desktop fallback is not A1 evidence")
 	if calibration_enabled:
 		_add_calibration_target()
 
@@ -66,8 +78,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		desktop.rotation.x = _pitch
 
 func _controller_button(action: String) -> void:
-	if action == "trigger_click" and right.get_has_tracking_data():
-		_pending_trigger = true
+	if action == "trigger_click":
+		if _xr_evidence:
+			print("G1 right trigger: tracked=%s" % right.get_has_tracking_data())
+		if right.get_has_tracking_data():
+			_pending_trigger = true
 
 func _head_has_tracking() -> bool:
 	var xr := XRServer.find_interface("OpenXR")
@@ -79,14 +94,16 @@ func _physics_process(delta: float) -> void:
 		var direction := Basis(Vector3.UP, desktop.rotation.y) * Vector3(axes.x, 0, axes.y)
 		desktop.position += direction * 2.0 * delta
 	_update_aim()
+	if xr_active:
+		_update_xr_diagnostics()
 	if _pending_trigger:
 		_pending_trigger = false
 		if xr_active and (not _head_has_tracking() or not right.get_has_tracking_data()):
-			status.text = "Tracking unavailable; capture skipped"
+			_on_capture_failed("Tracking unavailable; capture skipped")
 			return
 		var head: Camera3D = headset if xr_active else desktop
 		if not rig.request_capture(head.global_transform, aim_hit):
-			status.text = "Capture busy; previous image retained"
+			_on_capture_failed("Capture busy or unavailable; previous image retained")
 
 func _update_aim() -> void:
 	if xr_active and not right.get_has_tracking_data():
@@ -110,12 +127,88 @@ func _update_aim() -> void:
 		aim_hit = {"position": CaptureSnapshot._v3(hit.position), "normal": CaptureSnapshot._v3(hit.normal)}
 	aim_updated.emit(aim_hit.duplicate(true))
 
+func _add_xr_markers() -> void:
+	# Calibration-only geometry, excluded from RGB capture.
+	_left_marker = _make_marker(left, Color(0.2, 0.65, 1.0))
+	_right_marker = _make_marker(right, Color(1.0, 0.7, 0.15))
+	_aim_beam = MeshInstance3D.new()
+	var beam := BoxMesh.new()
+	beam.size = Vector3(0.008, 0.008, 1.0)
+	_aim_beam.mesh = beam
+	_aim_beam.material_override = _debug_material(Color(1.0, 0.7, 0.15))
+	_aim_beam.layers = 2
+	_aim_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aim_beam.visible = false
+	right.add_child(_aim_beam)
+
+
+func _make_marker(parent: Node3D, color: Color) -> MeshInstance3D:
+	var marker := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.035
+	sphere.height = 0.07
+	marker.mesh = sphere
+	marker.material_override = _debug_material(color)
+	marker.layers = 2
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	marker.visible = false
+	parent.add_child(marker)
+	return marker
+
+
+func _debug_material(color: Color) -> StandardMaterial3D:
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = color
+	return material
+
+
+func _update_xr_diagnostics() -> void:
+	var head_ok := _head_has_tracking()
+	var left_ok := left.get_has_tracking_data()
+	var right_ok := right.get_has_tracking_data()
+	var tracking := "head=%s left=%s right=%s" % [head_ok, left_ok, right_ok]
+
+	if tracking != _last_tracking:
+		_last_tracking = tracking
+		print("G1 tracking: " + tracking)
+
+	if is_instance_valid(_left_marker):
+		_left_marker.visible = head_ok and left_ok
+
+	if is_instance_valid(_right_marker):
+		_right_marker.visible = head_ok and right_ok
+
+	if is_instance_valid(_aim_beam):
+		_aim_beam.visible = head_ok and right_ok
+		var distance := 3.0
+		if not aim_hit.is_empty():
+			var p: Array = aim_hit["position"]
+			var target := Vector3(p[0], p[1], p[2])
+			distance = clampf(right.global_position.distance_to(target), 0.02, 100.0)
+		_aim_beam.scale.z = distance
+		_aim_beam.position.z = -distance * 0.5
+
+
+func _on_capture_failed(reason: String) -> void:
+	status.text = reason
+	if _xr_evidence:
+		print("G1 capture rejected: " + reason)
+
+
 func _on_capture(snapshot: CaptureSnapshot) -> void:
 	last_capture = snapshot
 	var image := Image.new()
 	image.load_png_from_buffer(snapshot.rgb_png)
 	$Debug/Preview.texture = ImageTexture.create_from_image(image)
 	status.text = "Captured %s | %s" % [snapshot.probe_id, "depth attached" if snapshot.projection_ready() else "RGB only: awaiting B1 depth"]
+	if xr_active and _xr_evidence:
+		print("G1 capture: %s | depth=%s | aim=%s" % [
+			snapshot.probe_id,
+			snapshot.projection_ready(),
+			snapshot.aim_hit
+		])
+		_save_capture()
 	capture_completed.emit(snapshot)
 
 func _save_capture() -> void:
@@ -146,6 +239,8 @@ func _save_capture() -> void:
 			status.text = "RGB saved, but depth export failed"
 			return
 	status.text = "Saved capture in " + ProjectSettings.globalize_path(folder)
+	if _xr_evidence:
+		print("G1 saved: " + ProjectSettings.globalize_path(path))
 
 func _add_calibration_target() -> void:
 	# G1-only color/orientation fixture; not Biswarup's DemoWorld.
