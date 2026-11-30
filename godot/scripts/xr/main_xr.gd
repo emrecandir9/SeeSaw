@@ -4,6 +4,8 @@ extends Node3D
 signal aim_updated(hit: Dictionary)
 signal capture_completed(snapshot: CaptureSnapshot)
 
+const G2Bridge = preload("res://scripts/network/capture_bridge.gd")
+
 @export var calibration_enabled := true
 
 @onready var desktop: Camera3D = $DesktopHead
@@ -22,6 +24,7 @@ var _right_marker: MeshInstance3D
 var _aim_beam: MeshInstance3D
 var _last_tracking := ""
 var _xr_evidence := false
+var _g2
 
 func _ready() -> void:
 	_install_desktop_actions()
@@ -47,6 +50,22 @@ func _ready() -> void:
 		push_warning("OpenXR not initialized; desktop fallback is not A1 evidence")
 	if calibration_enabled:
 		_add_calibration_target()
+	_setup_g2()
+
+func _setup_g2() -> void:
+	var args := OS.get_cmdline_user_args()
+	var mock_mode := "--g2-mock" in args
+	var real_mode := "--g2-real" in args
+	if mock_mode and real_mode:
+		push_warning("Select only one G2 backend mode")
+		return
+	if not mock_mode and not real_mode:
+		return
+	_g2 = G2Bridge.new()
+	add_child(_g2)
+	_g2.configure($Debug, mock_mode)
+	capture_completed.connect(_g2.submit_capture)
+
 
 func _install_desktop_actions() -> void:
 	var keys := {"move_forward": KEY_W, "move_back": KEY_S, "move_left": KEY_A, "move_right": KEY_D, "capture": KEY_SPACE}
@@ -98,6 +117,9 @@ func _physics_process(delta: float) -> void:
 		_update_xr_diagnostics()
 	if _pending_trigger:
 		_pending_trigger = false
+		if _g2 != null and _g2.is_busy():
+			status.text = "Backend busy; capture skipped"
+			return
 		if xr_active and (not _head_has_tracking() or not right.get_has_tracking_data()):
 			_on_capture_failed("Tracking unavailable; capture skipped")
 			return

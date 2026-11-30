@@ -60,9 +60,22 @@ def main():
                 return run.returncode
         finally:
             for process in processes:
-                process.terminate()
+                if process.poll() is not None:
+                    continue
+                if os.name == "nt":
+                    subprocess.run(
+                        ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                        capture_output=True,
+                        check=False,
+                    )
+                else:
+                    process.terminate()
             for process in processes:
-                process.wait(timeout=10)
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait(timeout=5)
 
 
 if __name__ == "__main__":
