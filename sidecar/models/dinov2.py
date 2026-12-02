@@ -101,7 +101,9 @@ class RealBackend:
             if out.upsample is not None:
                 out.upsample()
             encoder.synchronize()
+            cluster_patches(out.features, K)  # the first K-means imports scikit-learn: seconds, not on a probe
             log.info("warm-up of %s on %s took %.0f ms", model_id, self.device, (time.perf_counter() - started) * 1000)
+        match_groups(np.zeros((K, 1)), np.zeros((K, 1)))  # builds the 8! permutation table once
 
     def handle(self, req: ProbeRequest, scenario: str) -> dict:
         if scenario != "valid":
