@@ -4,15 +4,14 @@
 
 | Branch | Purpose | How it changes |
 | --- | --- | --- |
-| `main` | Tested releases | Pull request from `develop` only |
-| `develop` | Integration branch, always runnable | Pull requests from task branches |
+| `main` | The only shared branch, always runnable | Pull requests from task branches |
 | `<name>/<issue>-<topic>` | One task or issue | Push freely |
 
-Both `main` and `develop` are protected: no direct pushes, no force pushes, no deletion.
+`main` is protected: no direct pushes, no force pushes, no deletion.
 
 ## Pull requests
 
-Every pull request into `main` or `develop` needs:
+Every pull request into `main` needs:
 
 1. **CI passing.** The `CI passed` check must be green.
 2. **One approval from a teammate.** You cannot approve your own pull request. A new push after approval needs a fresh approval.
@@ -20,7 +19,7 @@ Every pull request into `main` or `develop` needs:
 
 In the description, link the issue (`Closes #12`), list the scenes you changed, and say how and on which machine you tested it (lab PC, laptop desktop mode, or mock sidecar). The template asks for all of this.
 
-Keep pull requests small and merge them daily where possible. Use **squash merge** for task branches into `develop`, and a **merge commit** for `develop` into `main`. Branches are deleted automatically after merging.
+Keep pull requests small and merge them daily where possible. Use **squash merge** for task branches into `main`. Branches are deleted automatically after merging.
 
 ## Scene ownership
 
@@ -39,7 +38,7 @@ Use the **Task** template for planned work. Give each issue its ID from the plan
 
 ## CI
 
-CI runs on every pull request and on every push to `main` and `develop`. It currently checks:
+CI runs on every pull request and on every push to `main`. It currently checks:
 
 - no merge conflict markers
 - no files larger than 50 MB
