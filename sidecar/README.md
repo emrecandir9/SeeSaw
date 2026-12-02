@@ -91,6 +91,16 @@ pytest -q
 
 CI installs only `requirements.txt`, so the real-model tests (`tests/test_dinov2.py`, `test_encoders.py`, `test_featup.py`) are skipped there. Run them locally with `requirements-ml.txt` installed; `SEESAW_DEVICE=cpu pytest -q tests/test_dinov2.py` forces the CPU path.
 
+## Repeatability run (plan p.11)
+
+With the server running (real models, FeatUp, on the lab machine):
+
+```bash
+python -m tools.bench_probe --runs 10 --json bench.json
+```
+
+Probes each fixture image `--runs` times in its own session, matching each probe against the previous one as the client does (E3). Prints the first probe of the run as cold and the warm median and min–max per model and stage (encode, cluster, featup, assign, match, server total, client round trip), plus how many warm label maps equal the previous one. It prints a warning against a mock server. The server's warm-up runs the encoders, FeatUp, K-means and the matching table, so the cold probe no longer pays the scikit-learn import (about 10 s on a Mac before 3 Dec).
+
 ## Model B comparison (E4, 30 Nov; decided 2 Dec)
 
 ```bash
@@ -134,6 +144,16 @@ python tools/make_fixtures.py --with-real   # also recompute model A with DINO v
 | `processing/history.py` | Centroids of recent probes per session and model |
 | `processing/matching.py` | E3 matching: one-to-one group assignment by centroid cosine similarity (numpy only) |
 | `tools/make_fixtures.py` | Fixture generator |
+
+## Attributions
+
+| Component | Source | License |
+| --- | --- | --- |
+| DINO v1 ViT-S/16 (model A) | [facebookresearch/dino](https://github.com/facebookresearch/dino), Caron et al., *Emerging Properties in Self-Supervised Vision Transformers*, ICCV 2021 | Apache 2.0 |
+| DINOv2 ViT-S/14 (model B) | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2), Oquab et al., *DINOv2: Learning Robust Visual Features without Supervision*, TMLR 2024 | Apache 2.0 |
+| FeatUp JBU upsamplers | [mhamilton723/FeatUp](https://github.com/mhamilton723/FeatUp), Fu et al., *FeatUp: A Model-Agnostic Framework for Features at Any Resolution*, ICLR 2024 | MIT |
+| CLIP fork (comparison only) | [mhamilton723/CLIP](https://github.com/mhamilton723/CLIP) | MIT |
+| Test images | the paper's scenes, see `fixtures/images/ATTRIBUTION.md` | see that file |
 
 ## Notes
 
