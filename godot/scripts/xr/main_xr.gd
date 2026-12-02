@@ -105,7 +105,14 @@ func _controller_button(action: String) -> void:
 
 func _head_has_tracking() -> bool:
 	var xr := XRServer.find_interface("OpenXR")
-	return xr != null and xr.is_initialized() and xr.get_tracking_status() == XRInterface.XR_NORMAL_TRACKING
+	if xr == null or not xr.is_initialized():
+		return false
+	# OpenXR 4.7.2 updates the head pose confidence, not the generic tracking_status.
+	var tracker := XRServer.get_tracker("head") as XRPositionalTracker
+	if tracker == null:
+		return false
+	var pose := tracker.get_pose("default")
+	return pose != null and pose.has_tracking_data and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH
 
 func _physics_process(delta: float) -> void:
 	if not xr_active:

@@ -142,7 +142,11 @@ func _ready() -> void:
 	if OS.has_feature("android"):
 		get_tree().on_request_permissions_result.connect(_on_permission)
 		# Requests every dangerous permission in the manifest: CAMERA and horizonos HEADSET_CAMERA.
-		if OS.request_permissions():
+		# It returns false while any of them is denied (the plugin's eye tracking too), and an already
+		# granted camera sends no result, so check the camera permissions themselves.
+		var granted := OS.get_granted_permissions()
+		var camera_granted := "android.permission.CAMERA" in granted and "horizonos.permission.HEADSET_CAMERA" in granted
+		if OS.request_permissions() or camera_granted:
 			_start_camera()
 		else:
 			_set_source_text("Waiting for camera permission: answer the prompt in the headset")
