@@ -11,11 +11,29 @@ import warnings
 import numpy as np
 import torch
 
-from contract import GRID, K, ContractError, ProbeRequest, build_result, ok_body, unavailable
-from processing.grouping import cluster_patches, group_attention, relabel_by_height, upsample_nearest
+from contract import GRID, IMAGE_SIZE, K, ContractError, ProbeRequest, build_result, ok_body, unavailable
+from processing.grouping import (
+    cluster_patches,
+    group_attention,
+    order_centroids,
+    pixel_labels,
+    relabel_by_height,
+    upsample_nearest,
+)
 from processing.history import ProbeHistory
 
-from models.base import IMAGENET_MEAN, IMAGENET_STD, EncoderOutput, QKVClsAttention, finish, pick_device, synchronize, to_input  # noqa: F401
+from models.base import (  # noqa: F401
+    IMAGENET_MEAN,
+    IMAGENET_STD,
+    EncoderOutput,
+    QKVClsAttention,
+    channel_norm,
+    finish,
+    jbu_upsample,
+    pick_device,
+    synchronize,
+    to_input,
+)
 
 HUB_REPO = "facebookresearch/dinov2:7764ea0f912e53c92e82eb78a2a1631e92725fc8"
 MODEL_ID = "dinov2_vits14"
@@ -23,10 +41,19 @@ log = logging.getLogger("seesaw.dinov2")
 
 
 class Dinov2Encoder:
-    def __init__(self, device: str):
+    def __init__(self, device: str, upsampler: str = "nearest"):
+        if upsampler not in ("nearest", "featup"):
+            raise ValueError(f"upsampler must be 'nearest' or 'featup', got {upsampler!r}")
         self.device = device
-        # TODO(E2): load through FeatUp's hub (plan p.7) and take the backbone from it;
-        # keep the attention hook below. Verify FeatUp wraps this same dinov2_vits14.
+        self.upsampler = upsampler
+        self.execution_path: str | None = None
+        self._jbu = None
+        if upsampler == "featup":
+            # Our pinned backbone + FeatUp's upsampler weights; plan p.7 allows another copy of the
+            # backbone if it gives the same features (checked in tests/test_featup.py).
+            from models.featup_jbu import load_jbu
+
+            self._jbu, self.execution_path = load_jbu(device)
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")  # xFormers availability notices
             # skip_validation: the fork check calls the GitHub API (60 requests/hour unauthenticated)
@@ -42,7 +69,13 @@ class Dinov2Encoder:
     def encode(self, image: np.ndarray) -> EncoderOutput:
         x = to_input(image, IMAGENET_MEAN, IMAGENET_STD, self.device)
         tokens = self.model.forward_features(x)["x_norm_patchtokens"][0]  # (256, 384)
-        return finish(tokens, self._attention.cls_row[0], GRID)
+        # FeatUp's featurizer output (use_norm=True): K-means centroids and FeatUp's
+        # upsampled features then live in the same space.
+        low = channel_norm(tokens)
+        out = finish(low, self._attention.cls_row[0], GRID)
+        if self._jbu is not None:
+            out.upsample = lambda: jbu_upsample(self._jbu, low, x, GRID)  # 16x16 -> 256x256 -> 224x224
+        return out
 
 
 class RealBackend:
@@ -54,7 +87,9 @@ class RealBackend:
 
     def warm_up(self) -> None:
         started = time.perf_counter()
-        self.encoder.encode(np.zeros((224, 224, 3), dtype=np.uint8))
+        out = self.encoder.encode(np.zeros((224, 224, 3), dtype=np.uint8))
+        if out.upsample is not None:
+            out.upsample()
         self.encoder.synchronize()
         log.info("warm-up on %s took %.0f ms", self.device, (time.perf_counter() - started) * 1000)
 
@@ -76,21 +111,28 @@ class RealBackend:
 
         raw_labels, centroids = cluster_patches(out.features, K)
         patch_labels = relabel_by_height(raw_labels.reshape(GRID, GRID), K)
-        ordered = np.zeros_like(centroids)
-        for old in range(K):  # reorder centroids to the new IDs
-            mask = raw_labels.reshape(GRID, GRID) == old
-            if mask.any():
-                ordered[patch_labels[mask][0]] = centroids[old]
+        ordered = order_centroids(raw_labels, patch_labels, centroids)
         t2 = time.perf_counter()
 
+        # Paper and plan p.6: group mean of the patch attention over each group's patches.
         attention = group_attention(patch_labels, out.patch_attention, K)
-        labels = upsample_nearest(patch_labels)
+        featup_ms = 0.0
+        if out.upsample is not None:
+            f0 = time.perf_counter()
+            pixels = out.upsample()  # (224*224, 384)
+            featup_ms = (time.perf_counter() - f0) * 1000
+            labels = pixel_labels(pixels, patch_labels, ordered, (IMAGE_SIZE, IMAGE_SIZE))
+            timings["featup"] = round(featup_ms, 2)
+            upsampler = "featup_jbu"
+        else:
+            labels = upsample_nearest(patch_labels)
+            upsampler = "nearest"
         t3 = time.perf_counter()
 
         timings["encode"] = round((t1 - t0) * 1000, 2)
         timings["cluster"] = round((t2 - t1) * 1000, 2)
-        timings["assign"] = round((t3 - t2) * 1000, 2)
+        timings["assign"] = round((t3 - t2) * 1000 - featup_ms, 2)
 
         self.history.store(req.session_id, MODEL_ID, req.probe_id, ordered)
-        result = build_result(MODEL_ID, labels, attention, "nearest", None, timings)
+        result = build_result(MODEL_ID, labels, attention, upsampler, None, timings)
         return ok_body(req.probe_id, "real", [result], 0.0)

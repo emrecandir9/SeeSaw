@@ -2,7 +2,8 @@
 preparation and the CLS-to-patch attention hook for q/k/v attention modules
 (DINOv2, DINO v1, timm ViT)."""
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 import numpy as np
 import torch
@@ -17,6 +18,8 @@ class EncoderOutput:
     features: np.ndarray  # (grid*grid, dim) float32, L2-normalized rows
     patch_attention: np.ndarray  # (grid, grid) float32, CLS-to-patch, mean over heads
     attention_row_sum: float  # full CLS row incl. CLS itself; ~1.0
+    # FeatUp mode only: () -> (224*224, dim) float32 pixel features, L2-normalized, row-major.
+    upsample: Callable[[], np.ndarray] | None = field(default=None, repr=False)
 
 
 def pick_device(pref: str = "auto") -> str:
@@ -42,6 +45,34 @@ def to_input(image: np.ndarray, mean, std, device: str) -> torch.Tensor:
     mean = torch.tensor(mean, device=device).view(1, 3, 1, 1)
     std = torch.tensor(std, device=device).view(1, 3, 1, 1)
     return (x - mean) / std
+
+
+def channel_norm(tokens: torch.Tensor) -> torch.Tensor:
+    """FeatUp's ChannelNorm (use_norm=True): LayerNorm over the feature dim. Its
+    checkpoint has no weights for it, so the affine part is the identity."""
+    return torch.nn.functional.layer_norm(tokens, tokens.shape[-1:])
+
+
+def load_upsampler(device: str, model_id: str, upsampler: str):
+    """(FeatUp JBU module, execution path) in featup mode, (None, None) in nearest mode."""
+    if upsampler not in ("nearest", "featup"):
+        raise ValueError(f"upsampler must be 'nearest' or 'featup', got {upsampler!r}")
+    if upsampler == "nearest":
+        return None, None
+    from models.featup_jbu import load_jbu
+
+    return load_jbu(device, model_id)
+
+
+@torch.inference_mode()
+def jbu_upsample(jbu: torch.nn.Module, low: torch.Tensor, x: torch.Tensor, grid: int) -> np.ndarray:
+    """FeatUp JBU on the channel-normed patch tokens (grid*grid, dim), guided by the input x,
+    16x up, resized to the input size if needed (DINOv2: 256 -> 224) -> (224*224, dim), L2-normalized."""
+    high = jbu(low.reshape(grid, grid, -1).permute(2, 0, 1)[None], x)
+    if high.shape[-2:] != x.shape[-2:]:
+        high = torch.nn.functional.interpolate(high, x.shape[-2:], mode="bilinear", align_corners=False)
+    high = torch.nn.functional.normalize(high.float(), dim=1)
+    return high[0].permute(1, 2, 0).reshape(-1, high.shape[1]).cpu().numpy()
 
 
 def finish(tokens: torch.Tensor, cls_row: torch.Tensor, grid: int) -> EncoderOutput:
