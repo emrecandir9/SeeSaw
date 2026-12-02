@@ -11,7 +11,7 @@ Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and m
 | A | DINO v1 ViT-S/16 | `dino_vits16` | 14 × 14 | Painted on the room everywhere |
 | B | DINOv2 ViT-S/14 | `dinov2_vits14` | 16 × 16 | Inside the comparison lens |
 
-The team chose these on 2 Dec 2026, after the 30 Nov model B comparison (below). Until then DINOv2 was model A and the server ran it alone. The IDs are set in one place, `MODEL_A` and `MODEL_B` in `models/candidates.py`; the Godot client's `MODEL_A` constants must match. The server loads both at startup; `/health` lists A first. A probe runs only the models it asks for, so with the lens off it costs one model, with the lens on two (about 50 ms each, warm, on jessica with FeatUp).
+The team chose these on 2 Dec 2026, after the 30 Nov model B comparison (below). Until then DINOv2 was model A and the server ran it alone. The IDs are set in one place, `MODEL_A` and `MODEL_B` in `models/candidates.py`; the Godot client's `MODEL_A` constants must match. The server loads both at startup; `/health` lists A first. A probe runs only the models it asks for, so with the lens off it costs one model, with the lens on two (warm on jessica with FeatUp, 3 Dec: about 46 ms for DINO v1 and 53 ms for DINOv2, 103 ms server total for a paired probe; see [the run](../docs/evidence/e3/jessica-bench-2026-12-03.md)).
 
 ## Setup
 
