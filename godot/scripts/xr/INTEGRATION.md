@@ -24,10 +24,12 @@ The bridge applies the entire response through `overlay.apply_response` before
 acknowledging it. Failed or refused responses keep the previous overlay/history.
 R resets the session and overlay together on desktop.
 
-A small diagnostic label above the right controller shows Ready, Processing,
+A small diagnostic label 1.2 metres ahead of the headset, below the view centre, shows Ready, Processing,
 Applied #N, or the failure reason. It is excluded from capture layer 1 and does
 not replace Yernur's latency HUD. It was added after the headset tester reported
-that the trigger's effect was unclear despite successful backend results.
+that the trigger's effect was unclear despite successful backend results. The
+wearer confirmed Applied #N increases per capture; the label was moved away from
+the controller after they reported it was too close to read comfortably.
 
 Android defaults to native OpenXR and real inference. Desktop without a G2 flag
 retains the calibration harness, preserving Biswarup's standalone viewer/tests.
@@ -111,3 +113,6 @@ the local ADB service restored an authorized transport after the user accepted i
   acceptance, real model-B/lens, final headset HUD and optional MR remain open.
 - Quest logs report subsampled foveation was disabled due to rendering features;
   it did not prevent successful probes, but performance needs target-machine review.
+- Native visual disconnect/reconnect acceptance remains unconfirmed. The temporary
+  USB forwarding removal was restored; desktop failure/retry assertions passed.
+  The backend is left listening on PC loopback port 8765 for continued headset use.

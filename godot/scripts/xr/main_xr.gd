@@ -79,13 +79,13 @@ func _setup_g2() -> void:
 	if xr_active:
 		# Integration diagnostics only; Yernur still owns the final latency HUD.
 		_capture_feedback = Label3D.new()
-		_capture_feedback.position = Vector3(0, 0.12, -0.05)
-		_capture_feedback.pixel_size = 0.0015
+		_capture_feedback.position = Vector3(0, -0.28, -1.2)
+		_capture_feedback.pixel_size = 0.0012
 		_capture_feedback.font_size = 32
 		_capture_feedback.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_capture_feedback.layers = 2 # Never appears in the model's RGB capture.
 		_capture_feedback.text = "Ready\nRight trigger: capture"
-		right.add_child(_capture_feedback)
+		headset.add_child(_capture_feedback)
 		_g2.feedback_changed.connect(_show_capture_feedback)
 	capture_completed.connect(_g2.submit_capture)
 
