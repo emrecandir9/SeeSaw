@@ -1,0 +1,200 @@
+{
+  "environment": {
+    "date": "2026-11-25T18:43",
+    "platform": "macOS-26.6.2-arm64-arm-64bit",
+    "device": "mps",
+    "torch": "2.15.0",
+    "commit": "8d306f8",
+    "runs": 10
+  },
+  "images": {
+    "image1": [
+      {
+        "model_id": "dinov2_vits14",
+        "grid": 16,
+        "encode_ms": {
+          "median": 10.45,
+          "min": 9.79,
+          "max": 21.16
+        },
+        "cluster_ms": {
+          "median": 9.28,
+          "min": 8.92,
+          "max": 12.18
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 6.13,
+          "top3_share": 0.069
+        },
+        "featup": null,
+        "ari_vs_a": 1.0
+      },
+      {
+        "model_id": "clip_vitb16",
+        "grid": 14,
+        "encode_ms": {
+          "median": 19.07,
+          "min": 18.21,
+          "max": 19.52
+        },
+        "cluster_ms": {
+          "median": 9.49,
+          "min": 9.21,
+          "max": 10.49
+        },
+        "memory_mb": 360.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 30.19,
+          "top3_share": 0.37
+        },
+        "featup": null,
+        "ari_vs_a": 0.265
+      },
+      {
+        "model_id": "dino_vits16",
+        "grid": 14,
+        "encode_ms": {
+          "median": 12.92,
+          "min": 6.38,
+          "max": 21.4
+        },
+        "cluster_ms": {
+          "median": 8.15,
+          "min": 7.63,
+          "max": 13.19
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 5.03,
+          "top3_share": 0.06
+        },
+        "featup": null,
+        "ari_vs_a": 0.403
+      },
+      {
+        "model_id": "vit_s16_sup",
+        "grid": 14,
+        "encode_ms": {
+          "median": 11.13,
+          "min": 10.05,
+          "max": 12.02
+        },
+        "cluster_ms": {
+          "median": 7.42,
+          "min": 7.31,
+          "max": 10.03
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 19.46,
+          "top3_share": 0.213
+        },
+        "featup": null,
+        "ari_vs_a": 0.387
+      }
+    ],
+    "image2": [
+      {
+        "model_id": "dinov2_vits14",
+        "grid": 16,
+        "encode_ms": {
+          "median": 10.67,
+          "min": 9.98,
+          "max": 11.44
+        },
+        "cluster_ms": {
+          "median": 8.68,
+          "min": 8.36,
+          "max": 9.49
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 5.17,
+          "top3_share": 0.052
+        },
+        "featup": null,
+        "ari_vs_a": 1.0
+      },
+      {
+        "model_id": "clip_vitb16",
+        "grid": 14,
+        "encode_ms": {
+          "median": 19.35,
+          "min": 18.57,
+          "max": 20.21
+        },
+        "cluster_ms": {
+          "median": 10.43,
+          "min": 9.97,
+          "max": 11.65
+        },
+        "memory_mb": 360.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 21.91,
+          "top3_share": 0.281
+        },
+        "featup": null,
+        "ari_vs_a": 0.188
+      },
+      {
+        "model_id": "dino_vits16",
+        "grid": 14,
+        "encode_ms": {
+          "median": 18.68,
+          "min": 17.4,
+          "max": 22.03
+        },
+        "cluster_ms": {
+          "median": 8.38,
+          "min": 7.91,
+          "max": 9.32
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 3.83,
+          "top3_share": 0.042
+        },
+        "featup": null,
+        "ari_vs_a": 0.457
+      },
+      {
+        "model_id": "vit_s16_sup",
+        "grid": 14,
+        "encode_ms": {
+          "median": 13.97,
+          "min": 11.7,
+          "max": 21.31
+        },
+        "cluster_ms": {
+          "median": 8.12,
+          "min": 7.54,
+          "max": 10.22
+        },
+        "memory_mb": 112.7,
+        "attention": {
+          "row_sum": 1.0,
+          "finite": true,
+          "peakedness": 30.74,
+          "top3_share": 0.241
+        },
+        "featup": null,
+        "ari_vs_a": 0.34
+      }
+    ]
+  }
+}

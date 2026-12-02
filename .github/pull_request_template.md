@@ -1,4 +1,4 @@
-<!-- Target branch: `develop` for task work, `main` only for releases. -->
+<!-- Target branch: `main`. -->
 
 ## What
 
