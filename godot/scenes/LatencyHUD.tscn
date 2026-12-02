@@ -1,0 +1,66 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/latency_hud.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="plate"]
+transparency = 1
+no_depth_test = true
+shading_mode = 0
+albedo_color = Color(0.03, 0.04, 0.06, 0.78)
+render_priority = 10
+
+[sub_resource type="QuadMesh" id="plate_mesh"]
+material = SubResource("plate")
+size = Vector2(0.3, 0.12)
+
+[node name="LatencyHUD" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Panel" type="Node3D" parent="."]
+
+[node name="Background" type="MeshInstance3D" parent="Panel"]
+layers = 2
+cast_shadow = 0
+mesh = SubResource("plate_mesh")
+
+[node name="Mode" type="Label3D" parent="Panel"]
+layers = 2
+cast_shadow = 0
+pixel_size = 0.0005
+double_sided = false
+no_depth_test = true
+render_priority = 11
+outline_render_priority = 10
+font_size = 30
+outline_size = 6
+horizontal_alignment = 0
+vertical_alignment = 0
+text = "Backend"
+
+[node name="Status" type="Label3D" parent="Panel"]
+layers = 2
+cast_shadow = 0
+pixel_size = 0.0005
+double_sided = false
+no_depth_test = true
+render_priority = 11
+outline_render_priority = 10
+font_size = 30
+outline_size = 6
+horizontal_alignment = 0
+vertical_alignment = 0
+text = "Status"
+
+[node name="Timings" type="Label3D" parent="Panel"]
+layers = 2
+cast_shadow = 0
+pixel_size = 0.0005
+double_sided = false
+no_depth_test = true
+render_priority = 11
+outline_render_priority = 10
+font_size = 26
+outline_size = 6
+horizontal_alignment = 0
+vertical_alignment = 0
+text = "Timings"

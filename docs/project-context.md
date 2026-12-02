@@ -4,7 +4,7 @@ The user adopted `docs/plan/SeeSaw_Implementation_Plan_v2.pdf` (25 Nov 2026) as 
 
 Gloria owns MainXR, CaptureRig, project settings, OpenXR actions and XR/network scripts. Never edit Biswarup's DemoWorld or Yernur's ComparisonLens, LatencyHUD or MRMode scenes; coordinate via written interfaces. B1 owns rendering/capture depth; G1 defines the camera and stores the returned depth. See CONTRIBUTING and CODEOWNERS for the complete map.
 
-Work from develop on owner/task branches and PR back into develop. Required policy: green `CI passed`, one current teammate approval, resolved review conversations; fresh changes need fresh approval. Do not push to protected branches or merge stacked work without checking prerequisites. Squash task PRs into develop; preserve main for tested releases.
+Work on owner/task branches from main and PR back into main. Required policy: green `CI passed`, one current teammate approval, resolved review conversations; fresh changes need fresh approval. Do not push to protected branches or merge stacked work without checking prerequisites. Squash task PRs into main; releases are tags on main.
 
 G1 physical test is due 28 Nov on the lab PC and Quest 3S. The user does not currently have the headset and can obtain it soon. Desktop development continues; A1/A2 remain unverified until hardware and depth integration evidence exists. API freeze: 27 Nov. Milestones: 1 Dec single-model loop/model B choice, 8 Dec full integration, 9 Dec acceptance/release candidate. MR and post-release camera work stay off the critical path.
 
