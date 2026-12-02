@@ -4,6 +4,10 @@ Owner: Biswarup. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation
 
 This is a first, desktop-tested increment. It is **not** lab-PC or Quest 3S acceptance: see [Evidence](#evidence).
 
+## Try it in Godot (no headset, no sidecar)
+
+Open `godot/project.godot` in Godot 4.7.2, open `scenes/DemoWorldViewer.tscn` and press **F6** (Run Current Scene). WASD moves, hold the right mouse button to look, click or Space captures, **L** toggles the comparison lens, **R** resets the overlay. A capture paints the room using the contract fixtures; the colored groups are a fixed picture, not an analysis of the room. `DemoWorld.tscn` alone has no camera by design: it is a child scene for `MainXR`.
+
 ## What is here
 
 | File | Purpose |
@@ -13,6 +17,7 @@ This is a first, desktop-tested increment. It is **not** lab-PC or Quest 3S acce
 | `godot/scripts/overlay/overlay_controller.gd` (`SeeSawOverlay`) | Applies a response to the surfaces, aimed-group highlight, reset. |
 | `godot/shaders/seesaw_overlay.gdshader` | The overlay (`material_overlay`). |
 | `godot/shaders/capture_depth.gdshader` | Packs linear depth into an 8-bit image. |
+| `godot/scenes/DemoWorldViewer.tscn`, `scripts/overlay/demo_viewer.gd` | Desktop viewer described above (not part of the release assembly). |
 | `godot/scripts/overlay/test_*.gd` | Rendered tests, see [Tests](#tests). |
 
 ## Wiring (for G3 assembly)
