@@ -34,6 +34,8 @@ func _run() -> void:
 	var timings: Label3D = hud.get_node("Panel/Timings")
 	var mode: Label3D = hud.get_node("Panel/Mode")
 	check(hud.status_kind == "ready", "Starts ready")
+	for node: Node in hud.find_children("*", "VisualInstance3D", true, false):
+		check((node as VisualInstance3D).layers == 2, "%s is on layer 2 only, so captures do not see it" % node.name)
 
 	# Busy: the elapsed time counts up while the request runs.
 	client.state_changed.emit("requesting", "s-1")

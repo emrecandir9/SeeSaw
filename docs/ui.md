@@ -13,7 +13,7 @@ After every completed probe:
 - **Timings, all in ms.** Client total (submit to validated reply, measured by the G2 client), capture to result (from the G1 capture timestamp, when the context has `captured_usec`), server total (no upload or network), and each model's `encode`, `cluster`, `featup`, `assign` and `match` stage. `-` means the stage did not run (`null` in the response). Times under 10 ms keep two decimals so a 0.03 ms stage does not read as zero.
 - **Model identity.** Each result's model ID, its role (`A` or `B`, when `set_model_ids` was called) and its upsampler. `nearest` is shown as `(not FeatUp)`, because it does not satisfy A4.
 
-The panel is a world-space node (`Label3D`s on a dark plate), not a `CanvasLayer`, because a `CanvasLayer` is not drawn into the XR view. It renders on top of the scene, in both eyes and on the desktop.
+The panel is a world-space node (`Label3D`s on a dark plate), not a `CanvasLayer`, because a `CanvasLayer` is not drawn into the XR view. It renders on top of the scene, in both eyes and on the desktop. All of it is on render layer 2, which the capture camera (cull mask 1) does not see, so the panel never appears in the image sent to the model.
 
 ## Wiring it in (assembly)
 
@@ -50,5 +50,6 @@ godot --headless --path godot --script res://scripts/ui/test_latency_hud.gd
 | [hud_busy.png](evidence/y1/hud_busy.png) | Busy, 0.5 s into the 800 ms mock delay |
 | [hud_mock_applied.png](evidence/y1/hud_mock_applied.png) | Mock paired result applied: client total 822.5 ms, server total 817.2 ms, both models' stages (the mock reports 0.00 for every stage) |
 | [hud_error.png](evidence/y1/hud_error.png) | Backend unreachable: the error is shown and the previous timings stay |
+| [hud_real_applied.png](evidence/y1/hud_real_applied.png) | Real backend (`server.py`, DINOv2 ViT-S/14 on CUDA, RTX 3060, torch 2.14.0+cu130), `sidecar/fixtures/images/image1.png`, 10th consecutive probe (warm): client total 62.7 ms, capture to result 63.9 ms, server total 46.0 ms, encode 6.71 ms, cluster 36.8 ms, assign 0.04 ms, FeatUp and matching not run |
 
-Still open for A9: readability in the Quest headset (text size and position), and real stage timings from the real backend on the lab PC once the assembly wires the HUD into `MainXR`.
+The real-backend run is on a development machine, not the lab PC. Still open for A9: readability in the Quest headset (text size and position), and lab-PC timings once the assembly wires the HUD into `MainXR`.

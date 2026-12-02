@@ -13,6 +13,8 @@ extends Node3D
 ## Every completed probe shows each model's stage times, the server total and the client total in ms,
 ## the model IDs, the upsampler and the backend mode. A mock result is labeled MOCK, never shown as real.
 ## The status line shows ready, busy (with elapsed time), applied, discarded, error and reset.
+## Every visual is on render layer 2, which the capture camera (cull mask 1) does not see, so the panel
+## never ends up in the image sent to the model.
 
 const RESET_PREFIX := "Scene/session reset" # ProbeClient.reset_session() detail
 const STAGES: Array[String] = ["encode", "cluster", "featup", "assign", "match"]
