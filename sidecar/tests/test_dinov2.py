@@ -215,6 +215,28 @@ def test_paired_request_runs_each_model():
     assert backend.history.get("s-1", "dino_vits16", "p-ab") is not None
     assert backend.history.get("s-1", "dinov2_vits14", "p-ab") is not None
 
+
+def test_paired_models_get_the_same_image():
+    """E4 / A8: both models consume the identical decoded capture."""
+    seen = []
+
+    class Recording:
+        def encode(self, image):
+            seen.append(image.copy())
+            return super().encode(image)
+
+    class RecordingA(Recording, ConstantV1Encoder): ...
+
+    class RecordingB(Recording, ConstantEncoder): ...
+
+    image = np.random.default_rng(0).integers(0, 256, (224, 224, 3), dtype=np.uint8)
+    RealBackend([RecordingA(), RecordingB()], ProbeHistory()).handle(
+        request(image, "p-ab", models=("dino_vits16", "dinov2_vits14")), "valid"
+    )
+    assert len(seen) == 2
+    np.testing.assert_array_equal(seen[0], image)
+    np.testing.assert_array_equal(seen[1], image)
+
 def test_features_follow_channel_norm(encoder):
     import torch
 
