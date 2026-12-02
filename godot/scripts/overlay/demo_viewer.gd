@@ -7,7 +7,11 @@ extends Node3D
 ## model B), NOT an analysis of this room: this shows the rendering, not the model. The real loop
 ## is MainXR with --g2-real once the assembly (G3) wires DemoWorld in.
 ##
-## Controls: WASD move, hold right mouse to look, left click or Space = capture (paints the overlay),
+## In a headset (godot --path godot res://scenes/DemoWorldViewer.tscn --xr-mode on): the right trigger
+## captures (Gloria's MainXR), the LEFT controller holds the lens disc, the left trigger toggles it.
+## The VR path is NOT yet verified on hardware.
+##
+## Desktop controls: WASD move, hold right mouse to look, left click or Space = capture (paints the overlay),
 ## L = lens on/off (a disc held in front of you: model B inside, model A outside), R = reset overlay.
 
 const FIXTURE := "../sidecar/fixtures/contract/paired_valid.json"
@@ -31,6 +35,8 @@ func _ready() -> void:
 	demo.attach_aim_source(main)
 	demo.overlay.set_model_ids(MODEL_A, MODEL_B)
 	main.capture_completed.connect(_on_capture)
+	if main.xr_active:
+		main.get_node("XROrigin3D/LeftHand").button_pressed.connect(_on_left_button)
 	_response = _load_fixture()
 	_help = Label.new()
 	_help.position = Vector2(16, 360)
@@ -79,7 +85,19 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_update_help("Overlay reset")
 
 
+func _on_left_button(action: String) -> void:
+	if action == "trigger_click":
+		lens_on = not lens_on
+		_update_help("Lens %s" % ("on" if lens_on else "off"))
+
+
 func _process(_delta: float) -> void:
+	if main.xr_active:
+		# The disc is held out in front of the left controller, facing along its pointing direction.
+		var hand: XRController3D = main.get_node("XROrigin3D/LeftHand")
+		var forward := -hand.global_basis.z
+		demo.overlay.set_lens(hand.global_position + forward * 0.35, forward, 0.18, lens_on and hand.get_has_tracking_data())
+		return
 	var head: Camera3D = main.get_node("DesktopHead")
 	var forward := -head.global_basis.z
 	demo.overlay.set_lens(head.global_position + forward * 1.3, forward, 0.4, lens_on)
