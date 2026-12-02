@@ -6,7 +6,7 @@ Desktop-tested against the mock and the real DINOv2 sidecar. It is **not** lab-P
 
 ## Try it: open Godot, press F6
 
-1. Start a sidecar from `sidecar/`: `python server.py --mock` (fixture maps, labeled MOCK on the HUD; has a model B) or `python server.py` (the real model with FeatUp; on a machine without FeatUp, `python server.py --upsampler nearest`). The real server has no model B until it is chosen.
+1. Start a sidecar from `sidecar/`: `python server.py --mock` (fixture maps, labeled MOCK on the HUD; has a model B) or `python server.py` (the real model with FeatUp; on a machine without FeatUp, `python server.py --upsampler nearest`). The real server serves model A (DINO v1) and model B (DINOv2).
 2. Open `godot/project.godot` in Godot 4.7.2 and press **Play** (F5): the start menu opens; choose **Virtual room**. (Or open `scenes/UIPreview.tscn` and press **F6**.)
 
 Desktop controls: WASD move, hold the right mouse button to look, click or Space capture, **L** lens on/off, **F** pin the lens in the world, mouse wheel lens distance, **[ ]** lens size, **R** reset. The backend is `http://127.0.0.1:8765/probe` unless the `SEESAW_ENDPOINT` environment variable says otherwise.

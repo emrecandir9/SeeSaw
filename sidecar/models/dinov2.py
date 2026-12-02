@@ -1,4 +1,6 @@
-"""Frozen DINOv2 ViT-S/14: patch features and last-layer CLS-to-patch attention.
+"""Model B, frozen DINOv2 ViT-S/14: patch features and last-layer CLS-to-patch attention.
+
+RealBackend, which serves model A and model B, also lives here.
 
 The backbone comes from the pinned facebookresearch/dinov2 torch hub repo, the
 same backbone FeatUp wraps.
@@ -41,6 +43,10 @@ log = logging.getLogger("seesaw.dinov2")
 
 
 class Dinov2Encoder:
+    model_id = MODEL_ID
+    patch = 14
+    grid = GRID
+
     def __init__(self, device: str, upsampler: str = "nearest"):
         if upsampler not in ("nearest", "featup"):
             raise ValueError(f"upsampler must be 'nearest' or 'featup', got {upsampler!r}")
@@ -79,19 +85,22 @@ class Dinov2Encoder:
 
 
 class RealBackend:
-    def __init__(self, encoder: Dinov2Encoder, history: ProbeHistory):
-        self.encoder = encoder
+    """Serves one or more encoders; models lists their IDs in order (model A first)."""
+
+    def __init__(self, encoders: list, history: ProbeHistory):
+        self.encoders = {encoder.model_id: encoder for encoder in encoders}
         self.history = history
-        self.models = [MODEL_ID]
-        self.device = encoder.device
+        self.models = list(self.encoders)
+        self.device = encoders[0].device
 
     def warm_up(self) -> None:
-        started = time.perf_counter()
-        out = self.encoder.encode(np.zeros((224, 224, 3), dtype=np.uint8))
-        if out.upsample is not None:
-            out.upsample()
-        self.encoder.synchronize()
-        log.info("warm-up on %s took %.0f ms", self.device, (time.perf_counter() - started) * 1000)
+        for model_id, encoder in self.encoders.items():
+            started = time.perf_counter()
+            out = encoder.encode(np.zeros((224, 224, 3), dtype=np.uint8))
+            if out.upsample is not None:
+                out.upsample()
+            encoder.synchronize()
+            log.info("warm-up of %s on %s took %.0f ms", model_id, self.device, (time.perf_counter() - started) * 1000)
 
     def handle(self, req: ProbeRequest, scenario: str) -> dict:
         if scenario != "valid":
@@ -101,16 +110,19 @@ class RealBackend:
             raise unavailable(f"model not available: {', '.join(unknown)}", req.probe_id)
         if req.reset_history:
             self.history.reset(req.session_id)
+        results = [self._result(self.encoders[model_id], req) for model_id in req.models]
+        return ok_body(req.probe_id, "real", results, 0.0)
 
+    def _result(self, encoder, req: ProbeRequest) -> dict:
         timings: dict[str, float | None] = {"encode": None, "cluster": None, "featup": None, "assign": None, "match": None}
 
         t0 = time.perf_counter()
-        out = self.encoder.encode(req.image)
-        self.encoder.synchronize()
+        out = encoder.encode(req.image)
+        encoder.synchronize()
         t1 = time.perf_counter()
 
         raw_labels, centroids = cluster_patches(out.features, K)
-        patch_labels = relabel_by_height(raw_labels.reshape(GRID, GRID), K)
+        patch_labels = relabel_by_height(raw_labels.reshape(encoder.grid, encoder.grid), K)
         ordered = order_centroids(raw_labels, patch_labels, centroids)
         t2 = time.perf_counter()
 
@@ -119,7 +131,7 @@ class RealBackend:
         featup_ms = 0.0
         if out.upsample is not None:
             f0 = time.perf_counter()
-            pixels = out.upsample()  # (224*224, 384)
+            pixels = out.upsample()  # (224*224, dim)
             featup_ms = (time.perf_counter() - f0) * 1000
             labels = pixel_labels(pixels, patch_labels, ordered, (IMAGE_SIZE, IMAGE_SIZE))
             timings["featup"] = round(featup_ms, 2)
@@ -133,6 +145,5 @@ class RealBackend:
         timings["cluster"] = round((t2 - t1) * 1000, 2)
         timings["assign"] = round((t3 - t2) * 1000 - featup_ms, 2)
 
-        self.history.store(req.session_id, MODEL_ID, req.probe_id, ordered)
-        result = build_result(MODEL_ID, labels, attention, upsampler, None, timings)
-        return ok_body(req.probe_id, "real", [result], 0.0)
+        self.history.store(req.session_id, encoder.model_id, req.probe_id, ordered)
+        return build_result(encoder.model_id, labels, attention, upsampler, None, timings)

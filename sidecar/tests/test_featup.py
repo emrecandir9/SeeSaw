@@ -42,7 +42,7 @@ def test_checkpoint_hash_mismatch_refuses(tmp_path, model_id):
 
 def test_checkpoint_table_covers_every_model():
     from models.candidates import ENCODERS
-    from models.featup_jbu import CHECKPOINT_SHA256, CHECKPOINT_URL, CHECKPOINTS
+    from models.featup_jbu import CHECKPOINTS
 
     assert set(CHECKPOINTS) == set(ENCODERS)
     names = {m: c.url.rsplit("/", 1)[1] for m, c in CHECKPOINTS.items()}
@@ -53,7 +53,6 @@ def test_checkpoint_table_covers_every_model():
         "vit_s16_sup": "vit_jbu_stack_cocostuff.ckpt",
     }
     assert {m: c.dim for m, c in CHECKPOINTS.items()} == {"dinov2_vits14": 384, "clip_vitb16": 512, "dino_vits16": 384, "vit_s16_sup": 384}
-    assert (CHECKPOINT_URL, CHECKPOINT_SHA256) == (CHECKPOINTS["dinov2_vits14"].url, CHECKPOINTS["dinov2_vits14"].sha256)
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +69,7 @@ def encoder():
 def backend(encoder):
     from models.dinov2 import RealBackend
 
-    return RealBackend(encoder, ProbeHistory())
+    return RealBackend([encoder], ProbeHistory())
 
 
 def probe(backend, image):
@@ -116,6 +115,7 @@ class NoUpsample:
 
     def __init__(self, encoder):
         self.inner, self.device = encoder, encoder.device
+        self.model_id, self.grid = encoder.model_id, encoder.grid
 
     def encode(self, image):
         out = self.inner.encode(image)
@@ -133,8 +133,8 @@ def test_pixel_ids_follow_patch_ids(encoder, name):
     from models.dinov2 import RealBackend
 
     image = load(name)
-    pixel = decode_label_png(probe(RealBackend(encoder, ProbeHistory()), image)["cluster_map_png_base64"])
-    patch = decode_label_png(probe(RealBackend(NoUpsample(encoder), ProbeHistory()), image)["cluster_map_png_base64"])
+    pixel = decode_label_png(probe(RealBackend([encoder], ProbeHistory()), image)["cluster_map_png_base64"])
+    patch = decode_label_png(probe(RealBackend([NoUpsample(encoder)], ProbeHistory()), image)["cluster_map_png_base64"])
     agreement = (pixel == patch).mean()
     assert agreement > 0.7, agreement
 

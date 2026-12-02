@@ -5,7 +5,7 @@ extends Node
 const ProbeClient = preload(
     "res://scripts/network/probe_client.gd"
 )
-const MODEL_A := "dinov2_vits14"
+const MODEL_A := "dino_vits16"
 
 var client
 var preview: TextureRect

@@ -30,7 +30,7 @@ func _run() -> void:
 	var client := FakeClient.new()
 	root.add_child(client)
 	hud.bind_client(client)
-	hud.set_model_ids("dinov2_vits14", "mock_model_b")
+	hud.set_model_ids("dino_vits16", "dinov2_vits14")
 	var timings: Label3D = hud.get_node("Panel/Timings")
 	var mode: Label3D = hud.get_node("Panel/Mode")
 	check(hud.status_kind == "ready", "Starts ready")
@@ -56,7 +56,7 @@ func _run() -> void:
 	check(mode.text.begins_with("MOCK"), "Mock backend is labeled: " + mode.text)
 	var text := timings.text
 	for needed in ["Probe 1", "client total 153.1 ms", "Server total 0.00 ms", "Capture to result 1",
-			"A dinov2_vits14 | nearest (not FeatUp)", "B mock_model_b | nearest (not FeatUp)",
+			"A dino_vits16 | nearest (not FeatUp)", "B dinov2_vits14 | nearest (not FeatUp)",
 			"encode 0.00", "featup -", "match -", "(ms)"]:
 		check(text.contains(needed), "Timings show '%s':\n%s" % [needed, text])
 
@@ -81,10 +81,10 @@ func _run() -> void:
 	check(mode.text == "REAL BACKEND", "Real backend is labeled real: " + mode.text)
 	check(hud.status_kind == "discarded", "Discarded result is not shown as applied")
 	text = timings.text
-	for needed in ["Probe 3", "client total 88.0 ms", "Server total 61.2 ms", "A dinov2_vits14 | FeatUp",
+	for needed in ["Probe 3", "client total 88.0 ms", "Server total 61.2 ms", "A dino_vits16 | FeatUp",
 			"encode 22.1", "featup 14.5", "assign 0.03", "match 0.40"]:
 		check(text.contains(needed), "Timings show '%s':\n%s" % [needed, text])
-	check(not text.contains("mock_model_b") and not text.contains("Capture to result"), "Old model B and missing capture time are not shown")
+	check(not text.contains("dinov2_vits14") and not text.contains("Capture to result"), "Old model B and missing capture time are not shown")
 	check(hud.probes_shown == 2, "Every completed probe updates the HUD")
 
 	client.state_changed.emit("idle", "Scene/session reset; consumer must clear its overlay")

@@ -31,8 +31,6 @@ CHECKPOINTS = {  # by our model ID; SHA-256 of the files downloaded on jessica, 
     "dino_vits16": Checkpoint("dino16", "407dff491058280abfbf38647e9365bf6397bc53d03b13251ed5a6715ef8d1b2", 384),
     "vit_s16_sup": Checkpoint("vit", "b7de0e4c641cdb180ed9b1e573117f7a98e40deca4055553fc5d59fb35b7c097", 384),
 }
-CHECKPOINT_URL = CHECKPOINTS["dinov2_vits14"].url  # model A, the one the server logs
-CHECKPOINT_SHA256 = CHECKPOINTS["dinov2_vits14"].sha256
 INSTALL_HINT = (
     "install it on a CUDA machine with `pip install --no-deps --no-build-isolation -r requirements-featup.txt` "
     "(needs nvcc matching torch's CUDA), or start with --upsampler nearest"

@@ -4,8 +4,8 @@ extends SceneTree
 ## Runs headless. Exits nonzero on failure.
 ##   godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd
 
-const A := "dinov2_vits14"
-const B := "mock_model_b"
+const A := "dino_vits16"
+const B := "dinov2_vits14"
 
 var errors := 0
 

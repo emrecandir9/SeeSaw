@@ -26,8 +26,8 @@ def metadata(**overrides) -> str:
         "schema_version": 1,
         "probe_id": "p-1",
         "session_id": "s-1",
-        "models": ["dinov2_vits14"],
-        "match_against": {"dinov2_vits14": None},
+        "models": ["dino_vits16"],
+        "match_against": {"dino_vits16": None},
         "reset_history": False,
     }
     body.update(overrides)

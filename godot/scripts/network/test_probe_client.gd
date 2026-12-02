@@ -6,7 +6,7 @@ var reply: Dictionary
 var saved: Dictionary
 var client: Node
 var png: PackedByteArray
-var models: Array[String] = ["dinov2_vits14"]
+var models: Array[String] = ["dino_vits16"]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -55,19 +55,19 @@ func _run() -> void:
 	check(not client.acknowledge("wrong", true), "Wrong acknowledgment accepted")
 	check(client.submit(png, {}, models).is_empty(), "New request accepted while awaiting apply")
 	check(client.acknowledge(first, true), "Apply acknowledgment rejected")
-	check(client.last_applied.dinov2_vits14 == first, "Applied history missing")
+	check(client.last_applied.dino_vits16 == first, "Applied history missing")
 	var second: String = client.submit(png, {}, models)
 	await settle()
 	check(reply.results[0].matched_to == first, "Request did not match last applied result")
 	client.acknowledge(second, false)
-	check(client.last_applied.dinov2_vits14 == first, "Discard advanced history")
+	check(client.last_applied.dino_vits16 == first, "Discard advanced history")
 	for scenario in ["wrong_id", "invalid_labels", "failure", "unavailable"]:
 		var before := delivered
 		client.submit(png, {}, models, scenario)
 		await settle()
 		check(delivered == before and client.state == "idle", "Invalid response delivered: " + scenario)
-		check(client.last_applied.dinov2_vits14 == first, "Failure changed applied history")
-	var paired: Array[String] = ["dinov2_vits14", "mock_model_b"]
+		check(client.last_applied.dino_vits16 == first, "Failure changed applied history")
+	var paired: Array[String] = ["dino_vits16", "dinov2_vits14"]
 	var pair_id: String = client.submit(png, {}, paired)
 	await settle()
 	check(reply.results.size() == 2 and reply.results[0].matched_to == first and reply.results[1].matched_to == null, "Per-model history broken")

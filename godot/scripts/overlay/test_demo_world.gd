@@ -127,7 +127,7 @@ func _run() -> void:
 	demo.overlay.reset()
 	_save(await _render(pose, 448), "demo_world_plain")
 
-	# B2: the paired fixture (A = real DINOv2 output, B = mirrored stand-in) with the lens held ahead.
+	# B2: the paired fixture (A = real DINO v1 output, B = mirrored stand-in) with the lens held ahead.
 	var paired_file := FileAccess.open(ProjectSettings.globalize_path("res://").path_join("../sidecar/fixtures/contract/paired_valid.json"), FileAccess.READ)
 	check(paired_file != null, "Paired fixture must be readable")
 	if paired_file != null:
@@ -136,14 +136,14 @@ func _run() -> void:
 			var map := Image.new()
 			check(map.load_png_from_buffer(Marshalls.base64_to_raw(entry["cluster_map_png_base64"])) == OK, "Paired labels must decode")
 			entry["labels"] = map
-		demo.overlay.set_model_ids("dinov2_vits14", "mock_model_b")
+		demo.overlay.set_model_ids("dino_vits16", "dinov2_vits14")
 		var paired_reason := demo.overlay.apply_response(paired, context)
 		check(paired_reason == "", "Paired fixture must apply: " + paired_reason)
 		demo.overlay.set_lens(pose.origin + pose.basis * Vector3(0.0, -0.05, -1.4), pose.basis * Vector3(0, 0, 1), 0.6, true)
 		_save(await _render(pose, 448), "demo_world_lens")
 		_save(await _render(Transform3D(pose.basis, pose.origin + Vector3(0.9, 0, 0.0)), 448), "demo_world_lens_sideways")
 		demo.overlay.set_lens(Vector3.ZERO, Vector3(0, 0, 1), 0.6, false)
-		check(demo.overlay.layer_info(&"b").get("model_id") == "mock_model_b", "Paired apply must fill slot B")
+		check(demo.overlay.layer_info(&"b").get("model_id") == "dinov2_vits14", "Paired apply must fill slot B")
 
 	print("B1 DemoWorld integration checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	main.queue_free()

@@ -3,7 +3,7 @@ extends Node3D
 ## WorldSlot and answers every capture from the contract fixtures, so the overlay, aimed-group
 ## highlight and comparison lens can be tried without a headset, a GPU sidecar or a network.
 ##
-## The label maps are fixed pictures (a saloon photo's real DINOv2 output, plus a mirrored stand-in for
+## The label maps are fixed pictures (a saloon photo's real DINO v1 output, plus a mirrored stand-in for
 ## model B), NOT an analysis of this room: this shows the rendering, not the model. The real loop
 ## is MainXR with --g2-real once the assembly (G3) wires DemoWorld in.
 ##
@@ -15,8 +15,8 @@ extends Node3D
 ## L = lens on/off (a disc held in front of you: model B inside, model A outside), R = reset overlay.
 
 const FIXTURE := "../sidecar/fixtures/contract/paired_valid.json"
-const MODEL_A := "dinov2_vits14"
-const MODEL_B := "mock_model_b"
+const MODEL_A := "dino_vits16"
+const MODEL_B := "dinov2_vits14"
 
 var main: Node3D
 var demo: SeeSawDemoWorld

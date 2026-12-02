@@ -1,7 +1,7 @@
 """Generate the contract fixtures in fixtures/contract/.
 
     python tools/make_fixtures.py              # synthetic maps only (no torch needed)
-    python tools/make_fixtures.py --with-real  # paired fixture's model A from real DINOv2 on image1
+    python tools/make_fixtures.py --with-real  # paired fixture's model A from real DINO v1 on image1
 
 Without --with-real, an existing real model A in paired_valid.json is kept.
 """
@@ -17,6 +17,7 @@ SIDECAR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SIDECAR))
 
 from contract import build_result, error_body, ok_body  # noqa: E402
+from models.candidates import MODEL_A, MODEL_B  # noqa: E402
 
 CONTRACT_DIR = SIDECAR / "fixtures" / "contract"
 IMAGES_DIR = SIDECAR / "fixtures" / "images"
@@ -39,27 +40,29 @@ def synthetic_map() -> np.ndarray:
     return labels
 
 
-def synthetic_result(model_id: str = "dinov2_vits14") -> dict:
+def synthetic_result(model_id: str = MODEL_A) -> dict:
     return build_result(model_id, synthetic_map(), SYNTHETIC_ATTENTION, "nearest", None, MOCK_TIMINGS)
 
 
 def model_b_result() -> dict:
+    """Model B's mock map: model A's synthetic map mirrored, so the two are told apart."""
     return build_result(
-        "mock_model_b", np.fliplr(synthetic_map()).copy(), SYNTHETIC_ATTENTION[::-1], "nearest", None, MOCK_TIMINGS
+        MODEL_B, np.fliplr(synthetic_map()).copy(), SYNTHETIC_ATTENTION[::-1], "nearest", None, MOCK_TIMINGS
     )
 
 
 def real_result() -> dict:
-    """Model A from real DINOv2 on image1, relabeled as a mock fixture."""
+    """Model A from real DINO v1 on image1, relabeled as a mock fixture."""
     from PIL import Image
 
     from contract import ProbeRequest
-    from models.dinov2 import Dinov2Encoder, RealBackend, pick_device
+    from models.candidates import load_encoder
+    from models.dinov2 import RealBackend, pick_device
     from processing.history import ProbeHistory
 
     image = np.asarray(Image.open(IMAGES_DIR / "image1.png").convert("RGB"), dtype=np.uint8)
-    backend = RealBackend(Dinov2Encoder(pick_device()), ProbeHistory())
-    req = ProbeRequest(PROBE_ID, "s-fixture", ["dinov2_vits14"], {}, False, image)
+    backend = RealBackend([load_encoder(MODEL_A, pick_device())], ProbeHistory())
+    req = ProbeRequest(PROBE_ID, "s-fixture", [MODEL_A], {}, False, image)
     result = backend.handle(req, "valid")["results"][0]
     result["timings_ms"] = dict(MOCK_TIMINGS)
     return result
@@ -76,7 +79,7 @@ def write(name: str, data: dict) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--with-real", action="store_true", help="compute paired model A with real DINOv2")
+    parser.add_argument("--with-real", action="store_true", help="compute paired model A with real DINO v1")
     args = parser.parse_args(argv)
     CONTRACT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -93,14 +96,14 @@ def main(argv: list[str] | None = None) -> None:
 
     bad = synthetic_map()
     bad[100:120, 100:120] = 9
-    invalid = build_result("dinov2_vits14", bad, SYNTHETIC_ATTENTION, "nearest", None, MOCK_TIMINGS)
+    invalid = build_result(MODEL_A, bad, SYNTHETIC_ATTENTION, "nearest", None, MOCK_TIMINGS)
     write("invalid_labels", body([invalid]))
 
     write("wrong_id", body([synthetic_result()], probe_id=PROBE_ID + "-WRONG"))
 
     stale = body([synthetic_result()])
     stale["_note"] = (
-        "The request sent match_against {'dinov2_vits14': 'p-unknown'}; the server did not know that probe, "
+        f"The request sent match_against {{'{MODEL_A}': 'p-unknown'}}; the server did not know that probe, "
         "so it treated the result as a reset: matched_to is null and colors may change."
     )
     write("stale_match_against", stale)

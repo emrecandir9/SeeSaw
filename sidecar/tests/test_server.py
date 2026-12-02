@@ -25,7 +25,7 @@ def post(client, image=IMAGE, meta=None, headers=None):
 
 def test_health():
     body = make_client().get("/health").json()
-    assert body == {"status": "ok", "mode": "mock", "models": ["dinov2_vits14", "mock_model_b"], "device": "none"}
+    assert body == {"status": "ok", "mode": "mock", "models": ["dino_vits16", "dinov2_vits14"], "device": "none"}
 
 
 def test_probe_ok():

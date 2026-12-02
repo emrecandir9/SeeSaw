@@ -15,7 +15,7 @@ extends Node3D
 ## thumbstick moves and resizes); its menu button returns to the start menu.
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
-const MODEL_A := "dinov2_vits14"
+const MODEL_A := "dino_vits16"
 
 var main: Node3D
 var demo: SeeSawDemoWorld

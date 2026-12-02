@@ -1,7 +1,7 @@
 """See/Saw sidecar: POST /probe and GET /health.
 
     python server.py --mock                 # fixtures, no model needed
-    python server.py                        # real DINOv2 ViT-S/14 (needs requirements-ml.txt)
+    python server.py                        # real models: A = DINO v1 ViT-S/16, B = DINOv2 ViT-S/14 (needs requirements-ml.txt)
     python server.py --help
 
 See docs/api.md for the contract.
@@ -124,20 +124,27 @@ def main(argv: list[str] | None = None) -> None:
 
         backend, mode = MockBackend(FIXTURES_DIR, ProbeHistory()), "mock"
     else:
-        from models.featup_jbu import CHECKPOINT_SHA256, CHECKPOINT_URL, FeatUpUnavailable, check_available
+        from models.featup_jbu import CHECKPOINTS, FeatUpUnavailable, check_available
 
         try:
             if args.upsampler == "featup":
-                check_available()  # before the backbone loads, so a missing FeatUp fails fast
-            from models.dinov2 import Dinov2Encoder, RealBackend, pick_device
+                check_available()  # before the backbones load, so a missing FeatUp fails fast
+            from models.candidates import MODEL_A, MODEL_B, load_encoder
+            from models.dinov2 import RealBackend, pick_device
 
-            encoder = Dinov2Encoder(pick_device(args.device), upsampler=args.upsampler)
+            device = pick_device(args.device)
+            encoders = [load_encoder(model_id, device, args.upsampler) for model_id in (MODEL_A, MODEL_B)]
         except FeatUpUnavailable as exc:
             parser.error(str(exc))
-        backend, mode = RealBackend(encoder, ProbeHistory()), "real"
+        backend, mode = RealBackend(encoders, ProbeHistory()), "real"
         backend.warm_up()
-        if args.upsampler == "featup":  # A4: checkpoint and execution path recorded
-            log.info("upsampler=featup_jbu execution=%s checkpoint=%s sha256=%s", encoder.execution_path, CHECKPOINT_URL, CHECKPOINT_SHA256)
+        if args.upsampler == "featup":  # A4: checkpoint and execution path recorded per model
+            for encoder in encoders:
+                checkpoint = CHECKPOINTS[encoder.model_id]
+                log.info(
+                    "model=%s upsampler=featup_jbu execution=%s checkpoint=%s sha256=%s",
+                    encoder.model_id, encoder.execution_path, checkpoint.url, checkpoint.sha256,
+                )
         else:
             log.warning("upsampler=nearest: coarse patch labels, A4 not met")
 

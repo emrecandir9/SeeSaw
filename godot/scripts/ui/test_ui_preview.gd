@@ -51,22 +51,22 @@ func _run() -> void:
 	root.add_child(preview)
 	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
 		"Depth calibrated and backend models fetched")
-	var mock: bool = "mock_model_b" in preview.backend_models
-	check(preview.lens.model_b == ("mock_model_b" if mock else ""), "Model B comes from the backend: '%s'" % preview.lens.model_b)
+	var has_b: bool = "dinov2_vits14" in preview.backend_models
+	check(preview.lens.model_b == ("dinov2_vits14" if has_b else ""), "Model B comes from the backend: '%s'" % preview.lens.model_b)
 	await _shot("preview_ready.png")
 
 	check(await _probe(), "First probe completes")
 	check(preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "Lens off: model A painted, no B")
 	check(preview.hud.status_kind == "applied" and preview.hud.probes_shown == 1, "HUD shows the applied probe: " + preview.hud.status_text)
-	check(preview.client.last_applied.has("dinov2_vits14"), "Applied result advances model A's matching history")
+	check(preview.client.last_applied.has("dino_vits16"), "Applied result advances model A's matching history")
 	await _shot("preview_probe_a.png")
 
-	if mock:
+	if has_b:
 		preview.lens.toggle()
 		check(await _probe(), "Probe with the lens on completes")
 		check(preview.demo.overlay.has_layer(&"a") and preview.demo.overlay.has_layer(&"b"), "Lens on: both models painted")
 		var timings: Label3D = preview.hud.get_node("Panel/Timings")
-		check(timings.text.contains("B mock_model_b"), "HUD lists model B as B")
+		check(timings.text.contains("B dinov2_vits14"), "HUD lists model B as B")
 		await _shot("preview_lens.png")
 
 	var key := InputEventKey.new()
@@ -77,7 +77,7 @@ func _run() -> void:
 	check(not preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "R clears the overlay")
 	check(preview.hud.status_kind == "reset", "HUD shows the reset")
 
-	print("UIPreview checks (%s backend): %s" % ["mock" if mock else "real", "PASS" if errors == 0 else "FAIL (%d)" % errors])
+	print("UIPreview checks (%s): %s" % ["models A and B" if has_b else "model A only", "PASS" if errors == 0 else "FAIL (%d)" % errors])
 	preview.queue_free()
 	await process_frame
 	quit(0 if errors == 0 else 1)

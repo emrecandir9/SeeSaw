@@ -1,13 +1,17 @@
-"""All encoders the model B comparison can load, by model ID."""
+"""All encoders the sidecar can load, by model ID, and the two the team chose."""
 
 from typing import Callable
+
+# Team decision, 2 Dec 2026, after the 30 Nov model B comparison: DINO v1 is model A (painted
+# everywhere), DINOv2 is model B (inside the comparison lens).
+MODEL_A = "dino_vits16"
+MODEL_B = "dinov2_vits14"
 
 
 def _dinov2(device: str, upsampler: str):
     from models.dinov2 import Dinov2Encoder
 
     encoder = Dinov2Encoder(device, upsampler)
-    encoder.model_id, encoder.patch, encoder.grid = "dinov2_vits14", 14, 16
     encoder.last_attention_module = encoder.model.blocks[-1].attn
     return encoder
 
