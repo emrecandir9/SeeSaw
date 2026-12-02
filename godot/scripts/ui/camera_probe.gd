@@ -20,7 +20,7 @@ extends Node3D
 signal view_changed(view: String)
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
-const MODEL_A := "dinov2_vits14"
+const MODEL_A := "dino_vits16"
 const SIZE := 224
 const MIN_BRIGHTNESS := 0.3 # same floor as the overlay's attention brightness
 const TEST_IMAGE := "../sidecar/fixtures/images/image1.png"

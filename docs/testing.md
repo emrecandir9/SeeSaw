@@ -17,7 +17,7 @@ Status: **Pass** (lab PC + headset evidence recorded), **Desktop** (works on a d
 | A5 | Overlay channels | Biswarup | Desktop | `test_overlay.gd`, `test_demo_world.gd` ([overlay.md](overlay.md#evidence)) | Headset view; real map on the room |
 | A6 | Frustum and occlusion | Biswarup | Desktop | Ray-cast oracle tests, sideways-step images ([overlay.md](overlay.md#evidence)) | Corners, occluders and newly revealed surfaces in the headset |
 | A7 | Stable colors | Emre | Open | Client side ready (`match_against` from the last applied probe, G2) | E3 matching on the server; nearby probes keep IDs; late result discarded; reset |
-| A8 | Comparison | Emre, Biswarup, Yernur | Desktop | B2 lens rendering per eye (`test_lens.gd`); Y2 controls (`test_comparison_lens.gd`, `test_ui_loop.py`, [preview_mock_lens.png](evidence/y2/preview_mock_lens.png)) | Model B chosen; paired real inference (E4); both eyes on hardware |
+| A8 | Comparison | Emre, Biswarup, Yernur | Desktop | B2 lens rendering per eye (`test_lens.gd`); Y2 controls (`test_comparison_lens.gd`, `test_ui_loop.py`, [preview_mock_lens.png](evidence/y2/preview_mock_lens.png)) | Both eyes on hardware. Done 2 Dec: A = DINO v1, B = DINOv2 chosen; paired real inference with FeatUp on jessica (`test_ui_preview.gd` PASS against it) |
 | A9 | HUD and measurement | Yernur | Desktop | Y1 HUD with real per-stage and client totals ([hud_real_applied.png](evidence/y1/hud_real_applied.png)): warm client total 62.7 ms, server 46.0 ms | Readability in the headset; lab-PC timings |
 | A10 | Responsiveness | Gloria | Desktop | Desktop responsiveness during slow requests ([g2-client.md](g2-client.md)) | Measured headset frame rate on the lab PC during slow inference |
 | A11 | Reliability | Gloria | Desktop | `tools/test_g2.py`: repeated triggers, invalid/late results, disconnect and retry | Same in the integrated headset app |
@@ -69,7 +69,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 - **Only one probe at a time.** A trigger while busy is ignored, and the HUD shows busy.
 - **Client total excludes painting and display.** It runs from submit to the validated reply; capture-to-result adds the capture readback.
 - **Nearest upsampling is not FeatUp.** Labels marked `(not FeatUp)` on the HUD never count for A4.
-- **Model B is not chosen yet** (E4). The mock's `mock_model_b` is a mirrored stand-in, not a model.
+- **Models: A = DINO v1 ViT-S/16 (`dino_vits16`), B = DINOv2 ViT-S/14 (`dinov2_vits14`)**, chosen by the team on 2 Dec. In mock mode B's map is a mirrored stand-in, not DINOv2 output.
 - **No MR over Link.** The camera feed runs only as the separate native Quest app ([camera-probe.md](camera-probe.md)), shown on 2D panels; painting the real room is future work ([mr-gate.md](mr-gate.md)).
 - **Nothing has run in a headset yet** (2 Dec). Text size, lens comfort and frame rate are unmeasured.
 

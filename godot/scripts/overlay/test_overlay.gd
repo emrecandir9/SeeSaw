@@ -65,7 +65,7 @@ func _run() -> void:
 	check(_count_not_grey(before, 1) == 0, "Without a layer nothing may be painted")
 	var labels := Support.label_image(func(x: int, y: int) -> int: return x / 56 + 4 * (y / 112))
 	var attention := Support.uniform_attention(1.0)
-	check(overlay.apply_labels(&"a", labels, attention, context, "p1", "dinov2_vits14") == "", "Valid layer must apply")
+	check(overlay.apply_labels(&"a", labels, attention, context, "p1", "dino_vits16") == "", "Valid layer must apply")
 
 	await _test_colors_and_orientation(labels)
 	await _test_capture_excludes_overlay()
@@ -118,7 +118,7 @@ func _test_capture_excludes_overlay() -> void:
 func _test_attention() -> void:
 	var labels := Support.label_image(func(x: int, _y: int) -> int: return 0 if x < 75 else (1 if x < 150 else 2))
 	var attention := [1.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
-	check(overlay.apply_labels(&"a", labels, attention, context, "p2", "dinov2_vits14") == "", "Attention layer must apply")
+	check(overlay.apply_labels(&"a", labels, attention, context, "p2", "dino_vits16") == "", "Attention layer must apply")
 	var image := await _render(CAPTURE_POSE)
 	_save(image, "overlay_attention")
 	var full := image.get_pixel(40, 60)
@@ -138,7 +138,7 @@ func _test_attention() -> void:
 # Aimed group: client-side, per frame, no new probe.
 func _test_aim_highlight(_labels: Image) -> void:
 	var labels := Support.label_image(func(x: int, _y: int) -> int: return 0 if x < 112 else 1)
-	check(overlay.apply_labels(&"a", labels, Support.uniform_attention(1.0), context, "p3", "dinov2_vits14") == "", "Aim layer must apply")
+	check(overlay.apply_labels(&"a", labels, Support.uniform_attention(1.0), context, "p3", "dino_vits16") == "", "Aim layer must apply")
 	overlay.overlay_alpha = 0.6
 	var plain := await _render(CAPTURE_POSE)
 	var space := world.get_world_3d().direct_space_state
@@ -168,7 +168,7 @@ func _test_aim_highlight(_labels: Image) -> void:
 
 # A6: after moving, rotating and stepping behind the pillar, paint exactly where the capture saw.
 func _test_projection_oracle(labels: Image, depth: Image) -> void:
-	check(overlay.apply_labels(&"a", labels, Support.uniform_attention(1.0), context, "p4", "dinov2_vits14") == "", "Oracle layer must apply")
+	check(overlay.apply_labels(&"a", labels, Support.uniform_attention(1.0), context, "p4", "dino_vits16") == "", "Oracle layer must apply")
 	var views := {
 		"sideways_step": Transform3D(Basis(), Vector3(1.6, 1.5, 0)),
 		"step_left": Transform3D(Basis(), Vector3(-1.4, 1.5, 0.5)),
@@ -245,7 +245,7 @@ func _find_pixel_at(camera: Camera3D, pose: Transform3D, point: Vector3, space: 
 
 # Refused responses change nothing and say why.
 func _test_refusals(labels: Image, attention: Array) -> void:
-	check(overlay.apply_labels(&"a", labels, attention, context, "keep", "dinov2_vits14") == "", "Reference layer must apply")
+	check(overlay.apply_labels(&"a", labels, attention, context, "keep", "dino_vits16") == "", "Reference layer must apply")
 	var reference := await _render(CAPTURE_POSE)
 	var no_depth := context.duplicate()
 	no_depth["depth"] = null
@@ -265,7 +265,7 @@ func _test_refusals(labels: Image, attention: Array) -> void:
 	check(_close(after.get_pixel(30, 30), reference.get_pixel(30, 30), 0.005) and _close(after.get_pixel(200, 200), reference.get_pixel(200, 200), 0.005), "Refusals must keep the previous overlay")
 	check(overlay.layer_info(&"a").get("probe_id") == "keep", "Layer info must still describe the applied probe")
 	# The same through the client-shaped entry point.
-	var response := {"probe_id": "px", "results": [{"model_id": "dinov2_vits14", "labels": labels, "attention_norm": attention}]}
+	var response := {"probe_id": "px", "results": [{"model_id": "dino_vits16", "labels": labels, "attention_norm": attention}]}
 	check(overlay.apply_response(response, context) == "", "Client-shaped response must apply")
 	check(overlay.layer_info(&"a").get("probe_id") == "px", "apply_response must record the probe")
 	var foreign := {"probe_id": "py", "results": [{"model_id": "some_other_model", "labels": labels, "attention_norm": attention}]}

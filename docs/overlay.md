@@ -62,7 +62,7 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 Two models and the lens (B2). Model A is shown everywhere except inside the lens, model B inside it:
 
 ```gdscript
-demo.overlay.set_model_ids("dinov2_vits14", chosen_model_b_id)   # B's ID is known after the 1 Dec decision
+demo.overlay.set_model_ids("dino_vits16", "dinov2_vits14")   # A = DINO v1, B = DINOv2 (team decision, 2 Dec)
 # every frame while the lens disc is held (Yernur: centre in world space, plane normal; the sign does not matter):
 demo.overlay.set_lens(disc.global_position, disc.global_basis.z, radius, lens_on)
 # lens switched off: demo.overlay.clear(SeeSawOverlay.SLOT_B) so an old B result cannot reappear

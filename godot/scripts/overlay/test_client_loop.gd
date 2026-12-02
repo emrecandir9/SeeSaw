@@ -5,8 +5,8 @@ extends SceneTree
 ## Mock output only proves the plumbing; it is never evidence of real model behaviour (A3).
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
-const MODEL_A := "dinov2_vits14"
-const MODEL_B := "mock_model_b"
+const MODEL_A := "dino_vits16"
+const MODEL_B := "dinov2_vits14"
 var errors := 0
 var client
 var results: Array = []

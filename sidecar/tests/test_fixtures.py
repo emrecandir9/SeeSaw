@@ -35,7 +35,7 @@ def test_fixture_files_valid(name):
 
 def test_paired_has_both_models():
     body = json.loads((CONTRACT / "paired_valid.json").read_text())
-    assert [r["model_id"] for r in body["results"]] == ["dinov2_vits14", "mock_model_b"]
+    assert [r["model_id"] for r in body["results"]] == ["dino_vits16", "dinov2_vits14"]
 
 
 def test_wrong_id_fixture_differs():

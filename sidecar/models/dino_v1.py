@@ -1,4 +1,4 @@
-"""Model B candidate: DINO v1 ViT-S/16 (self-supervised, previous generation)."""
+"""Model A: DINO v1 ViT-S/16 (self-supervised, previous generation), chosen by the team on 2 Dec 2026."""
 
 import warnings
 
@@ -34,7 +34,7 @@ class DinoV1Encoder:
         x = to_input(image, IMAGENET_MEAN, IMAGENET_STD, self.device)
         # Last block output after the final norm, as FeatUp's "token" features.
         tokens = self.model.get_intermediate_layers(x, n=1)[0][0, 1:]
-        low = channel_norm(tokens)  # FeatUp use_norm, as model A
+        low = channel_norm(tokens)  # FeatUp use_norm, as DINOv2
         out = finish(low, self._attention.cls_row[0], self.grid)
         if self._jbu is not None:
             out.upsample = lambda: jbu_upsample(self._jbu, low, x, self.grid)

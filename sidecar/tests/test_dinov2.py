@@ -38,7 +38,7 @@ def encoder():
 
 @pytest.fixture
 def backend(encoder):
-    return RealBackend(encoder, ProbeHistory())
+    return RealBackend([encoder], ProbeHistory())
 
 
 def request(image, probe_id="p-1", models=("dinov2_vits14",)):
@@ -75,7 +75,7 @@ def test_real_probe_end_to_end(backend):
         response = client.post(
             "/probe",
             files={"image": (name, (IMAGES / name).read_bytes(), "image/png")},
-            data={"metadata": metadata()},
+            data={"metadata": metadata(models=["dinov2_vits14"], match_against={"dinov2_vits14": None})},
         )
         assert response.status_code == 200, response.text
         body = response.json()
@@ -170,6 +170,8 @@ def test_stored_centroids_follow_new_ids(backend, encoder):
 
 class ConstantEncoder:
     device = "cpu"
+    model_id = "dinov2_vits14"
+    grid = 16
 
     def encode(self, image):
         from models.dinov2 import EncoderOutput
@@ -181,13 +183,37 @@ class ConstantEncoder:
 
 
 def test_identical_features_leave_empty_groups():
-    backend = RealBackend(ConstantEncoder(), ProbeHistory())
+    backend = RealBackend([ConstantEncoder()], ProbeHistory())
     (result,) = backend.handle(request(np.zeros((224, 224, 3), dtype=np.uint8), "p-u"), "valid")["results"]
     assert result["attention"][0] > 0
     assert result["attention"][1:] == [0.0] * 7
     centroids = backend.history.get("s-1", "dinov2_vits14", "p-u")
     assert (centroids[1:] == 0).all()
 
+
+
+class ConstantV1Encoder(ConstantEncoder):
+    """Model A's shape: DINO v1 has a 14 x 14 patch grid."""
+
+    model_id = "dino_vits16"
+    grid = 14
+
+    def encode(self, image):
+        from models.dinov2 import EncoderOutput
+
+        return EncoderOutput(np.ones((196, 384), dtype=np.float32), np.full((14, 14), 1 / 197, dtype=np.float32), 1.0)
+
+
+def test_paired_request_runs_each_model():
+    backend = RealBackend([ConstantV1Encoder(), ConstantEncoder()], ProbeHistory())
+    assert backend.models == ["dino_vits16", "dinov2_vits14"]
+    body = backend.handle(request(np.zeros((224, 224, 3), dtype=np.uint8), "p-ab", models=("dinov2_vits14", "dino_vits16")), "valid")
+    assert [r["model_id"] for r in body["results"]] == ["dinov2_vits14", "dino_vits16"]
+    for result in body["results"]:
+        assert decode_label_png(result["cluster_map_png_base64"]).shape == (224, 224)
+        assert result["timings_ms"]["encode"] is not None
+    assert backend.history.get("s-1", "dino_vits16", "p-ab") is not None
+    assert backend.history.get("s-1", "dinov2_vits14", "p-ab") is not None
 
 def test_features_follow_channel_norm(encoder):
     import torch
@@ -213,7 +239,7 @@ class ConstantUpsampleEncoder(ConstantEncoder):
 
 
 def test_empty_groups_never_take_pixels():
-    backend = RealBackend(ConstantUpsampleEncoder(), ProbeHistory())
+    backend = RealBackend([ConstantUpsampleEncoder()], ProbeHistory())
     (result,) = backend.handle(request(np.zeros((224, 224, 3), dtype=np.uint8), "p-e"), "valid")["results"]
     assert result["upsampler"] == "featup_jbu"
     labels = decode_label_png(result["cluster_map_png_base64"])

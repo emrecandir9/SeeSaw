@@ -11,10 +11,11 @@ from pathlib import Path
 import numpy as np
 
 from contract import ContractError, ProbeRequest, ok_body, processing, unavailable
+from models.candidates import MODEL_A, MODEL_B
 from processing.history import ProbeHistory
 
 SCENARIOS = ("valid", "invalid_labels", "wrong_id", "stale", "failure", "unavailable")
-MOCK_MODELS = ("dinov2_vits14", "mock_model_b")
+MOCK_MODELS = (MODEL_A, MODEL_B)
 
 class MockBackend:
     device = "none"
@@ -45,7 +46,7 @@ class MockBackend:
         return ok_body(probe_id, "mock", results, 0.0)
 
     def _result_for(self, model: str, req: ProbeRequest, scenario: str) -> dict:
-        source = self._fixtures["one_model_valid" if req.models == ["dinov2_vits14"] else "paired_valid"]
+        source = self._fixtures["one_model_valid" if req.models == [MODEL_A] else "paired_valid"]
         result = copy.deepcopy(next(r for r in source["results"] if r["model_id"] == model))
         if scenario == "invalid_labels" and model == req.models[0]:
             bad_map = self._fixtures["invalid_labels"]["results"][0]["cluster_map_png_base64"]

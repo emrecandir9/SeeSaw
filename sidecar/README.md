@@ -2,7 +2,16 @@
 
 Python server that runs the vision models for See/Saw. The Godot client posts a 224 × 224 capture to `POST /probe` and gets back an 8-group label map and per-group attention for each requested model. The contract is in [docs/api.md](../docs/api.md).
 
-Owner: Emre. Status: contract draft, mock mode, DINOv2 ViT-S/14 with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), model B comparison script (E4). Matching (E3) and paired inference (E4) come next.
+Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and model B (DINOv2 ViT-S/14) with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), paired inference and the model B comparison script (E4). Matching (E3) comes next.
+
+## Models
+
+| | Model | ID | Patch grid | Where it shows |
+| --- | --- | --- | --- | --- |
+| A | DINO v1 ViT-S/16 | `dino_vits16` | 14 × 14 | Painted on the room everywhere |
+| B | DINOv2 ViT-S/14 | `dinov2_vits14` | 16 × 16 | Inside the comparison lens |
+
+The team chose these on 2 Dec 2026, after the 30 Nov model B comparison (below). Until then DINOv2 was model A and the server ran it alone. The IDs are set in one place, `MODEL_A` and `MODEL_B` in `models/candidates.py`; the Godot client's `MODEL_A` constants must match. The server loads both at startup; `/health` lists A first. A probe runs only the models it asks for, so with the lens off it costs one model, with the lens on two (about 50 ms each, warm, on jessica with FeatUp).
 
 ## Setup
 
@@ -40,7 +49,7 @@ Mock mode, no model or GPU needed:
 python server.py --mock
 ```
 
-Real model with FeatUp pixel labels (lab machine; downloads the DINOv2 weights, about 90 MB, and FeatUp's 2 MB checkpoint into the torch hub cache on first start, then warms up):
+Real models with FeatUp pixel labels (lab machine; downloads the DINO v1 and DINOv2 weights, about 90 MB each, and FeatUp's 2 MB checkpoint per model into the torch hub cache on first start, then warms both up):
 
 ```bash
 python server.py
@@ -70,9 +79,9 @@ pip install --no-deps --no-build-isolation -r requirements-featup.txt
 
 On the CREMI machine jessica (RTX 4000 Ada) the environment lives on the local disk: `. /local/mucandy/seesaw/env.sh` activates it and sets `CUDA_HOME=/usr/local/cuda-13.4`, the only CUDA install there with `nvcc`; torch is `2.15.0+cu134` from `https://download.pytorch.org/whl/cu134`.
 
-How a probe is computed (paper §2, plan p.5): DINOv2 patch tokens go through FeatUp's ChannelNorm (a LayerNorm without trained weights); K-means (K=8) runs on those, L2-normalized; FeatUp's JBU upsamples them 16×16 → 256×256 guided by the input image; they are resized to 224×224, L2-normalized, and each pixel takes its nearest patch-level centroid. Group attention stays the mean of the patch attention over each group's patches.
+How a probe is computed for each requested model (paper §2, plan p.5): the patch tokens go through FeatUp's ChannelNorm (a LayerNorm without trained weights); K-means (K=8) runs on those, L2-normalized; FeatUp's JBU upsamples them 16 times guided by the input image (DINO v1 14×14 → 224×224, DINOv2 16×16 → 256×256); they are resized to 224×224, L2-normalized, and each pixel takes its nearest patch-level centroid. Group attention stays the mean of the patch attention over each group's patches.
 
-A4 record, printed at startup: `upsampler=featup_jbu execution=cuda kernel checkpoint=<url> sha256=<hash>`. Pinned: FeatUp commit `6b5a6c0e91f75e69194807128dcbc39c3084a30d`, checkpoint `dinov2_jbu_stack_cocostuff.ckpt` (SHA-256 checked before loading, see `models/featup_jbu.py`). Our pinned DINOv2 gives the same features and upsampled output as FeatUp's own hub model (`tests/test_featup.py`, to 1e-4).
+A4 record, printed at startup for each model: `model=<id> upsampler=featup_jbu execution=cuda kernel checkpoint=<url> sha256=<hash>`. Pinned: FeatUp commit `6b5a6c0e91f75e69194807128dcbc39c3084a30d`, checkpoints `dino16_jbu_stack_cocostuff.ckpt` (A) and `dinov2_jbu_stack_cocostuff.ckpt` (B) (SHA-256 checked before loading, see `models/featup_jbu.py`). Each of our pinned backbones gives the same features and upsampled output as FeatUp's own hub model (`tests/test_featup.py`, to 1e-4).
 
 ## Tests
 
@@ -80,18 +89,18 @@ A4 record, printed at startup: `upsampler=featup_jbu execution=cuda kernel check
 pytest -q
 ```
 
-CI installs only `requirements.txt`, so the real-model tests in `tests/test_dinov2.py` are skipped there. Run them locally with `requirements-ml.txt` installed; `SEESAW_DEVICE=cpu pytest -q tests/test_dinov2.py` forces the CPU path.
+CI installs only `requirements.txt`, so the real-model tests (`tests/test_dinov2.py`, `test_encoders.py`, `test_featup.py`) are skipped there. Run them locally with `requirements-ml.txt` installed; `SEESAW_DEVICE=cpu pytest -q tests/test_dinov2.py` forces the CPU path.
 
-## Model B comparison (E4)
+## Model B comparison (E4, 30 Nov; decided 2 Dec)
 
 ```bash
 python tools/compare_models.py --device auto                      # lab machine, with FeatUp
 python tools/compare_models.py --device auto --upsampler nearest  # laptop, without FeatUp
 ```
 
-Runs DINOv2 (model A) and the candidates CLIP ViT-B/16 (`clip_vitb16`), DINO v1 ViT-S/16 (`dino_vits16`) and supervised ViT-S/16 (`vit_s16_sup`) on `fixtures/images/*.png` (or `--images ...`, each 224 × 224), 10 probes each (`--runs`). Writes `comparison-out/` (git-ignored): one grid per image (input, groups, attention heatmap, groups × attention) and `metrics.md` / `metrics.json` with encode, K-means and FeatUp time, peak GPU memory, attention checks and agreement with model A (adjusted Rand index).
+This is the record of how model B was chosen, so it keeps DINOv2 (model A at the time) as its reference. Runs DINOv2 and the candidates CLIP ViT-B/16 (`clip_vitb16`), DINO v1 ViT-S/16 (`dino_vits16`) and supervised ViT-S/16 (`vit_s16_sup`) on `fixtures/images/*.png` (or `--images ...`, each 224 × 224), 10 probes each (`--runs`). Writes `comparison-out/` (git-ignored): one grid per image (input, groups, attention heatmap, groups × attention) and `metrics.md` / `metrics.json` with encode, K-means and FeatUp time, peak GPU memory, attention checks and agreement with DINOv2 (adjusted Rand index).
 
-As plan p.7 asks ("FeatUp where available"), every model gets its own FeatUp JBU checkpoint (`clip`, `dino16`, `vit` next to `dinov2`, SHA-256 pinned in `models/featup_jbu.py`) and the same pixel labels as model A in the server: ChannelNorm, K-means on patches, nearest patch-level centroid per pixel; attention stays per patch. All candidates use ImageNet normalization and the token path FeatUp's upsamplers were trained on; `tests/test_featup.py` checks each against FeatUp's own hub model (to 1e-4). Without FeatUp the default `--upsampler featup` exits with a hint, as the server does.
+As plan p.7 asks ("FeatUp where available"), every model gets its own FeatUp JBU checkpoint (`clip`, `dino16`, `vit` next to `dinov2`, SHA-256 pinned in `models/featup_jbu.py`) and the same pixel labels as the server: ChannelNorm, K-means on patches, nearest patch-level centroid per pixel; attention stays per patch. All candidates use ImageNet normalization and the token path FeatUp's upsamplers were trained on; `tests/test_featup.py` checks each against FeatUp's own hub model (to 1e-4). Without FeatUp the default `--upsampler featup` exits with a hint, as the server does.
 
 ## Fixtures
 
@@ -102,7 +111,7 @@ python tools/make_fixtures.py               # synthetic maps; keeps the real mod
 ```
 
 ```bash
-python tools/make_fixtures.py --with-real   # also recompute model A with DINOv2 (needs requirements-ml.txt)
+python tools/make_fixtures.py --with-real   # also recompute model A with DINO v1 (needs requirements-ml.txt)
 ```
 
 `fixtures/images/` holds the two test images from the paper's scenes; see `fixtures/images/ATTRIBUTION.md`.
@@ -115,9 +124,11 @@ python tools/make_fixtures.py --with-real   # also recompute model A with DINOv2
 | `contract.py` | Request parsing and validation, response bodies |
 | `mock.py` | Mock backend and scenarios |
 | `models/base.py` | Shared encoder pieces: output type, devices, input normalization, CLS attention hook |
-| `models/dinov2.py` | DINOv2 loading and the real backend |
+| `models/dinov2.py` | DINOv2 (model B) loading and the real backend, which serves both models |
 | `models/featup_jbu.py` | FeatUp JBU upsamplers: pinned checkpoints per model, availability check |
-| `models/clip_vit.py`, `dino_v1.py`, `vit_sup.py`, `candidates.py` | Model B candidate encoders and the registry |
+| `models/dino_v1.py` | DINO v1 (model A) loading |
+| `models/candidates.py` | Encoder registry and the chosen `MODEL_A` / `MODEL_B` |
+| `models/clip_vit.py`, `vit_sup.py` | The other model B candidates (comparison only) |
 | `tools/compare_models.py` | Model B comparison script |
 | `processing/grouping.py` | K-means, group numbering, group attention, upsampling, PNG (numpy only) |
 | `processing/history.py` | Centroids of recent probes per session and model |
@@ -125,6 +136,6 @@ python tools/make_fixtures.py --with-real   # also recompute model A with DINOv2
 
 ## Notes
 
-- DINOv2 comes from the `facebookresearch/dinov2` torch hub at a pinned commit (`HUB_REPO` in `models/dinov2.py`); only the upsampler comes from FeatUp. Plan p.7 allows another copy of the backbone if it gives the same features, which `tests/test_featup.py` checks.
+- DINO v1 and DINOv2 come from the `facebookresearch/dino` and `facebookresearch/dinov2` torch hubs at pinned commits (`HUB_REPO` in `models/dino_v1.py` and `models/dinov2.py`); only the upsampler comes from FeatUp. Plan p.7 allows another copy of the backbone if it gives the same features, which `tests/test_featup.py` checks.
 - Groups are numbered by image-space height (top group = 0) until matching lands.
 - Timings measured on a laptop are for debugging only. Reported latencies come from the lab PC.

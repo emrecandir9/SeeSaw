@@ -10,11 +10,11 @@ from tests.helpers import metadata, png_bytes, rgb_image
 
 def test_parses_valid_request():
     image = rgb_image()
-    req = parse_request(png_bytes(image), metadata(match_against={"dinov2_vits14": "p-0"}, reset_history=True))
+    req = parse_request(png_bytes(image), metadata(match_against={"dino_vits16": "p-0"}, reset_history=True))
     assert req.probe_id == "p-1"
     assert req.session_id == "s-1"
-    assert req.models == ["dinov2_vits14"]
-    assert req.match_against == {"dinov2_vits14": "p-0"}
+    assert req.models == ["dino_vits16"]
+    assert req.match_against == {"dino_vits16": "p-0"}
     assert req.reset_history is True
     assert req.image.shape == (224, 224, 3)
     assert req.image.dtype == np.uint8
@@ -43,8 +43,8 @@ def test_match_against_null_means_absent():
 
 
 def test_match_against_ignores_unrequested_models():
-    req = parse_request(png_bytes(rgb_image()), metadata(match_against={"dinov2_vits14": "p-0", "other": "p-9"}))
-    assert req.match_against == {"dinov2_vits14": "p-0"}
+    req = parse_request(png_bytes(rgb_image()), metadata(match_against={"dino_vits16": "p-0", "other": "p-9"}))
+    assert req.match_against == {"dino_vits16": "p-0"}
 
 
 GOOD_PNG = png_bytes(rgb_image())
@@ -61,8 +61,8 @@ BAD_CASES = {
     "schema_2": (GOOD_PNG, metadata(schema_version=2)),
     "empty_probe_id": (GOOD_PNG, metadata(probe_id="")),
     "no_models": (GOOD_PNG, metadata(models=[])),
-    "duplicate_models": (GOOD_PNG, metadata(models=["dinov2_vits14", "dinov2_vits14"])),
-    "match_against_int": (GOOD_PNG, metadata(match_against={"dinov2_vits14": 3})),
+    "duplicate_models": (GOOD_PNG, metadata(models=["dino_vits16", "dino_vits16"])),
+    "match_against_int": (GOOD_PNG, metadata(match_against={"dino_vits16": 3})),
     "schema_true": (GOOD_PNG, metadata(schema_version=True)),  # JSON true == 1 in Python
     "schema_float": (GOOD_PNG, metadata(schema_version=1.0)),
     "schema_string": (GOOD_PNG, metadata(schema_version="1")),
@@ -70,7 +70,7 @@ BAD_CASES = {
     "match_against_false": (GOOD_PNG, metadata(match_against=False)),
     "match_against_zero": (GOOD_PNG, metadata(match_against=0)),
     "match_against_empty_string": (GOOD_PNG, metadata(match_against="")),
-    "match_against_empty_value": (GOOD_PNG, metadata(match_against={"dinov2_vits14": ""})),
+    "match_against_empty_value": (GOOD_PNG, metadata(match_against={"dino_vits16": ""})),
     "reset_not_bool": (GOOD_PNG, metadata(reset_history="yes")),
 }
 
@@ -107,7 +107,7 @@ def test_error_keeps_probe_id():
 def test_build_result_shape():
     labels = np.full((224, 224), 3, dtype=np.uint8)
     result = build_result(
-        "dinov2_vits14",
+        "dino_vits16",
         labels,
         [0, 0, 0, 2, 0, 0, 0, 0],
         "nearest",

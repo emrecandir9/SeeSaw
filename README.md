@@ -1,6 +1,6 @@
 # See/Saw
 
-A Meta Quest 3S VR proof of concept for probing Vision Transformer attention in a 3D scene. The user aims a controller and captures a view. A Python sidecar runs a frozen DINOv2 ViT-S/14 on the capture, groups the patch features into eight clusters, upsamples them with FeatUp, and returns the groups with their attention. The Godot client paints those groups back onto the scene geometry and colors them by attention. A world-space lens shows a second model's grouping of the same capture, so the two models can be compared on the same surfaces.
+A Meta Quest 3S VR proof of concept for probing Vision Transformer attention in a 3D scene. The user aims a controller and captures a view. A Python sidecar runs a frozen DINO v1 ViT-S/16 (model A) on the capture, groups the patch features into eight clusters, upsamples them with FeatUp, and returns the groups with their attention. The Godot client paints those groups back onto the scene geometry and colors them by attention. A world-space lens shows a second model's grouping of the same capture (model B, DINOv2 ViT-S/14), so the two models can be compared on the same surfaces.
 
 The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attention in Virtual Reality* (Xie and Lin, SIGGRAPH Posters 2026) for the Augmented and Virtual Reality course, University of Bordeaux. Everything is built from scratch in this repository.
 
@@ -12,7 +12,7 @@ Engine: **Godot 4.7.2-stable** (standard build).
 
 | Date | Milestone |
 | --- | --- |
-| 1 Dec | Single-model end-to-end VR loop on the lab PC with measured latency; model B chosen |
+| 1 Dec | Single-model end-to-end VR loop on the lab PC with measured latency; model B chosen (decided 2 Dec: A = DINO v1, B = DINOv2) |
 | 8 Dec | All mandatory features integrated and tested |
 | 9 Dec | Clean-checkout acceptance and release candidate |
 | 15 / 18 Dec | Defense / final submission |
@@ -25,7 +25,7 @@ The full implementation plan is in [docs/plan/SeeSaw_Implementation_Plan_v2.pdf]
 
 | Member | Area |
 | --- | --- |
-| Emre Candir ([@emrecandir9](https://github.com/emrecandir9)) | Python sidecar: DINOv2, attention, K-means, FeatUp, matching, model B, mock mode |
+| Emre Candir ([@emrecandir9](https://github.com/emrecandir9)) | Python sidecar: models A and B, attention, K-means, FeatUp, matching, mock mode |
 | Gloria García Cuenco ([@gloriacuenco](https://github.com/gloriacuenco)) | XR, capture rig, project settings, networking, final assembly |
 | Biswarup Mukherjee ([@BiswarupMukherjee1](https://github.com/BiswarupMukherjee1)) | Demo scene, shaders, projection and overlay |
 | Yernur Polatbek ([@KurosJS](https://github.com/KurosJS)) | Comparison lens, latency HUD, optional MR, test documentation |

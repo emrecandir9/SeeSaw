@@ -27,8 +27,8 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
   "schema_version": 1,
   "probe_id": "p-000042",
   "session_id": "s-7f3a",
-  "models": ["dinov2_vits14"],
-  "match_against": {"dinov2_vits14": "p-000041"},
+  "models": ["dino_vits16"],
+  "match_against": {"dino_vits16": "p-000041"},
   "reset_history": false
 }
 ```
@@ -38,7 +38,7 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
 | `schema_version` | int | Must be the integer `1` (not `true`, `1.0` or `"1"`) |
 | `probe_id` | non-empty string | Unique per probe; echoed unchanged in the response |
 | `session_id` | non-empty string | Matching history key. New ID or `reset_history` at scene change |
-| `models` | list of unique model IDs | `dinov2_vits14`; add model B only while the lens is on |
+| `models` | list of unique model IDs | Model A `dino_vits16` (DINO v1 ViT-S/16); add model B `dinov2_vits14` (DINOv2 ViT-S/14) only while the lens is on |
 | `match_against` | object, optional | Model ID → `probe_id` of the last result the client **applied** for that model (non-empty string), or `null`. Keys for models not requested are ignored. Omitting it or sending `null` means no matching; any other non-object is rejected |
 | `reset_history` | bool, optional (default `false`) | Forget this session's history before processing |
 
@@ -59,7 +59,7 @@ If the server matched against its own latest output and the client then discarde
   "server_total_ms": 61.2,
   "results": [
     {
-      "model_id": "dinov2_vits14",
+      "model_id": "dino_vits16",
       "width": 224,
       "height": 224,
       "cluster_map_png_base64": "iVBORw0KGgo...",
@@ -111,10 +111,10 @@ No partial results: either every requested model succeeded, or the response is a
 ## `GET /health`
 
 ```json
-{"status": "ok", "mode": "mock", "models": ["dinov2_vits14", "mock_model_b"], "device": "none"}
+{"status": "ok", "mode": "mock", "models": ["dino_vits16", "dinov2_vits14"], "device": "none"}
 ```
 
-`device` is `cuda`, `mps` or `cpu` in real mode, `none` in mock mode.
+`models` lists model A first, then model B; the real server answers the same. `device` is `cuda`, `mps` or `cpu` in real mode, `none` in mock mode.
 
 ## Mock mode (for Godot work without a GPU)
 
@@ -123,7 +123,7 @@ python server.py --mock [--scenario NAME] [--delay-ms N]
 ```
 
 - Validates requests exactly like real mode, then answers from `sidecar/fixtures/contract/`.
-- Models: `dinov2_vits14` and `mock_model_b` (a stand-in until model B is chosen on 1 Dec).
+- Models: `dino_vits16` (A) and `dinov2_vits14` (B), the IDs the real server uses. The maps are fixtures, not those models' output (see below).
 - `matched_to` behaves like the real server will: it echoes `match_against` if the mock served that probe in this session, else `null`.
 - `--delay-ms` waits before answering, inside the same one-at-a-time lock as a real model call, to test busy state, late results and timeouts. `--scenario` and `--delay-ms` are refused without `--mock`.
 - Force a case per request with the header `X-Mock-Scenario` (or for every request with `--scenario`):
@@ -137,7 +137,7 @@ python server.py --mock [--scenario NAME] [--delay-ms N]
 | `failure` | 500 `processing_error` | Show the error, keep the previous overlay, allow retry |
 | `unavailable` | 503 `model_unavailable` | Same as failure |
 
-The fixtures in `sidecar/fixtures/contract/` are also example responses for client tests. `one_model_valid.json` uses a deliberately asymmetric map (group 0 is a small square in the **top-left** corner) to check image origin and texture Y flip in Godot. `paired_valid.json` holds real DINOv2 output on the saloon test image (model A) and a mirrored synthetic map (model B).
+The fixtures in `sidecar/fixtures/contract/` are also example responses for client tests. `one_model_valid.json` uses a deliberately asymmetric map (group 0 is a small square in the **top-left** corner) to check image origin and texture Y flip in Godot. `paired_valid.json` holds real DINO v1 output on the saloon test image (model A) and a mirrored synthetic map labeled as model B.
 
 ## Conventions
 

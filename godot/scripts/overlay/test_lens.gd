@@ -7,8 +7,8 @@ extends SceneTree
 
 const Support = preload("res://scripts/overlay/overlay_test_support.gd")
 const GREY := Color(0.5, 0.5, 0.5)
-const MODEL_A := "dinov2_vits14"
-const MODEL_B := "mock_model_b"
+const MODEL_A := "dino_vits16"
+const MODEL_B := "dinov2_vits14"
 const POSE_A := Transform3D(Basis(), Vector3(0, 1.5, 0))
 const IPD := 0.065
 

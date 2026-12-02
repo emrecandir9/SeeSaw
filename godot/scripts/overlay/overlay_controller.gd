@@ -48,7 +48,7 @@ const PALETTE: Array[Color] = [
 ## Model shown outside the lens (slot A) and inside it (slot B). A response result is applied to the
 ## slot whose model ID it carries; a response with any other model is refused as a whole. B stays empty ("")
 ## until the team has chosen model B (decision on 1 Dec).
-@export var model_a_id := "dinov2_vits14"
+@export var model_a_id := "dino_vits16"
 @export var model_b_id := ""
 
 var _material: ShaderMaterial
