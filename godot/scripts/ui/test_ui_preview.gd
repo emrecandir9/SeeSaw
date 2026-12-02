@@ -1,0 +1,83 @@
+extends SceneTree
+## Y1/Y2 end-to-end check of scenes/UIPreview.tscn against a running sidecar (SEESAW_ENDPOINT): the
+## backend's models reach the lens, a capture is painted and timed on the HUD, the lens adds model B to
+## the next probe and both layers are painted, reset clears everything. Run through tools/test_ui_loop.py,
+## which starts the mock sidecar. Needs a rendering driver (not --headless). Set SEESAW_SHOTS to a folder
+## to save screenshots.
+
+var errors := 0
+var preview: Node3D
+
+
+func check(condition: bool, description: String) -> void:
+	if not condition:
+		errors += 1
+		push_error("FAIL: " + description)
+
+
+func _initialize() -> void:
+	create_timer(120.0).timeout.connect(func() -> void:
+		push_error("FAIL: UI preview test timed out")
+		quit(1))
+	_run.call_deferred()
+
+
+func _until(condition: Callable, frames := 600) -> bool:
+	for _i in range(frames):
+		if condition.call():
+			return true
+		await process_frame
+	return false
+
+
+func _probe() -> bool:
+	var head: Camera3D = preview.main.get_node("DesktopHead")
+	var shown: int = preview.hud.probes_shown
+	if not preview.main.get_node("CaptureRig").request_capture(head.global_transform, preview.main.aim_hit):
+		return false
+	return await _until(func() -> bool: return preview.hud.probes_shown > shown and preview.client.state == "idle")
+
+
+func _shot(name: String) -> void:
+	var folder := OS.get_environment("SEESAW_SHOTS")
+	if folder.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(folder.path_join(name))
+
+
+func _run() -> void:
+	preview = load("res://scenes/UIPreview.tscn").instantiate()
+	root.add_child(preview)
+	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
+		"Depth calibrated and backend models fetched")
+	var mock: bool = "mock_model_b" in preview.backend_models
+	check(preview.lens.model_b == ("mock_model_b" if mock else ""), "Model B comes from the backend: '%s'" % preview.lens.model_b)
+	await _shot("preview_ready.png")
+
+	check(await _probe(), "First probe completes")
+	check(preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "Lens off: model A painted, no B")
+	check(preview.hud.status_kind == "applied" and preview.hud.probes_shown == 1, "HUD shows the applied probe: " + preview.hud.status_text)
+	check(preview.client.last_applied.has("dinov2_vits14"), "Applied result advances model A's matching history")
+	await _shot("preview_probe_a.png")
+
+	if mock:
+		preview.lens.toggle()
+		check(await _probe(), "Probe with the lens on completes")
+		check(preview.demo.overlay.has_layer(&"a") and preview.demo.overlay.has_layer(&"b"), "Lens on: both models painted")
+		var timings: Label3D = preview.hud.get_node("Panel/Timings")
+		check(timings.text.contains("B mock_model_b"), "HUD lists model B as B")
+		await _shot("preview_lens.png")
+
+	var key := InputEventKey.new()
+	key.keycode = KEY_R
+	key.pressed = true
+	preview._unhandled_key_input(key)
+	await process_frame
+	check(not preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "R clears the overlay")
+	check(preview.hud.status_kind == "reset", "HUD shows the reset")
+
+	print("UIPreview checks (%s backend): %s" % ["mock" if mock else "real", "PASS" if errors == 0 else "FAIL (%d)" % errors])
+	preview.queue_free()
+	await process_frame
+	quit(0 if errors == 0 else 1)

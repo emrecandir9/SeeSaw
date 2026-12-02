@@ -1,0 +1,38 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/comparison_lens.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="rim_material"]
+shading_mode = 0
+albedo_color = Color(0.95, 0.97, 1, 1)
+
+[sub_resource type="TorusMesh" id="rim_mesh"]
+inner_radius = 0.147
+outer_radius = 0.153
+rings = 96
+ring_segments = 8
+
+[node name="ComparisonLens" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+rotation = Vector3(1.5707964, 0, 0)
+layers = 2
+cast_shadow = 0
+visible = false
+mesh = SubResource("rim_mesh")
+material_override = SubResource("rim_material")
+
+[node name="Label" type="Label3D" parent="."]
+layers = 2
+cast_shadow = 0
+visible = false
+pixel_size = 0.00042
+no_depth_test = true
+render_priority = 10
+outline_render_priority = 9
+font_size = 30
+outline_size = 6
+vertical_alignment = 2
+text = "B inside
+A outside"
