@@ -6,12 +6,13 @@ extends Node3D
 ## No room geometry: stage 2 (painting the real room) is future work.
 ##
 ## The camera image exists only for an app running on the headset, so this scene is the main scene of the
-## "Quest camera probe" Android export (custom feature `seesaw_camera`, see docs/camera-probe.md). On a
+## "SeeSaw Quest" Android export's "Real world" mode (custom feature `seesaw_quest`, see docs/camera-probe.md). On a
 ## machine without a camera (the desktop, or Link) it falls back to a TEST IMAGE, labeled as such, so the
 ## pipeline can still be checked.
 ##
-## Headset: right trigger probes, A next camera, B recentres the panels, left trigger flips the image.
-## Desktop: Space or click probes, N next camera, C recentre, V flip.
+## Headset: right trigger probes, A next camera, B recentres the panels, left trigger flips the image,
+## left menu button returns to the start menu. Desktop: Space or click probes, N next camera, C recentre,
+## V flip, M start menu.
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dinov2_vits14"
@@ -400,6 +401,8 @@ func _on_button(action: String, side: String) -> void:
 				recenter()
 	elif action == "trigger_click":
 		_toggle_flip()
+	elif action == "menu_button":
+		SeeSawLauncher.open(get_tree())
 
 
 func _toggle_flip() -> void:
@@ -422,3 +425,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				recenter()
 			KEY_V:
 				_toggle_flip()
+			KEY_M:
+				SeeSawLauncher.open(get_tree())
+
+
+## Leaving for another mode: turn passthrough off again, so a virtual scene is not drawn over the room.
+func _exit_tree() -> void:
+	if CameraServer.monitoring_feeds and _feed != null:
+		_feed.feed_is_active = false
+	if xr_active:
+		get_viewport().transparent_bg = false
+		XRServer.find_interface("OpenXR").environment_blend_mode = XRInterface.XR_ENV_BLEND_MODE_OPAQUE
