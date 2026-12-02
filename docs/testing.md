@@ -1,0 +1,110 @@
+# Y4: test record, user guide and demo checklist
+
+Owner: Yernur (maintains it); every owner verifies their own rows. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), pages 9–13. A row passes only with **commit, tester, machine and evidence** recorded (plan p.11). Desktop evidence never replaces the lab-PC + headset run.
+
+Last updated: 2 Dec 2026, from `main` at `cccfc93` plus open PRs #18 (Y1) and #20 (Y2).
+
+## Acceptance record
+
+Status: **Pass** (lab PC + headset evidence recorded), **Desktop** (works on a development machine, headset/lab run pending), **Open** (not implemented yet), **Fail** (gate failed, out of the release).
+
+| ID | Test | Owner | Status | Evidence so far | Missing |
+| --- | --- | --- | --- | --- | --- |
+| A1 | VR startup | Gloria | Open | Desktop fallback only ([g1-capture.md](g1-capture.md)) | First headset run: stereo, head and both controllers tracked; record runtime, renderer, connection mode |
+| A2 | Probe and pose | Gloria | Desktop | `test_capture.gd` (frozen pose after moving); `test_client_loop.gd` (result lands on the saved capture after the head moved) | Aim/trigger in the headset; a delayed result after real movement |
+| A3 | Real model and grouping | Emre | Desktop | Real DINOv2 ViT-S/14 on CUDA (RTX 3060, 2 Dec): `pytest` incl. `test_dinov2.py` passes; real groups painted on the room ([preview_real_a.png](evidence/y2/preview_real_a.png)) | Lab-PC run; confirm no mock output in release mode |
+| A4 | FeatUp | Emre | Desktop | E2 merged: FeatUp JBU on CUDA with `nvcc`, checkpoint SHA-256 pinned, A4 record printed at startup ([sidecar/README.md](../sidecar/README.md)) | Record the startup A4 line on the lab PC |
+| A5 | Overlay channels | Biswarup | Desktop | `test_overlay.gd`, `test_demo_world.gd` ([overlay.md](overlay.md#evidence)) | Headset view; real map on the room |
+| A6 | Frustum and occlusion | Biswarup | Desktop | Ray-cast oracle tests, sideways-step images ([overlay.md](overlay.md#evidence)) | Corners, occluders and newly revealed surfaces in the headset |
+| A7 | Stable colors | Emre | Open | Client side ready (`match_against` from the last applied probe, G2) | E3 matching on the server; nearby probes keep IDs; late result discarded; reset |
+| A8 | Comparison | Emre, Biswarup, Yernur | Desktop | B2 lens rendering per eye (`test_lens.gd`); Y2 controls (`test_comparison_lens.gd`, `test_ui_loop.py`, [preview_mock_lens.png](evidence/y2/preview_mock_lens.png)) | Model B chosen; paired real inference (E4); both eyes on hardware |
+| A9 | HUD and measurement | Yernur | Desktop | Y1 HUD with real per-stage and client totals ([hud_real_applied.png](evidence/y1/hud_real_applied.png)): warm client total 62.7 ms, server 46.0 ms | Readability in the headset; lab-PC timings |
+| A10 | Responsiveness | Gloria | Desktop | Desktop responsiveness during slow requests ([g2-client.md](g2-client.md)) | Measured headset frame rate on the lab PC during slow inference |
+| A11 | Reliability | Gloria | Desktop | `tools/test_g2.py`: repeated triggers, invalid/late results, disconnect and retry | Same in the integrated headset app |
+| A12 | Reproduction | Gloria (Yernur backup) | Open | — | A teammate follows the README from a clean checkout on the lab PC (9 Dec) |
+| CAM | Optional camera feed | Yernur | Fail | Needs a native Quest build ([mr-gate.md](mr-gate.md)) | Out of the release |
+| MR | Optional extension | Yernur | Fail | Gate failed under Link, 2 Dec ([mr-gate.md](mr-gate.md)) | Out of the release |
+
+## Running every test
+
+From the repository root, with Godot 4.7.2 and a Python environment with `sidecar/requirements.txt` (add `requirements-ml.txt` for the real model). Rendered tests need a display and GPU, not `--headless`.
+
+| Area | Command | Needs |
+| --- | --- | --- |
+| Sidecar (E) | `cd sidecar && pytest -q` | Real-model tests are skipped without `requirements-ml.txt` |
+| Network client (G2) | `python tools/test_g2.py --godot <godot>` | Starts its own mock sidecars |
+| Capture (G1) | `godot --path godot --xr-mode off --script res://scripts/xr/test_capture.gd -- --desktop` | Display |
+| Overlay (B1/B2) | `godot --path godot --script res://scripts/overlay/test_<depth\|overlay\|demo_world\|lens\|demo_viewer>.gd` | Display |
+| Client loop (B) | `python tools/test_overlay_loop.py --godot <godot>` | Display; starts the mock |
+| HUD (Y1) | `godot --headless --path godot --script res://scripts/ui/test_latency_hud.gd` | — |
+| Lens (Y2) | `godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd` | — |
+| UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` | Display; starts the mock |
+
+CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import and a parse of every script. The rendered tests above run only locally.
+
+## User guide (demo)
+
+**Lab PC, before the session:** Windows, Meta Horizon Link app, Quest connected (USB-C Link or Air Link), Link set as the active OpenXR runtime (Link app → Settings → General).
+
+1. Backend, from `sidecar/`: `python server.py` (real model with FeatUp; on a machine without FeatUp add `--upsampler nearest`, which does not satisfy A4). Wait for the warm-up and check `curl http://127.0.0.1:8765/health`.
+2. Godot 4.7.2: open `godot/project.godot`. Until the G3 assembly lands, run `scenes/UIPreview.tscn` (F6) with `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)).
+3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Left controller** holds the lens: trigger on/off, **X** pins it in the world, thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
+4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, wheel distance, [ ] size, R reset.
+
+**Troubleshooting**
+
+| Symptom | Cause and fix |
+| --- | --- |
+| HUD: `Error: no sidecar at …` | Backend not running, or another port: start it, or set `SEESAW_ENDPOINT` |
+| `server.py` exits about FeatUp | FeatUp not installed: install it (CUDA + `nvcc`, [sidecar/README.md](../sidecar/README.md)) or use `--upsampler nearest` |
+| HUD: `MOCK BACKEND` | The sidecar runs with `--mock`: fixture maps, not a model. Never use for evidence of A3–A9 |
+| Lens shows nothing inside | No model B on this backend yet, or no probe since the lens was switched on: capture again |
+| First probe takes ~2 s | Cold start (K-means and CUDA warm-up). Report warm median separately |
+| App starts on the desktop, not in the headset | `--xr-mode on` missing, Link not active, or Link not the active OpenXR runtime |
+
+## Known limitations (so far)
+
+- **Groups are unsupervised clusters**, renumbered per probe; they are not object classes. Stable colors across probes depend on E3 matching (not merged yet).
+- **The capture camera follows the head**, not the controller; the controller ray only selects the aimed group.
+- **Only one probe at a time.** A trigger while busy is ignored, and the HUD shows busy.
+- **Client total excludes painting and display.** It runs from submit to the validated reply; capture-to-result adds the capture readback.
+- **Nearest upsampling is not FeatUp.** Labels marked `(not FeatUp)` on the HUD never count for A4.
+- **Model B is not chosen yet** (E4). The mock's `mock_model_b` is a mirrored stand-in, not a model.
+- **No MR, no camera feed.** Not available over Link ([mr-gate.md](mr-gate.md)).
+- **Nothing has run in a headset yet** (2 Dec). Text size, lens comfort and frame rate are unmeasured.
+
+## Video and defense checklist
+
+The plan's defense sequence (p.13). For each shot, note the take, the commit and the machine.
+
+- [ ] VR startup on the lab PC: headset view, both controllers tracked
+- [ ] Aim and trigger: the capture, then the groups painted on the room
+- [ ] Attention: brighter groups where attention is higher; the aimed group highlighted
+- [ ] Movement and occlusion: step sideways; a surface the capture camera could not see stays unpainted
+- [ ] A nearby probe keeps its colors (needs E3)
+- [ ] The two-model lens: model B inside, A outside; toggle, move, pin, resize
+- [ ] The latency HUD: real per-stage and total times, model names, a busy state during a probe
+- [ ] Optional: backend disconnected and reconnected, the HUD shows the error and the retry works
+- [ ] Technical choices and difficulties: model B choice, FeatUp path, Link deployment
+- [ ] Limitations and future work, including MR and the camera feed (not shown: not verified)
+- [ ] Attributions: CC-BY scenes, DINOv2, FeatUp, model B
+
+## Test session record
+
+Copy this block for every session that produces evidence and add it below.
+
+```text
+Date / tester:
+Commit (git rev-parse --short HEAD):
+Machine (lab PC / laptop), GPU, OS:
+Godot version, renderer (gl_compatibility / forward_plus):
+Headset, Link app and headset OS versions, connection (USB-C / Air Link):
+Backend: mode (real / mock), device, upsampler, models:
+Tests run and results:
+Rows covered (A1–A12) and evidence files:
+Problems found:
+```
+
+### Sessions
+
+- **2 Dec 2026, Yernur.** Commit `2278e65`/`874bd05` (PR #18/#20 branches). Linux development machine, NVIDIA RTX 3060, Godot 4.7.2 Compatibility, no headset. Backend: real DINOv2 ViT-S/14 on CUDA, torch 2.14.0+cu130, nearest upsampling (no FeatUp here); and the mock. All suites in the table above pass. Sidecar on `main` `cccfc93`: 121 passed, 30 skipped (FeatUp, `timm` and model B candidate tests need packages not installed here). Evidence: [ui.md](ui.md#evidence). Covers the desktop part of A3, A8 (controls), A9.
