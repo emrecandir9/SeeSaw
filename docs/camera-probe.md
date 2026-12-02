@@ -2,7 +2,7 @@
 
 Owner: Yernur. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), page 12 (Quest camera feed), page 11 (CAM row). Made a required feature on 2 Dec 2026 (it was optional in the plan).
 
-The app starts on a **menu with two modes**: **Virtual room** (the demo room: groups painted on its surfaces, comparison lens, HUD; `UIPreview.tscn`) and **Real world** (`CameraProbe.tscn`). Point at a card with the right controller and pull the trigger; the **left menu button** returns to the menu from either mode. On the desktop, open `scenes/Launcher.tscn` and press F6: click a card or press 1 / 2, and **M** returns to the menu.
+The app starts on a **menu with two modes**: **Virtual room** (the demo room: groups painted on its surfaces, comparison lens, HUD; `UIPreview.tscn`) and **Real world** (`CameraProbe.tscn`). Point at a card with the right controller and pull the trigger; the **left menu button** returns to the menu from either mode. The menu is the project's main scene, so on the desktop just press **Play** (F5): click a card or press 1 / 2, and **M** returns to the menu. Gloria's G1 capture harness is still there: open `scenes/MainXR.tscn` and press F6.
 
 In **Real world**, a live frame from the Quest 3 passthrough camera goes through the unchanged `/probe` API and the real model. The headset shows three panels in front of you: the live camera (its centre square is what gets sent), the last probe input, and the 8 groups colored by attention. The latency HUD sits at the lower left. The room stays visible through passthrough. Stage 2 (painting the groups on the real room) remains future work: it needs camera calibration, timestamp-matched poses and the room mesh.
 
@@ -46,7 +46,7 @@ Over Wi-Fi instead of USB: run the backend with `--host 0.0.0.0`, open `scenes/C
 Project and export changes (reviewed with Gloria, who owns `project.godot` and the Android export):
 
 - `godot/export_presets.cfg`: Android, Gradle build, arm64, OpenXR, Meta plugin, passthrough optional, camera and internet permissions, custom feature `seesaw_quest`, package `org.seesaw.quest`, app name *SeeSaw*.
-- `godot/project.godot`: `run/main_scene.seesaw_quest` (the menu), `xr/openxr/enabled.seesaw_quest` and `xr/openxr/extensions/meta/passthrough.seesaw_quest` apply **only** to that export; the desktop, Link and the other scenes are unchanged. `rendering/textures/vram_compression/import_etc2_astc=true` is required for any Android export.
+- `godot/project.godot`: `run/main_scene` is the menu (`Launcher.tscn`) everywhere; `xr/openxr/enabled.seesaw_quest` and `xr/openxr/extensions/meta/passthrough.seesaw_quest` apply **only** to that export, so the desktop and Link still start without OpenXR. `rendering/textures/vram_compression/import_etc2_astc=true` is required for any Android export.
 
 ## Tests
 

@@ -47,7 +47,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 **Lab PC, before the session:** Windows, Meta Horizon Link app, Quest connected (USB-C Link or Air Link), Link set as the active OpenXR runtime (Link app → Settings → General).
 
 1. Backend, from `sidecar/`: `python server.py` (real model with FeatUp; on a machine without FeatUp add `--upsampler nearest`, which does not satisfy A4). Wait for the warm-up and check `curl http://127.0.0.1:8765/health`.
-2. Godot 4.7.2: open `godot/project.godot`. Until the G3 assembly lands, run `scenes/UIPreview.tscn` (F6) with `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)).
+2. Godot 4.7.2: open `godot/project.godot` and press **Play**: the start menu offers **Virtual room** and **Real world**. Over Link, add `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)); the real-world camera needs the native SeeSaw Quest app ([camera-probe.md](camera-probe.md)).
 3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Left controller** holds the lens: trigger on/off, **X** pins it in the world, thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
 4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, wheel distance, [ ] size, R reset.
 
