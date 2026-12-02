@@ -1,0 +1,132 @@
+# B1/B2: demo scene, overlay, capture depth and comparison lens
+
+Owner: Biswarup. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), pages 4–6, 8–10. Acceptance IDs: A5, A6 (B1) and the rendering part of A8 (B2). Nothing from the earlier demo branches is reused.
+
+This is a first, desktop-tested increment. It is **not** lab-PC or Quest 3S acceptance: see [Evidence](#evidence).
+
+## Try it in Godot (no headset, no sidecar)
+
+Open `godot/project.godot` in Godot 4.7.2, open `scenes/DemoWorldViewer.tscn` and press **F6** (Run Current Scene). WASD moves, hold the right mouse button to look, click or Space captures, **L** toggles the comparison lens, **R** resets the overlay. A capture paints the room using the contract fixtures; the colored groups are a fixed picture, not an analysis of the room. In a headset (lab PC, Quest 3S over Link) start it with `godot --path godot res://scenes/DemoWorldViewer.tscn --xr-mode on`: right trigger captures, the left controller holds the lens disc and the left trigger toggles it. This VR path is unverified on hardware. `DemoWorld.tscn` alone has no camera by design: it is a child scene for `MainXR`.
+
+## What is here
+
+| File | Purpose |
+| --- | --- |
+| `godot/scenes/DemoWorld.tscn`, `scripts/overlay/demo_world.gd` | Furnished test room built from primitives and procedural textures (no third-party assets). Child nodes `Overlay` and `CaptureDepth`. |
+| `godot/scripts/overlay/capture_depth_provider.gd` (`SeeSawCaptureDepth`) | Same-frame capture depth, the interface Gloria documented in [g1-capture.md](g1-capture.md). |
+| `godot/scripts/overlay/overlay_controller.gd` (`SeeSawOverlay`) | Applies a response to the surfaces, aimed-group highlight, reset. |
+| `godot/shaders/seesaw_overlay.gdshader` | The overlay (`material_overlay`). |
+| `godot/shaders/capture_depth.gdshader` | Packs linear depth into an 8-bit image. |
+| `godot/scenes/DemoWorldViewer.tscn`, `scripts/overlay/demo_viewer.gd` | Desktop viewer described above (not part of the release assembly). |
+| `godot/scripts/overlay/test_*.gd` | Rendered tests, see [Tests](#tests). |
+
+## Wiring (for G3 assembly)
+
+DemoWorld goes into `MainXR/WorldSlot`; set `MainXR.calibration_enabled = false` before it enters the tree.
+
+```gdscript
+var demo: SeeSawDemoWorld = preload("res://scenes/DemoWorld.tscn").instantiate()
+$WorldSlot.add_child(demo)
+demo.attach_capture_rig($CaptureRig)   # rig.depth_provider = demo.depth_provider
+demo.attach_aim_source(self)           # MainXR.aim_updated(hit) -> overlay.set_aim_hit(hit)
+```
+
+When the probe client delivers a result, apply it and acknowledge with the outcome:
+
+```gdscript
+func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> void:
+    var reason := demo.overlay.apply_response(response, context)   # "" = applied
+    client.acknowledge(probe_id, reason.is_empty())                # history advances only if applied
+```
+
+`context` is the capture context the client saved with the request (`view`, `projection`, `depth`, `depth_available`, `capture_id`). The overlay never reads the live camera, so a late result still lands on the surfaces that were seen at capture time. A refused response changes nothing: the previous overlay stays and `reason` says why (no depth map, label outside 0..7, wrong attention shape, no matching model, …).
+
+Two models and the lens (B2). Model A is shown everywhere except inside the lens, model B inside it:
+
+```gdscript
+demo.overlay.set_model_ids("dinov2_vits14", chosen_model_b_id)   # B's ID is known after the 1 Dec decision
+# every frame while the lens disc is held (Yernur: centre in world space, plane normal; the sign does not matter):
+demo.overlay.set_lens(disc.global_position, disc.global_basis.z, radius, lens_on)
+# lens switched off: demo.overlay.clear(SeeSawOverlay.SLOT_B) so an old B result cannot reappear
+```
+
+A paired response (A and B in one `results`) is applied atomically: if either map is invalid nothing changes. A response containing a model that has no slot is refused as a whole, so the client never acknowledges a result that is not on screen. Each slot keeps its own saved capture, so a B result from an earlier probe than A's still lands on the surfaces it was taken from. Without a B result the inside of the lens is left unpainted, never filled with A.
+
+Other API: `reset()` on a scene or session reset, `layer_info(slot)` for the HUD (probe, model), signals `layer_applied`, `layer_cleared`, `aim_group_changed`, and `register_surfaces(root)` to paint and depth-mirror any imported meshes (for example the paper's CC-BY Sketchfab scene; attribution goes in the README).
+
+Only `MeshInstance3D` surfaces take part (not CSG, GridMap, MultiMesh or particles), and they must be drawn on render layer 1.
+
+## Depth provider
+
+`begin_capture(camera, probe_id)` runs before the RGB render, `finish_capture(probe_id)` after that frame's draw. The result is `{probe_id, image}`, with `image` 224 × 224 `FORMAT_RF`, top-left origin, positive linear camera-space −Z in metres, far plane for pixels that hit nothing. On failure `image` is `null` with an `error` text; the rig reports it as a failed capture and keeps the previous valid one.
+
+Godot has no global override material, so each registered mesh is mirrored into a private `World3D` and drawn with `capture_depth.gdshader` from a camera that copies the capture camera. Mirrors are re-synced at `begin_capture`, so moving objects are captured where they were at that moment.
+
+Encoding: the shader quantizes `distance / far` to 21 bits and spreads it over the three bytes of an 8-bit image, **using only byte values 128–255**. Reasons, both measured:
+
+- A float render target is not available everywhere; an 8-bit viewport is.
+- The Compatibility renderer's output stage is exact for the upper half of each byte but distorts dark values (levels 1–7 read back as 0, 12 as 6, …). Forward+ applies a linear → sRGB conversion instead.
+
+21 bits over a 100 m far plane is 0.05 mm. At startup the provider renders a flat wall at four distances and picks the correct encoding itself; on this laptop Compatibility picked "plain" and Forward+ picked "sRGB pre-converted". If neither is exact, `calibrated` stays false and captures with depth are refused with a clear message (no silent wrong depth). Frame-time cost is one extra 224 × 224 render and a 50 k-pixel decode in GDScript.
+
+## Overlay shader
+
+For each fragment: world position → **saved** capture view/projection → reject outside the frustum (feathered edge) → reject if the capture camera could not see it (capture depth map, constant bias 2 cm plus a bias scaled by texel size and surface incidence) → nearest-sampled label 0–7 → palette color × attention brightness, aimed group highlighted.
+
+- **Conventions.** Image and label map have a top-left origin, x right, y down. `uv = (ndc.x · 0.5 + 0.5, 0.5 − ndc.y · 0.5)`, the same as `CaptureSnapshot.world_to_uv`. No texture flip is needed in Godot; this is verified against the asymmetric `one_model_valid.json` fixture (group 0 lands top-left) in `test_demo_world.gd`.
+- **Label texture.** 8-bit, nearest filtering, value × 255 rounded is the group.
+- **The model never sees the overlay.** The overlay is drawn only for cameras that include render layer 20; capture cameras use `cull_mask = 1`. A capture taken with the overlay active is byte-identical to one taken without (tested).
+- **Attention.** Brightness = `min_brightness + (1 − min_brightness) × attention_norm` (default minimum 0.30), using the response's `attention_norm`. The per-model normalization rule is the sidecar's (`attention / max`). A gamma of 2.2 is applied on Forward+/Mobile so the brightness looks the same as on Compatibility.
+- **Colors.** Eight fixed colors from the Okabe–Ito family (`SeeSawOverlay.PALETTE`), declared with `source_color` so Godot converts them per renderer. They identify unsupervised groups, not object classes.
+- **Aimed group.** `set_aim_hit` projects the hit point through the saved capture matrices on the CPU (same frustum and depth test as the shader), reads its label and passes it to the shader. It runs every frame with no new probe; an empty hit clears it. A point outside the capture or hidden from it highlights nothing.
+- **Look controls.** `overlay_alpha` (0.62), `min_brightness`, `highlight_mix`, `depth_bias`, `depth_slope_bias` on the `Overlay` node.
+
+## Comparison lens (B2)
+
+The lens is a **world-space disc**, not a screen-space circle. For each fragment the ray from the rendering eye to the fragment is intersected with the lens plane; the fragment is inside the lens when that plane lies between eye and fragment and the crossing point is within `lens_radius` of `lens_center`. The shader runs once per eye with that eye's `CAMERA_POSITION_WORLD`, so the disc is consistent in both eyes, and the depth test still applies, so surfaces in front of the disc are not painted through it. Interface (plan p.4): `set_lens(center, normal, radius, enabled)` plus `set_model_ids(a, b)`; the lens disc visual and controls are Yernur's.
+
+## Known limits
+
+- Capture-depth rejection works at the 224 × 224 resolution of the capture: silhouettes of occluders are blocky at one texel.
+- Meshes with back-face-only visibility are neither painted nor in the depth map (both use back-face culling, like the default material).
+- The sRGB self-test and brightness gamma assume `gl_compatibility`, `forward_plus` or `mobile`; Quest and lab-PC behaviour is unverified.
+
+## Tests
+
+All rendered tests need a real display and GPU (not `--headless`), from the repository root. They exit non-zero on failure.
+
+```text
+godot --path godot --script res://scripts/overlay/test_depth.gd
+godot --path godot --script res://scripts/overlay/test_overlay.gd
+godot --path godot --script res://scripts/overlay/test_demo_world.gd
+godot --path godot --script res://scripts/overlay/test_lens.gd
+```
+
+The client-loop test starts the mock sidecar itself (Python environment with `sidecar/requirements.txt`):
+
+```text
+python tools/test_overlay_loop.py --godot <godot executable> [--rendering-method forward_plus]
+```
+
+Add `--rendering-method forward_plus` to test the other renderer, and set `SEESAW_EVIDENCE_DIR=<folder>` to save the rendered images.
+
+| Test | What it proves |
+| --- | --- |
+| `test_depth.gd` | Depth equals physics ray casts to < 5 mm on ≥ 800 pixels (measured 0.13 mm); background is the far plane; mirrors follow moved objects; wrong probe IDs are refused; layer masks are respected. |
+| `test_overlay.gd` | Same-view pixels show the labelled palette color (top-left origin, 4 distinct corners); attention order and level; aimed group changes only its own group; the capture camera does not see the overlay; four moved viewpoints (sideways step, step left, turn, far side) agree with an independent ray-cast oracle for "must paint" and "must stay clean" (A6); bad responses are refused without changing the overlay; reset clears. |
+| `test_lens.gd` | B2: per eye (left, right, an oblique view, a view from the side) every decided pixel agrees with an independent ray-cast oracle for lens membership and for each model's own capture visibility (0 wrong of ~9,000 per view, both renderers); the two eyes see the disc shifted (207 pixels differ); disabled lens and missing B behave as specified; paired responses are atomic; aim reports each model's own group. |
+| `test_client_loop.gd` via `tools/test_overlay_loop.py` | Whole client path against the mock sidecar: real-depth capture → Gloria's `ProbeClient` over HTTP → `apply_response` → acknowledge; the capture binds to its own probe even after the head moved; a paired A+B probe fills both slots and advances history for both; an HTTP 500 keeps the previous overlay and allows a retry; a response the overlay refuses does not advance the matching history. Mock output proves the plumbing only, never A3. |
+| `test_demo_world.gd` | Gloria's real `MainXR` + `CaptureRig` with DemoWorld in `WorldSlot`: a real capture gets real depth (centre 6.000 m), RGB is unchanged by the overlay, the asymmetric fixture lands top-left on the room's surfaces. |
+
+## Evidence
+
+| Item | Value |
+| --- | --- |
+| Machine | Windows 11 laptop, NVIDIA GeForce GTX 1650, driver 581.83 |
+| Godot | 4.7.2.stable.official.ed1daf0bf |
+| Renderers | Compatibility (OpenGL 3.3) and Forward+ (Vulkan 1.4): both pass all three tests |
+| Not done | Lab PC (RTX 4000 Ada), Quest 3S, headset stereo (the per-eye test renders two eye poses on a desktop viewport), real model B, frame-rate measurement with the overlay on, real sidecar loop through the overlay |
+
+Images from the desktop run (Compatibility renderer), in [evidence/b1-b2/](evidence/b1-b2/): `demo_world_plain.png` (the room), `demo_world_default_look.png` (the asymmetric fixture applied at the capture viewpoint, with its real attention values), `demo_world_default_look_sideways.png` (after stepping sideways: the brick wall behind the pillar and the floor strip behind it stay unpainted, because the capture camera could not see them), `demo_world_after_sideways_step.png` (the same view with uniform attention), and `demo_world_lens.png` (B2: the paired fixture, model A outside and a mirrored stand-in for model B inside the lens).
+
+Those four items are the remaining gates for A5/A6 sign-off and belong to the integration sessions (plan p.8–9).

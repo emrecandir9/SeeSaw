@@ -17,7 +17,7 @@ jobs:
     name: Repository checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: No merge conflict markers
         run: |
@@ -43,7 +43,7 @@ jobs:
     name: Sidecar tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check for sidecar tests
         id: detect
@@ -54,7 +54,7 @@ jobs:
             echo "No sidecar/requirements.txt or sidecar/tests yet; skipping."
           fi
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.detect.outputs.present == 'true'
         with:
           python-version: "3.11"
@@ -68,11 +68,74 @@ jobs:
           pip install -r requirements.txt pytest
           pytest -q
 
+  godot-import:
+    name: Godot checks
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: 4.7.2-stable
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for Godot project
+        id: detect
+        run: |
+          if [ -f godot/project.godot ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No godot/project.godot yet; skipping."
+          fi
+          if [ -f tools/test_g2.py ]; then
+            echo "g2=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        if: steps.detect.outputs.present == 'true' || steps.detect.outputs.g2 == 'true'
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+          zip="Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+          curl -fsSLO "$base/$zip"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          grep " $zip\$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "$zip"
+          sudo mv "Godot_v${GODOT_VERSION}_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - uses: actions/setup-python@v7
+        if: steps.detect.outputs.g2 == 'true'
+        with:
+          python-version: "3.11"
+
+      - name: G2 mock transport and lifecycle
+        if: steps.detect.outputs.g2 == 'true'
+        run: |
+          pip install -r sidecar/requirements.txt
+          python tools/test_g2.py --godot godot
+
+      - name: Import project
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          godot --headless --path godot --import 2>&1 | tee import.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load" import.log; then
+            echo "::error::Godot reported errors during import"; exit 1
+          fi
+
+      - name: Parse every GDScript file
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          status=0
+          while IFS= read -r -d '' f; do
+            if ! out=$(godot --headless --path godot --check-only --script "res://${f#godot/}" 2>&1) \
+               || grep -qE "SCRIPT ERROR|Parse Error" <<<"$out"; then
+              echo "::error file=$f::GDScript parse failed"; echo "$out"; status=1
+            fi
+          done < <(git ls-files -z 'godot/*.gd')
+          exit $status
+
   # Branch rules require only this job. Add every new job to `needs`.
   ci-passed:
     name: CI passed
     if: always()
-    needs: [repo-checks, sidecar-tests]
+    needs: [repo-checks, sidecar-tests, godot-import]
     runs-on: ubuntu-latest
     steps:
       - name: All jobs succeeded
