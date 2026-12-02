@@ -1,9 +1,12 @@
 class_name SeeSawDemoWorld
 extends Node3D
-## B1 demo environment (owner: Biswarup): a furnished room built to exercise the overlay.
-## Everything is generated here from primitives and procedural textures, so there are no third-party
-## assets to attribute. To compare with the paper's CC-BY Sketchfab scene, add its meshes under
-## `Geometry` (or any node) and call `overlay.register_surfaces(node)`.
+## B1 demo environment (owner: Biswarup): the environment the overlay is exercised in.
+## `scenario` "test_room" (default) is a furnished room generated here from primitives and procedural textures
+## (exact geometry, used by the tests). "living_room", "saloon" and "street" (SeeSawSceneBuilder) are the
+## evaluation scenes, filled with real CC0 props from godot/assets/props (python tools/fetch_props.py).
+## To add another scene, put its meshes under `Geometry` (or any node) and call `overlay.register_surfaces(node)`.
+##
+## The rest of this comment describes the test room.
 ##
 ## What the room is designed to test (plan p.8: "depth/edge tests"):
 ##   - a free-standing pillar in front of the back wall: step sideways after a capture and the wall
@@ -25,19 +28,71 @@ const ROOM_MAX := Vector3(4.0, 3.2, 3.0)
 ## Where a viewer should start: head height, facing the back wall.
 const START_POSITION := Vector3(0.0, 1.6, 0.0)
 
+## Which environment to build: "test_room" (the primitive room below, used by the exact-geometry tests) or one of
+## the prop-filled scenes of SeeSawSceneBuilder: "living_room", "saloon", "street". While `scenario` is left at
+## the default, the environment variable SEESAW_SCENE picks the scene, so any scene that instantiates DemoWorld
+## can be shown in each environment (SEESAW_SCENE=saloon godot --path godot scenes/DemoWorldViewer.tscn).
+## A scenario set explicitly (in the inspector or in code) is never overridden. Change it at runtime with `set_scenario`.
+@export var scenario := "test_room"
+
+signal scenario_changed(name: String)
+
 @onready var overlay: SeeSawOverlay = $Overlay
 @onready var depth_provider: SeeSawCaptureDepth = $CaptureDepth
 
 var geometry: Node3D
+## Where a viewer should start in the current scenario (head height) and which way it looks.
+var start_position := START_POSITION
+var start_yaw_deg := 0.0
+## Props of the current scenario whose files are not on disk (run tools/fetch_props.py).
+var missing_props: Array[String] = []
 var _materials := {}
+var _world_environment: WorldEnvironment
+var _sun: DirectionalLight3D
 
 
 func _ready() -> void:
+	var override := OS.get_environment("SEESAW_SCENE")
+	if scenario == "test_room" and SeeSawSceneBuilder.NAMES.has(override):
+		scenario = override
 	_build_environment()
+	_build_scenario()
+
+
+## Replaces the environment. Whatever the overlay was showing is cleared: it belonged to the old surfaces.
+func set_scenario(name: String) -> void:
+	if not SeeSawSceneBuilder.NAMES.has(name):
+		push_warning("Unknown scenario '%s', expected one of %s" % [name, SeeSawSceneBuilder.NAMES])
+		return
+	if not is_node_ready():
+		scenario = name
+		return
+	overlay.reset()
+	overlay.unregister_surfaces(geometry)
+	geometry.free()
+	scenario = name
+	_build_scenario()
+	scenario_changed.emit(name)
+
+
+func _build_scenario() -> void:
 	geometry = Node3D.new()
 	geometry.name = "Geometry"
 	add_child(geometry)
-	_build_room()
+	missing_props.clear()
+	start_position = START_POSITION
+	start_yaw_deg = 0.0
+	var plan := SeeSawSceneBuilder.build(self, scenario)
+	if plan.is_empty():
+		_apply_environment({})
+		_build_room()
+	else:
+		start_position = plan["start"]
+		start_yaw_deg = plan["yaw_deg"]
+		missing_props.assign(plan["missing"])
+		_apply_environment(plan["environment"])
+		if not missing_props.is_empty():
+			push_warning("Scenario '%s': %d props are missing (%s). Run: python tools/fetch_props.py" % [scenario, missing_props.size(), ", ".join(missing_props)])
 	overlay.register_surfaces(geometry)
 
 
@@ -56,20 +111,51 @@ func attach_aim_source(source: Object) -> void:
 func _build_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.55, 0.62, 0.72)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.78, 0.78, 0.8)
-	environment.ambient_light_energy = 0.75
-	var world_environment := WorldEnvironment.new()
-	world_environment.name = "WorldEnvironment"
-	world_environment.environment = environment
-	add_child(world_environment)
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 0.8
-	sun.shadow_enabled = false
-	add_child(sun)
+	_world_environment = WorldEnvironment.new()
+	_world_environment.name = "WorldEnvironment"
+	_world_environment.environment = environment
+	add_child(_world_environment)
+	_sun = DirectionalLight3D.new()
+	_sun.name = "Sun"
+	_sun.rotation_degrees = Vector3(-50, 30, 0)
+	_sun.shadow_enabled = false
+	add_child(_sun)
+
+
+## Sky/ambient look of a scenario; no keys = the test room's defaults.
+func _apply_environment(look: Dictionary) -> void:
+	var environment := _world_environment.environment
+	environment.background_color = look.get("background", Color(0.55, 0.62, 0.72))
+	environment.ambient_light_color = look.get("ambient", Color(0.78, 0.78, 0.8))
+	environment.ambient_light_energy = look.get("ambient_energy", 0.75)
+	_sun.light_energy = look.get("sun_energy", 0.8)
+
+
+# --- public building blocks, used by SeeSawSceneBuilder -------------------------------------------
+
+func add_box(node_name: String, center: Vector3, size: Vector3, material: Material) -> void:
+	_box(node_name, center, size, material)
+
+
+func add_cylinder(node_name: String, center: Vector3, radius: float, height: float, material: Material) -> void:
+	_cylinder(node_name, center, radius, height, material)
+
+
+func make_material(color: Color, texture: Texture2D = null) -> StandardMaterial3D:
+	return _material(color, texture)
+
+
+func noise_texture(base: Color, amount: float, seed_value: int) -> ImageTexture:
+	return _noise(base, amount, seed_value)
+
+
+func stripe_texture(a: Color, b: Color, count: int, size: int) -> ImageTexture:
+	return _stripes(a, b, count, size)
+
+
+func brick_texture() -> ImageTexture:
+	return _bricks()
 
 
 func _build_room() -> void:

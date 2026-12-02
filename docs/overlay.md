@@ -6,19 +6,37 @@ This is a first, desktop-tested increment. It is **not** lab-PC or Quest 3S acce
 
 ## Try it in Godot (no headset, no sidecar)
 
-Open `godot/project.godot` in Godot 4.7.2, open `scenes/DemoWorldViewer.tscn` and press **F6** (Run Current Scene). WASD moves, hold the right mouse button to look, click or Space captures, **L** toggles the comparison lens, **R** resets the overlay. A capture paints the room using the contract fixtures; the colored groups are a fixed picture, not an analysis of the room. In a headset (lab PC, Quest 3S over Link) start it with `godot --path godot res://scenes/DemoWorldViewer.tscn --xr-mode on`: right trigger captures, the left controller holds the lens disc and the left trigger toggles it. This VR path is unverified on hardware. `DemoWorld.tscn` alone has no camera by design: it is a child scene for `MainXR`.
+Open `godot/project.godot` in Godot 4.7.2, open `scenes/DemoWorldViewer.tscn` and press **F6** (Run Current Scene). WASD moves, hold the right mouse button to look, click or Space captures, **L** toggles the comparison lens, **R** resets the overlay, **N** switches to the next scene ([below](#scenes)). A capture paints the room using the contract fixtures; the colored groups are a fixed picture, not an analysis of the room. In a headset (lab PC, Quest 3S over Link) start it with `godot --path godot res://scenes/DemoWorldViewer.tscn --xr-mode on`: right trigger captures, the left controller holds the lens disc and the left trigger toggles it. This VR path is unverified on hardware. `DemoWorld.tscn` alone has no camera by design: it is a child scene for `MainXR`.
 
 ## What is here
 
 | File | Purpose |
 | --- | --- |
-| `godot/scenes/DemoWorld.tscn`, `scripts/overlay/demo_world.gd` | Furnished test room built from primitives and procedural textures (no third-party assets). Child nodes `Overlay` and `CaptureDepth`. |
+| `godot/scenes/DemoWorld.tscn`, `scripts/overlay/demo_world.gd` | The environment. `scenario` selects the primitive test room (default) or one of the three prop scenes below. Child nodes `Overlay` and `CaptureDepth`. |
+| `scripts/overlay/scene_builder.gd`, `scene_props.gd` | The three evaluation scenes and the loader that places real CC0 props with collision on the real mesh. |
+| `tools/fetch_props.py` | Downloads the props (Poly Haven, CC0) into `godot/assets/props/`. |
 | `godot/scripts/overlay/capture_depth_provider.gd` (`SeeSawCaptureDepth`) | Same-frame capture depth, the interface Gloria documented in [g1-capture.md](g1-capture.md). |
 | `godot/scripts/overlay/overlay_controller.gd` (`SeeSawOverlay`) | Applies a response to the surfaces, aimed-group highlight, reset. |
 | `godot/shaders/seesaw_overlay.gdshader` | The overlay (`material_overlay`). |
 | `godot/shaders/capture_depth.gdshader` | Packs linear depth into an 8-bit image. |
 | `godot/scenes/DemoWorldViewer.tscn`, `scripts/overlay/demo_viewer.gd` | Desktop viewer described above (not part of the release assembly). |
 | `godot/scripts/overlay/test_*.gd` | Rendered tests, see [Tests](#tests). |
+
+## Scenes
+
+The plan asks for scenes like the paper's Fig. 1 (a modern living room, a saloon, a street). The paper's scenes are CC-BY Sketchfab models that need a login to download, so the project has three scenes of its own in the same three settings, furnished with real, textured CC0 3D models from [Poly Haven](https://polyhaven.com/models) (CC0: no attribution required; authors are listed in `godot/assets/props/CREDITS.md`). Their results are comparable in kind to Fig. 1, not identical to it.
+
+| Scenario | Setting | Surfaces | Triangles | Free-standing occluders (for A6) |
+| --- | --- | --- | --- | --- |
+| `test_room` | Primitive room: pillar, partition, table, shelf; exact geometry for the tests | 46 | 10 k | pillar, partition |
+| `living_room` | Sofas, armchairs, coffee table, media wall, shelf, plants, lamps, pictures | 36 | 162 k | shelf divider, sofa, chairs |
+| `saloon` | Bar with stools and stock, barrels, card and round tables with chairs, chandeliers | 49 | 201 k | roof posts, bar, tables |
+| `street` | Brick alley: road barriers, shutters, pipes, hydrant, payphone, trash cans, lamp post, neon signs, open sky | 73 | 360 k | road barriers, lamp post, hydrant |
+
+- **Fetch the props once**: `python tools/fetch_props.py` (about 115 MB at 1k textures; `--dry-run` prints the size). They are not committed: 115 MB would live in the repository history forever. Then open the project once in the editor (or run `godot --headless --path godot --import`) so Godot imports them. Without the props a scene still builds, with the missing ones listed in a warning and in `DemoWorld.missing_props`.
+- **Choose a scene**: `scenario` on `DemoWorld`, `demo.set_scenario("saloon")` at run time (clears the overlay), the environment variable `SEESAW_SCENE=saloon` (only while `scenario` is left at its default, so tests that ask for a scene by name are never overridden), or **N** in the viewer. Each scene has a `start_position` and `start_yaw_deg` for the viewer or the assembly to use.
+- **Add another scene** (for example a CC-BY Sketchfab model of the paper): put its meshes under `demo.geometry`, add collision, and call `demo.overlay.register_surfaces(node)`. Alpha-tested leaves are painted and depth-tested as opaque surfaces (the depth pass is opaque); glass is a surface too.
+- Glass-like props (picture glass, lantern glass) are blended in the base render but opaque in the depth pass. They hold the overlay like any surface.
 
 ## Wiring (for G3 assembly)
 
@@ -100,6 +118,8 @@ godot --path godot --script res://scripts/overlay/test_depth.gd
 godot --path godot --script res://scripts/overlay/test_overlay.gd
 godot --path godot --script res://scripts/overlay/test_demo_world.gd
 godot --path godot --script res://scripts/overlay/test_lens.gd
+godot --path godot --script res://scripts/overlay/test_scenes.gd     # needs the props, see Scenes
+godot --path godot --script res://scripts/overlay/bench_scenes.gd    # frame times, not a pass/fail test
 ```
 
 The client-loop test starts the mock sidecar itself (Python environment with `sidecar/requirements.txt`):
@@ -116,6 +136,7 @@ Add `--rendering-method forward_plus` to test the other renderer, and set `SEESA
 | `test_overlay.gd` | Same-view pixels show the labelled palette color (top-left origin, 4 distinct corners); attention order and level; aimed group changes only its own group; the capture camera does not see the overlay; four moved viewpoints (sideways step, step left, turn, far side) agree with an independent ray-cast oracle for "must paint" and "must stay clean" (A6); bad responses are refused without changing the overlay; reset clears. |
 | `test_lens.gd` | B2: per eye (left, right, an oblique view, a view from the side) every decided pixel agrees with an independent ray-cast oracle for lens membership and for each model's own capture visibility (0 wrong of ~9,000 per view, both renderers); the two eyes see the disc shifted (207 pixels differ); disabled lens and missing B behave as specified; paired responses are atomic; aim reports each model's own group. |
 | `test_client_loop.gd` via `tools/test_overlay_loop.py` | Whole client path against the mock sidecar: real-depth capture → Gloria's `ProbeClient` over HTTP → `apply_response` → acknowledge; the capture binds to its own probe even after the head moved; a paired A+B probe fills both slots and advances history for both; an HTTP 500 keeps the previous overlay and allows a retry; a response the overlay refuses does not advance the matching history. Mock output proves the plumbing only, never A3. |
+| `test_scenes.gd` | B3: for each prop scene (living room, saloon, street) all props load, depth is captured, 99.9 % of the capture's own view shows the label colors, and after five moves and turns every decided pixel agrees with the ray-cast oracle within 3 % (measured: 0.0–0.6 % wrong, on real furniture); a paired response and the lens work; switching scene clears the overlay. |
 | `test_demo_world.gd` | Gloria's real `MainXR` + `CaptureRig` with DemoWorld in `WorldSlot`: a real capture gets real depth (centre 6.000 m), RGB is unchanged by the overlay, the asymmetric fixture lands top-left on the room's surfaces. |
 
 ## Evidence
@@ -124,9 +145,16 @@ Add `--rendering-method forward_plus` to test the other renderer, and set `SEESA
 | --- | --- |
 | Machine | Windows 11 laptop, NVIDIA GeForce GTX 1650, driver 581.83 |
 | Godot | 4.7.2.stable.official.ed1daf0bf |
-| Renderers | Compatibility (OpenGL 3.3) and Forward+ (Vulkan 1.4): both pass all three tests |
-| Not done | Lab PC (RTX 4000 Ada), Quest 3S, headset stereo (the per-eye test renders two eye poses on a desktop viewport), real model B, frame-rate measurement with the overlay on, real sidecar loop through the overlay |
+| Renderers | Compatibility (OpenGL 3.3) and Forward+ (Vulkan 1.4): both pass all the tests, including `test_scenes.gd` (on this 7.5 GB laptop Forward+ occasionally runs out of RAM compiling shaders for the street scene; a second run passes) |
+| Frame time with the overlay painted (`bench_scenes.gd`, Compatibility, one mono 1152 × 648 view, no vsync) | test room 1.5 ms avg (10 k triangles), living room 1.8 ms (162 k), saloon 2.2 ms (201 k), street 2.0 ms (360 k); 99th percentile ≤ 6 ms. A headset renders two eyes at higher resolution, so only the lab PC's numbers count for A10. |
+| Not done | Lab PC (RTX 4000 Ada), Quest 3S, headset stereo (the per-eye test renders two eye poses on a desktop viewport), real sidecar loop through the overlay with model B |
 
 Images from the desktop run (Compatibility renderer), in [evidence/b1-b2/](evidence/b1-b2/): `demo_world_plain.png` (the room), `demo_world_default_look.png` (the asymmetric fixture applied at the capture viewpoint, with its real attention values), `demo_world_default_look_sideways.png` (after stepping sideways: the brick wall behind the pillar and the floor strip behind it stay unpainted, because the capture camera could not see them), `demo_world_after_sideways_step.png` (the same view with uniform attention), and `demo_world_lens.png` (B2: the paired fixture, model A outside and a mirrored stand-in for model B inside the lens).
 
-Those four items are the remaining gates for A5/A6 sign-off and belong to the integration sessions (plan p.8–9).
+The three prop scenes, painted after a capture and after a sideways step, and with the lens (the paired fixture: model A outside, a stand-in for model B inside), are in [evidence/b3/](evidence/b3/): `<scene>_plain.png`, `<scene>_painted.png`, `<scene>_painted_after_step.png`, `<scene>_lens.png`. The label maps are the fixed fixture pictures, not an analysis of these rooms.
+
+## Model B
+
+Model B is a candidate, not yet final: DINO v1 ViT-S/16, `dino_vits16` (see [sidecar/README.md](../sidecar/README.md), model B comparison). The overlay does not depend on the model: it takes any 224 × 224 label map with eight groups and eight attention values for each of two model IDs, so nothing changes in the rendering if the choice changes. The IDs are set with `overlay.set_model_ids("dinov2_vits14", "dino_vits16")` (Yernur's `ComparisonLens.attach` does this). The viewer in this repository answers from fixtures that name the stand-in `mock_model_b`.
+
+Those items are the remaining gates for A5/A6 sign-off and belong to the integration sessions (plan p.8–9).
