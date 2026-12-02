@@ -16,7 +16,7 @@ Status: **Pass** (lab PC + headset evidence recorded), **Desktop** (works on a d
 | A4 | FeatUp | Emre | Desktop | E2 merged: FeatUp JBU on CUDA with `nvcc`, checkpoint SHA-256 pinned, A4 record printed at startup ([sidecar/README.md](../sidecar/README.md)) | Record the startup A4 line on the lab PC |
 | A5 | Overlay channels | Biswarup | Desktop | `test_overlay.gd`, `test_demo_world.gd` ([overlay.md](overlay.md#evidence)) | Headset view; real map on the room |
 | A6 | Frustum and occlusion | Biswarup | Desktop | Ray-cast oracle tests, sideways-step images ([overlay.md](overlay.md#evidence)) | Corners, occluders and newly revealed surfaces in the headset |
-| A7 | Stable colors | Emre | Open | Client side ready (`match_against` from the last applied probe, G2) | E3 matching on the server; nearby probes keep IDs; late result discarded; reset |
+| A7 | Stable colors | Emre | Desktop | Client side ready (`match_against` from the last applied probe, G2). E3 server matching (3 Dec): `tests/test_matching.py`, `tests/test_backend_matching.py` cover nearby probes keeping IDs, a discarded late result, chained matches, unknown ID and reset, per-model history | Nearby probes in the headset with the real models; reset at scene change |
 | A8 | Comparison | Emre, Biswarup, Yernur | Desktop | B2 lens rendering per eye (`test_lens.gd`); Y2 controls (`test_comparison_lens.gd`, `test_ui_loop.py`, [preview_mock_lens.png](evidence/y2/preview_mock_lens.png)) | Both eyes on hardware. Done 2 Dec: A = DINO v1, B = DINOv2 chosen; paired real inference with FeatUp on jessica (`test_ui_preview.gd` PASS against it) |
 | A9 | HUD and measurement | Yernur | Desktop | Y1 HUD with real per-stage and client totals ([hud_real_applied.png](evidence/y1/hud_real_applied.png)): warm client total 62.7 ms, server 46.0 ms | Readability in the headset; lab-PC timings |
 | A10 | Responsiveness | Gloria | Desktop | Desktop responsiveness during slow requests ([g2-client.md](g2-client.md)) | Measured headset frame rate on the lab PC during slow inference |
@@ -64,7 +64,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 
 ## Known limitations (so far)
 
-- **Groups are unsupervised clusters**, renumbered per probe; they are not object classes. Stable colors across probes depend on E3 matching (not merged yet).
+- **Groups are unsupervised clusters**, renumbered per probe; they are not object classes. E3 matching keeps IDs across nearby probes, not across large view changes.
 - **The capture camera follows the head**, not the controller; the controller ray only selects the aimed group.
 - **Only one probe at a time.** A trigger while busy is ignored, and the HUD shows busy.
 - **Client total excludes painting and display.** It runs from submit to the validated reply; capture-to-result adds the capture readback.

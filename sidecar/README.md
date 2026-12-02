@@ -2,7 +2,7 @@
 
 Python server that runs the vision models for See/Saw. The Godot client posts a 224 × 224 capture to `POST /probe` and gets back an 8-group label map and per-group attention for each requested model. The contract is in [docs/api.md](../docs/api.md).
 
-Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and model B (DINOv2 ViT-S/14) with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), paired inference and the model B comparison script (E4). Matching (E3) comes next.
+Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and model B (DINOv2 ViT-S/14) with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), paired inference and the model B comparison script (E4), and temporal color matching against the client's last applied probe (E3).
 
 ## Models
 
@@ -132,10 +132,11 @@ python tools/make_fixtures.py --with-real   # also recompute model A with DINO v
 | `tools/compare_models.py` | Model B comparison script |
 | `processing/grouping.py` | K-means, group numbering, group attention, upsampling, PNG (numpy only) |
 | `processing/history.py` | Centroids of recent probes per session and model |
+| `processing/matching.py` | E3 matching: one-to-one group assignment by centroid cosine similarity (numpy only) |
 | `tools/make_fixtures.py` | Fixture generator |
 
 ## Notes
 
 - DINO v1 and DINOv2 come from the `facebookresearch/dino` and `facebookresearch/dinov2` torch hubs at pinned commits (`HUB_REPO` in `models/dino_v1.py` and `models/dinov2.py`); only the upsampler comes from FeatUp. Plan p.7 allows another copy of the backbone if it gives the same features, which `tests/test_featup.py` checks.
-- Groups are numbered by image-space height (top group = 0) until matching lands.
+- Groups are numbered by image-space height (top group = 0) on a reset; with `match_against` they take the matched probe's IDs ([docs/api.md](../docs/api.md)).
 - Timings measured on a laptop are for debugging only. Reported latencies come from the lab PC.
