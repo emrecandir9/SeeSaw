@@ -1,6 +1,7 @@
 extends Node
-## G2 desktop integration harness.
-## Diagnostic label preview is NOT spatial overlay application.
+signal feedback_changed(message: String)
+## G2 capture transport and G3 overlay handoff, shared by desktop and native XR.
+## Without an overlay target, diagnostic previews never advance matching history.
 
 const ProbeClient = preload(
     "res://scripts/network/probe_client.gd"
@@ -11,14 +12,22 @@ var client
 var preview: TextureRect
 var status: Label
 var expected_mode := "real"
+var overlay: SeeSawOverlay
+var applied_count := 0
 
-func configure(debug_layer: CanvasLayer, mock_mode: bool) -> void:
+func configure(debug_layer: CanvasLayer, mock_mode: bool, target: SeeSawOverlay = null) -> void:
+    overlay = target
     expected_mode = "mock" if mock_mode else "real"
 
     client = ProbeClient.new()
     client.allow_mock = mock_mode
 
-    var endpoint := OS.get_environment("SEESAW_ENDPOINT")
+    var endpoint: String = ProjectSettings.get_setting_with_override("seesaw/endpoint")
+    if not OS.get_environment("SEESAW_ENDPOINT").is_empty():
+        endpoint = OS.get_environment("SEESAW_ENDPOINT")
+    for argument in OS.get_cmdline_user_args():
+        if argument.begins_with("--endpoint="):
+            endpoint = argument.trim_prefix("--endpoint=")
     if not endpoint.is_empty():
         client.endpoint = endpoint
 
@@ -47,6 +56,13 @@ func configure(debug_layer: CanvasLayer, mock_mode: bool) -> void:
 
 func is_busy() -> bool:
     return client != null and client.state != "idle"
+
+
+func reset_session() -> void:
+    client.reset_session()
+    if is_instance_valid(overlay):
+        overlay.reset()
+    preview.texture = null
 
 
 func submit_capture(snapshot: CaptureSnapshot) -> void:
@@ -86,6 +102,7 @@ func submit_capture(snapshot: CaptureSnapshot) -> void:
 func _on_state(state: String, detail: String) -> void:
     status.text = "G2 %s | %s" % [state, detail]
     print("G2 state: ", state, " | ", detail)
+    feedback_changed.emit("Processing..." if state != "idle" else detail)
 
 
 func _on_result(
@@ -136,9 +153,14 @@ func _on_result(
     print("G2 capture-to-preview-update ms: ", elapsed_ms)
     print("G2 stages ms: ", result["timings_ms"])
 
-    # No spatial overlay has been applied.
-    # Do NOT advance match_against history.
-    client.acknowledge(probe_id, false)
+    var reason := "Diagnostic preview only; spatial overlay pending"
+    if is_instance_valid(overlay):
+        reason = overlay.apply_response(response, context)
+    var applied := reason.is_empty()
+    client.acknowledge(probe_id, applied)
+    if applied:
+        applied_count += 1
+    feedback_changed.emit("Applied #%d\nRight trigger: new capture" % applied_count if applied else "Not applied: " + reason)
 
     status.text = (
         "G2 %s | Server %.1f ms | Client %.1f ms\n"
@@ -147,7 +169,8 @@ func _on_result(
             float(response["server_total_ms"]),
             float(response["client_total_ms"])
         ]
-        + "Diagnostic preview only; spatial overlay pending"
+        + ("Spatial overlay applied" if applied else reason)
     )
 
-    print("G2 diagnostic preview ready; history unchanged")
+    print("G3 overlay applied=%s | capture=%s | history=%s | reason=%s" % [
+        applied, context["capture_id"], client.last_applied, reason])

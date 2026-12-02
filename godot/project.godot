@@ -13,10 +13,17 @@ window/size/viewport_height=720
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
 textures/default_filters/use_nearest_mipmap_filter=false
 environment/defaults/default_clear_color=Color(0.035, 0.045, 0.065, 1)
 
 [xr]
 openxr/enabled=false
+openxr/enabled.android=true
 openxr/default_action_map="res://openxr_action_map.tres"
 shaders/enabled=true
+
+[seesaw]
+backend_mode="disabled"
+backend_mode.android="real"
+endpoint="http://127.0.0.1:8765/probe"
