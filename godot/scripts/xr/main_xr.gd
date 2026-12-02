@@ -27,6 +27,8 @@ var _xr_evidence := false
 var _g2
 var demo: SeeSawDemoWorld
 var _capture_feedback: Label3D
+var hud: SeeSawLatencyHUD
+var lens: SeeSawComparisonLens
 
 func _ready() -> void:
 	_install_desktop_actions()
@@ -59,6 +61,9 @@ func _setup_g2() -> void:
 	var mock_mode := "--g2-mock" in args
 	var real_mode := "--g2-real" in args
 	if not mock_mode and not real_mode:
+		# Owner preview scenes assemble their own MainXR child and client.
+		if get_parent() != get_tree().root:
+			return
 		var mode: String = ProjectSettings.get_setting_with_override("seesaw/backend_mode")
 		mock_mode = mode == "mock"
 		real_mode = mode == "real"
@@ -76,6 +81,24 @@ func _setup_g2() -> void:
 	_g2 = G2Bridge.new()
 	add_child(_g2)
 	_g2.configure($Debug, mock_mode, demo.overlay)
+	hud = preload("res://scenes/LatencyHUD.tscn").instantiate()
+	add_child(hud)
+	hud.follow = headset if xr_active else desktop
+	# Preserve the comfortable viewing distance established in the Quest test.
+	hud.offset = Vector3(-0.55, -0.42, -1.2) if xr_active else Vector3(-0.32, -0.14, -0.6)
+	hud.bind_client(_g2.client)
+	lens = preload("res://scenes/ComparisonLens.tscn").instantiate()
+	add_child(lens)
+	lens.attach(demo.overlay, G2Bridge.MODEL_A, "")
+	lens.holder = left if xr_active else desktop
+	if xr_active:
+		lens.desktop_controls = false
+		lens.bind_controller(left)
+	else:
+		lens.set_distance(1.3)
+		lens.set_radius(0.4)
+	_g2.attach_ui(hud, lens)
+	$Debug/Instructions.text += "\nL lens | F pin | wheel distance | [ ] size | left trigger / X / stick in XR"
 	if xr_active:
 		# Integration diagnostics only; Yernur still owns the final latency HUD.
 		_capture_feedback = Label3D.new()
@@ -252,6 +275,8 @@ func _update_xr_diagnostics() -> void:
 func _on_capture_failed(reason: String) -> void:
 	status.text = reason
 	_show_capture_feedback(reason)
+	if is_instance_valid(hud):
+		hud.set_status("error", reason)
 	if _xr_evidence:
 		print("G1 capture rejected: " + reason)
 

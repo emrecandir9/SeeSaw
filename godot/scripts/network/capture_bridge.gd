@@ -14,6 +14,12 @@ var status: Label
 var expected_mode := "real"
 var overlay: SeeSawOverlay
 var applied_count := 0
+var hud: SeeSawLatencyHUD
+var lens: SeeSawComparisonLens
+var backend_models: Array[String] = []
+var backend_ready := false
+var _health: HTTPRequest
+var _lens_generation := 0
 
 func configure(debug_layer: CanvasLayer, mock_mode: bool, target: SeeSawOverlay = null) -> void:
     overlay = target
@@ -54,19 +60,83 @@ func configure(debug_layer: CanvasLayer, mock_mode: bool, target: SeeSawOverlay 
     print("G2 expected mode: ", expected_mode)
 
 
+func attach_ui(panel: SeeSawLatencyHUD, comparison: SeeSawComparisonLens) -> void:
+    hud = panel
+    lens = comparison
+    lens.toggled.connect(_on_lens_toggled)
+    refresh_backend()
+
+
+func _on_lens_toggled(_enabled: bool) -> void:
+    # A reply for an old lens state must not repopulate B after it was cleared.
+    _lens_generation += 1
+
+
+func refresh_backend() -> void:
+    if is_instance_valid(_health) or is_busy():
+        return
+    _health = HTTPRequest.new()
+    _health.use_threads = true
+    _health.timeout = 3.0
+    _health.body_size_limit = 65536
+    _health.max_redirects = 0
+    add_child(_health)
+    _health.request_completed.connect(_on_health)
+    if _health.request(client.endpoint.trim_suffix("/probe") + "/health") != OK:
+        _on_health(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+
+
+func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+    _health.queue_free()
+    _health = null
+    var data: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+    if not data is Dictionary or data.get("status") != "ok" or data.get("mode") != expected_mode or not data.get("models") is Array or MODEL_A not in data.models:
+        backend_ready = false
+        hud.set_status("error", "Backend unavailable or wrong mode | capture to retry")
+        feedback_changed.emit("Backend unavailable\nCapture to retry")
+        return
+    var models: Array[String] = []
+    for model: Variant in data.models:
+        if not model is String or model.is_empty() or model in models:
+            backend_ready = false
+            hud.set_status("error", "Invalid backend model list")
+            return
+        models.append(model)
+    if not backend_models.is_empty() and models != backend_models:
+        reset_session()
+    backend_models = models
+    var candidates: Array[String] = []
+    for model in models:
+        if model != MODEL_A:
+            candidates.append(model)
+    # One advertised alternative is the backend's choice; never choose among candidates silently.
+    var model_b := candidates[0] if candidates.size() == 1 else ""
+    lens.set_model_ids(MODEL_A, model_b)
+    hud.set_model_ids(MODEL_A, model_b)
+    backend_ready = true
+    hud.set_status("ready", "Ready | %s backend | %s" % [expected_mode, "A only; no selected B" if model_b.is_empty() else "A + " + model_b])
+    print("G3 backend models: ", backend_models)
+
+
 func is_busy() -> bool:
     return client != null and client.state != "idle"
 
 
 func reset_session() -> void:
+    _lens_generation += 1
     client.reset_session()
     if is_instance_valid(overlay):
         overlay.reset()
     preview.texture = null
+    if is_instance_valid(lens):
+        lens.set_enabled(false)
 
 
 func submit_capture(snapshot: CaptureSnapshot) -> void:
     if is_busy():
+        return
+    if is_instance_valid(lens) and not backend_ready:
+        refresh_backend()
         return
 
     # Preserve the G1 identity and exact frozen camera state.
@@ -79,10 +149,13 @@ func submit_capture(snapshot: CaptureSnapshot) -> void:
         "projection": snapshot.projection,
         "depth": snapshot.depth,
         "depth_available": snapshot.projection_ready(),
-        "aim_hit": snapshot.aim_hit
+        "aim_hit": snapshot.aim_hit,
+        "lens_generation": _lens_generation
     }
 
     var models: Array[String] = [MODEL_A]
+    if is_instance_valid(lens):
+        models = lens.requested_models()
 
     var transport_id: String = client.submit(
         snapshot.rgb_png,
@@ -113,6 +186,10 @@ func _on_result(
     if response.get("mode") != expected_mode:
         client.acknowledge(probe_id, false)
         status.text = "G2 rejected: unexpected backend mode"
+        return
+    if context.get("lens_generation", _lens_generation) != _lens_generation:
+        client.acknowledge(probe_id, false)
+        feedback_changed.emit("Lens changed\nCapture again")
         return
 
     var result: Dictionary = response["results"][0]
