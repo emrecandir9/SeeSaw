@@ -1,0 +1,206 @@
+class_name SeeSawComparisonLens
+extends Node3D
+## Y2 comparison lens controls (owner: Yernur). A disc held in front of a holder (the left controller in
+## the headset, the camera on the desktop): model B is shown inside it, model A outside. Biswarup's overlay
+## does the drawing; this scene owns the controls, the rim, the A/B labels and the interface values
+## (plan p.4): lens centre (world), plane normal, radius, enabled flag, model A/B IDs.
+##
+## Wiring (whoever assembles the scene):
+##   var lens: SeeSawComparisonLens = preload("res://scenes/ComparisonLens.tscn").instantiate()
+##   add_child(lens)
+##   lens.attach(overlay, model_a, model_b) # SeeSawOverlay; sets its model IDs, then set_lens every frame
+##   lens.holder = left_controller          # or the desktop camera
+##   lens.bind_controller(left_controller)  # headset buttons (desktop keys work without this)
+##   client.submit(png, context, lens.requested_models())  # [A] while off, [A, B] while on
+##
+## Headset (left controller): trigger toggles, X pins the lens in the world or picks it back up,
+## thumbstick up/down moves it further/nearer, left/right shrinks/grows it.
+## Desktop: L toggles, F pins, mouse wheel moves it further/nearer, [ and ] shrink/grow it.
+## The rim and labels are on render layer 2, which the capture camera (cull mask 1) does not see.
+
+signal toggled(enabled: bool)
+
+const MIN_RADIUS := 0.05
+const MAX_RADIUS := 0.8
+const MIN_DISTANCE := 0.15
+const MAX_DISTANCE := 3.0
+const RIM_WIDTH := 0.006
+const DEADZONE := 0.2
+const COLOR_HELD := Color(0.95, 0.97, 1.0)
+const COLOR_PINNED := Color(0.4, 0.85, 1.0)
+
+## The lens hangs `distance` metres in front of this node (along its -Z) unless pinned.
+@export var holder: Node3D
+@export_range(MIN_DISTANCE, MAX_DISTANCE) var distance := 0.35
+@export_range(MIN_RADIUS, MAX_RADIUS) var radius := 0.15
+## L, F, mouse wheel, [ and ] on the desktop. Turn off if another script owns those keys.
+@export var desktop_controls := true
+
+var enabled := false
+var pinned := false
+var model_a := ""
+var model_b := ""
+var overlay: SeeSawOverlay
+var _controller: XRController3D
+
+@onready var _rim: MeshInstance3D = $Rim
+@onready var _label: Label3D = $Label
+
+
+func _ready() -> void:
+	_refresh()
+
+
+## Connects the lens to the overlay and sets which model is drawn outside (A) and inside (B).
+func attach(target: SeeSawOverlay, a: String, b: String) -> void:
+	overlay = target
+	set_model_ids(a, b)
+
+
+func set_model_ids(a: String, b: String) -> void:
+	model_a = a
+	model_b = b
+	if overlay != null:
+		overlay.set_model_ids(a, b)
+	_refresh()
+
+
+## Models to request for the next probe: model B only while the lens is on (docs/api.md).
+func requested_models() -> Array[String]:
+	var models: Array[String] = [model_a]
+	if enabled and not model_b.is_empty() and model_b != model_a:
+		models.append(model_b)
+	return models
+
+
+func set_enabled(value: bool) -> void:
+	if value == enabled:
+		return
+	enabled = value
+	if not enabled and overlay != null:
+		# An old B result must not reappear the next time the lens is switched on.
+		overlay.clear(SeeSawOverlay.SLOT_B)
+	_push()
+	_refresh()
+	toggled.emit(enabled)
+
+
+func toggle() -> void:
+	set_enabled(not enabled)
+
+
+## Pinned: the lens stays where it is in the world, so the user can walk around it. Unpinned: it follows
+## the holder again.
+func set_pinned(value: bool) -> void:
+	pinned = value
+	_refresh()
+
+
+func set_radius(value: float) -> void:
+	radius = clampf(value, MIN_RADIUS, MAX_RADIUS)
+	_refresh()
+
+
+func set_distance(value: float) -> void:
+	distance = clampf(value, MIN_DISTANCE, MAX_DISTANCE)
+	_refresh()
+
+
+func bind_controller(controller: XRController3D) -> void:
+	if is_instance_valid(_controller):
+		_controller.button_pressed.disconnect(_on_button)
+	_controller = controller
+	if controller != null:
+		controller.button_pressed.connect(_on_button)
+
+
+## The value set handed to the overlay; also what the tests compare against.
+func lens_values() -> Dictionary:
+	return {"center": global_position, "normal": global_basis.z, "radius": radius, "enabled": _active()}
+
+
+func _on_button(action: String) -> void:
+	match action:
+		"trigger_click":
+			toggle()
+		"ax_button":
+			set_pinned(not pinned)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not desktop_controls:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_L:
+				toggle()
+			KEY_F:
+				set_pinned(not pinned)
+			KEY_BRACKETLEFT:
+				set_radius(radius / 1.15)
+			KEY_BRACKETRIGHT:
+				set_radius(radius * 1.15)
+	elif event is InputEventMouseButton and event.pressed and not pinned:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			set_distance(distance * 1.1)
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			set_distance(distance / 1.1)
+
+
+func _process(delta: float) -> void:
+	if is_instance_valid(_controller) and _controller.get_has_tracking_data():
+		var stick := _controller.get_vector2("primary")
+		if absf(stick.y) > DEADZONE and not pinned:
+			set_distance(distance * exp(stick.y * delta))
+		if absf(stick.x) > DEADZONE:
+			set_radius(radius * exp(stick.x * delta))
+	if not pinned and is_instance_valid(holder):
+		global_transform = holder.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -distance))
+	_push()
+	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_B)
+	if b_ready != _label.get_meta("b_ready", true):
+		_label.set_meta("b_ready", b_ready)
+		_refresh()
+
+
+## An XR holder that lost tracking hides the lens, so B is never shown at a stale position.
+func _active() -> bool:
+	if not enabled:
+		return false
+	if not pinned and holder is XRController3D:
+		return (holder as XRController3D).get_has_tracking_data()
+	return true
+
+
+func _push() -> void:
+	if overlay != null:
+		var values := lens_values()
+		overlay.set_lens(values.center, values.normal, values.radius, values.enabled)
+	if is_node_ready():
+		_rim.visible = _active()
+		_label.visible = _active()
+
+
+func _refresh() -> void:
+	if not is_node_ready():
+		return
+	var torus: TorusMesh = _rim.mesh
+	torus.inner_radius = radius - RIM_WIDTH * 0.5
+	torus.outer_radius = radius + RIM_WIDTH * 0.5
+	(_rim.material_override as StandardMaterial3D).albedo_color = COLOR_PINNED if pinned else COLOR_HELD
+	# Same angular text size at any distance: the label grows with the distance it is held at.
+	_label.pixel_size = 0.0012 * distance
+	_label.position = Vector3(0.0, radius + 0.03 * distance, 0.0)
+	var lines := PackedStringArray()
+	if model_b.is_empty():
+		lines.append("B inside: no model B on this backend")
+	else:
+		lines.append("B inside: " + model_b)
+		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
+			lines.append("(no B result yet: probe to fill)")
+	lines.append("A outside: " + model_a)
+	if pinned:
+		lines.append("pinned")
+	_label.text = "\n".join(lines)
+	_label.modulate = COLOR_PINNED if pinned else COLOR_HELD
+	_push()

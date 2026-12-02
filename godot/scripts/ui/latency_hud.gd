@@ -51,7 +51,7 @@ func _ready() -> void:
 	_mode.text = "Backend: no result yet"
 	_mode.modulate = COLOR_TEXT
 	_timings.text = "No probe yet"
-	_set_status("ready", "Ready | trigger to probe")
+	set_status("ready", "Ready | trigger to probe")
 
 
 ## Connects to a ProbeClient (or anything with its result_ready and state_changed signals).
@@ -76,20 +76,20 @@ func show_state(state: String, detail: String) -> void:
 	var previous := _state
 	_state = state
 	if detail.begins_with(RESET_PREFIX):
-		_set_status("reset", "Session reset | overlay cleared")
+		set_status("reset", "Session reset | overlay cleared")
 	elif state == "requesting":
 		_busy_since_usec = Time.get_ticks_usec()
-		_set_status("busy", _busy_text())
+		set_status("busy", _busy_text())
 	elif state == "awaiting_apply":
-		_set_status("busy", "Result received | applying")
+		set_status("busy", "Result received | applying")
 	elif previous == "awaiting_apply":
 		if detail == "Applied":
-			_set_status("applied", "Applied | trigger to probe")
+			set_status("applied", "Applied | trigger to probe")
 		else:
-			_set_status("discarded", "Result not applied | " + detail)
+			set_status("discarded", "Result not applied | " + detail)
 	elif previous == "requesting":
 		# A request that ends without a result is a failure: timeout, transport, HTTP or validation.
-		_set_status("error", "Error: %s\nPrevious result kept | trigger to retry" % detail)
+		set_status("error", "Error: %s\nPrevious result kept | trigger to retry" % detail)
 
 
 ## ProbeClient.result_ready: a validated response with client_total_ms added by the client.
@@ -153,7 +153,9 @@ func _busy_text() -> String:
 	return "Busy | inference running %.1f s" % seconds
 
 
-func _set_status(kind: String, text: String) -> void:
+## Kinds: ready, busy, applied, discarded, error, reset. Public so the assembly can report its own
+## problems (for example an unreachable backend) in the same place.
+func set_status(kind: String, text: String) -> void:
 	status_kind = kind
 	status_text = text
 	_status.text = text
