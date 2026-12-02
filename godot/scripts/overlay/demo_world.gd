@@ -29,9 +29,10 @@ const ROOM_MAX := Vector3(4.0, 3.2, 3.0)
 const START_POSITION := Vector3(0.0, 1.6, 0.0)
 
 ## Which environment to build: "test_room" (the primitive room below, used by the exact-geometry tests) or one of
-## the prop-filled scenes of SeeSawSceneBuilder: "living_room", "saloon", "street". The environment variable
-## SEESAW_SCENE overrides it, so any scene that instantiates DemoWorld can be shown in each environment
-## (SEESAW_SCENE=saloon godot --path godot scenes/DemoWorldViewer.tscn). Change it at runtime with `set_scenario`.
+## the prop-filled scenes of SeeSawSceneBuilder: "living_room", "saloon", "street". While `scenario` is left at
+## the default, the environment variable SEESAW_SCENE picks the scene, so any scene that instantiates DemoWorld
+## can be shown in each environment (SEESAW_SCENE=saloon godot --path godot scenes/DemoWorldViewer.tscn).
+## A scenario set explicitly (in the inspector or in code) is never overridden. Change it at runtime with `set_scenario`.
 @export var scenario := "test_room"
 
 signal scenario_changed(name: String)
@@ -52,7 +53,7 @@ var _sun: DirectionalLight3D
 
 func _ready() -> void:
 	var override := OS.get_environment("SEESAW_SCENE")
-	if not override.is_empty() and SeeSawSceneBuilder.NAMES.has(override):
+	if scenario == "test_room" and SeeSawSceneBuilder.NAMES.has(override):
 		scenario = override
 	_build_environment()
 	_build_scenario()
@@ -62,6 +63,9 @@ func _ready() -> void:
 func set_scenario(name: String) -> void:
 	if not SeeSawSceneBuilder.NAMES.has(name):
 		push_warning("Unknown scenario '%s', expected one of %s" % [name, SeeSawSceneBuilder.NAMES])
+		return
+	if not is_node_ready():
+		scenario = name
 		return
 	overlay.reset()
 	overlay.unregister_surfaces(geometry)

@@ -49,11 +49,14 @@ def get_json(url: str):
 
 
 def download(url: str, destination: Path) -> None:
+    """Write to a .part file and rename it when complete, so an interrupted run never leaves a half file."""
     destination.parent.mkdir(parents=True, exist_ok=True)
+    partial = destination.with_name(destination.name + ".part")
     request = urllib.request.Request(url, headers={"User-Agent": "seesaw-fetch-props"})
-    with urllib.request.urlopen(request, timeout=120) as response, open(destination, "wb") as handle:
+    with urllib.request.urlopen(request, timeout=120) as response, open(partial, "wb") as handle:
         while chunk := response.read(1 << 16):
             handle.write(chunk)
+    partial.replace(destination)
 
 
 def plan(asset: str, resolution: str) -> tuple[dict, int]:
@@ -83,11 +86,13 @@ def main() -> int:
             folder = TARGET / asset
             main_file = folder / Path(files["url"]).name
             print(f"{asset:32s} {size / 1e6:6.2f} MB  {scene}")
-            if args.dry_run or main_file.exists():
+            if args.dry_run:
                 continue
-            download(files["url"], main_file)
-            for relative, item in files["include"].items():
-                download(item["url"], folder / relative)
+            # Fetch whatever is missing: the .gltf and every file it includes (textures, .bin).
+            wanted = [(files["url"], main_file)] + [(item["url"], folder / relative) for relative, item in files["include"].items()]
+            for url, destination in wanted:
+                if not destination.exists():
+                    download(url, destination)
     print(f"total {grand_total / 1e6:.1f} MB for {len(seen)} props at {args.resolution}")
     if not args.dry_run:
         lines = [

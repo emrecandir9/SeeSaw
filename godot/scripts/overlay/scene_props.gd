@@ -29,6 +29,7 @@ static func place(parent: Node3D, id: String, position: Vector3, yaw_deg := 0.0,
 	wrapper.name = id
 	var instance := scene.instantiate() as Node3D
 	if instance == null:
+		wrapper.free()
 		return null
 	wrapper.add_child(instance)
 	var bounds := _bounds(instance)

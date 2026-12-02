@@ -50,7 +50,7 @@ func _test_scenario(scenario: String) -> void:
 			break
 		await process_frame
 	check(demo.depth_provider.calibrated, "%s: depth provider must calibrate: %s" % [scenario, demo.depth_provider.calibration_error])
-	check(demo.scenario == scenario, "%s: scenario must be applied (SEESAW_SCENE set?)" % scenario)
+	check(demo.scenario == scenario, "%s: the explicit scenario must not be overridden" % scenario)
 	check(demo.missing_props.is_empty(), "%s: props missing: %s" % [scenario, demo.missing_props])
 	var surfaces := get_nodes_in_group(SeeSawDemoWorld.SURFACE_GROUP)
 	var triangles := 0
