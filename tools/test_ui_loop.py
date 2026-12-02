@@ -1,7 +1,10 @@
-"""Run the Y1/Y2 UI preview test: scenes/UIPreview.tscn (capture, ProbeClient, overlay, HUD, lens) against the mock sidecar.
+"""Run a Yernur-owned scene test against the mock sidecar.
+
+--test preview (default): scenes/UIPreview.tscn (capture, ProbeClient, overlay, HUD, lens).
+--test camera: scenes/CameraProbe.tscn (camera feed or test image, ProbeClient, groups panel, HUD).
 
 Needs a display and GPU (a rendered Godot run) and a Python environment with sidecar/requirements.txt.
-Usage: python tools/test_ui_loop.py --godot <godot executable> [--rendering-method forward_plus] [--shots DIR]
+Usage: python tools/test_ui_loop.py --godot <godot executable> [--test preview|camera] [--rendering-method forward_plus] [--shots DIR]
 """
 import argparse
 import os
@@ -13,6 +16,7 @@ import time
 import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
+TESTS = {"preview": "res://scripts/ui/test_ui_preview.gd", "camera": "res://scripts/ui/test_camera_probe.gd"}
 
 
 def free_port():
@@ -25,6 +29,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, help="Godot 4.7.2 executable")
     parser.add_argument("--rendering-method", default="gl_compatibility")
+    parser.add_argument("--test", choices=TESTS, default="preview")
     parser.add_argument("--shots", help="folder for screenshots")
     args = parser.parse_args()
     port = free_port()
@@ -48,7 +53,7 @@ def main():
             env["SEESAW_SHOTS"] = str(Path(args.shots).resolve())
         run = subprocess.run(
             [args.godot, "--path", str(ROOT / "godot"), "--rendering-method", args.rendering_method,
-             "--resolution", "1100x720", "--script", "res://scripts/ui/test_ui_preview.gd"],
+             "--resolution", "1100x720", "--script", TESTS[args.test]],
             env=env, timeout=180)
         return run.returncode
     finally:

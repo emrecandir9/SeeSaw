@@ -22,7 +22,7 @@ Status: **Pass** (lab PC + headset evidence recorded), **Desktop** (works on a d
 | A10 | Responsiveness | Gloria | Desktop | Desktop responsiveness during slow requests ([g2-client.md](g2-client.md)) | Measured headset frame rate on the lab PC during slow inference |
 | A11 | Reliability | Gloria | Desktop | `tools/test_g2.py`: repeated triggers, invalid/late results, disconnect and retry | Same in the integrated headset app |
 | A12 | Reproduction | Gloria (Yernur backup) | Open | — | A teammate follows the README from a clean checkout on the lab PC (9 Dec) |
-| CAM | Optional camera feed | Yernur | Fail | Needs a native Quest build ([mr-gate.md](mr-gate.md)) | Out of the release |
+| CAM | Camera feed (required since 2 Dec) | Yernur | Desktop | Y5 native Quest app: APK builds; pipeline tested with a labeled test image against the mock and the real model ([camera-probe.md](camera-probe.md)) | First run on the Quest 3: camera feeds, orientation, permission, latency over USB |
 | MR | Optional extension | Yernur | Fail | Gate failed under Link, 2 Dec ([mr-gate.md](mr-gate.md)) | Out of the release |
 
 ## Running every test
@@ -47,7 +47,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 **Lab PC, before the session:** Windows, Meta Horizon Link app, Quest connected (USB-C Link or Air Link), Link set as the active OpenXR runtime (Link app → Settings → General).
 
 1. Backend, from `sidecar/`: `python server.py` (real model with FeatUp; on a machine without FeatUp add `--upsampler nearest`, which does not satisfy A4). Wait for the warm-up and check `curl http://127.0.0.1:8765/health`.
-2. Godot 4.7.2: open `godot/project.godot`. Until the G3 assembly lands, run `scenes/UIPreview.tscn` (F6) with `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)).
+2. Godot 4.7.2: open `godot/project.godot` and press **Play**: the start menu offers **Virtual room** and **Real world**. Over Link, add `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)); the real-world camera needs the native SeeSaw Quest app ([camera-probe.md](camera-probe.md)).
 3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Left controller** holds the lens: trigger on/off, **X** pins it in the world, thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
 4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, wheel distance, [ ] size, R reset.
 
@@ -70,7 +70,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 - **Client total excludes painting and display.** It runs from submit to the validated reply; capture-to-result adds the capture readback.
 - **Nearest upsampling is not FeatUp.** Labels marked `(not FeatUp)` on the HUD never count for A4.
 - **Model B is not chosen yet** (E4). The mock's `mock_model_b` is a mirrored stand-in, not a model.
-- **No MR, no camera feed.** Not available over Link ([mr-gate.md](mr-gate.md)).
+- **No MR over Link.** The camera feed runs only as the separate native Quest app ([camera-probe.md](camera-probe.md)), shown on 2D panels; painting the real room is future work ([mr-gate.md](mr-gate.md)).
 - **Nothing has run in a headset yet** (2 Dec). Text size, lens comfort and frame rate are unmeasured.
 
 ## Video and defense checklist
@@ -86,7 +86,8 @@ The plan's defense sequence (p.13). For each shot, note the take, the commit and
 - [ ] The latency HUD: real per-stage and total times, model names, a busy state during a probe
 - [ ] Optional: backend disconnected and reconnected, the HUD shows the error and the retry works
 - [ ] Technical choices and difficulties: model B choice, FeatUp path, Link deployment
-- [ ] Limitations and future work, including MR and the camera feed (not shown: not verified)
+- [ ] Camera feed on the Quest 3 (native app): live camera, probe, groups x attention panel, HUD (only if verified)
+- [ ] Limitations and future work, including painting the real room (MR)
 - [ ] Attributions: CC-BY scenes, DINOv2, FeatUp, model B
 
 ## Test session record

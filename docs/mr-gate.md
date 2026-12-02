@@ -2,7 +2,7 @@
 
 Owner: Yernur. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), page 8 (MR decision gate), page 12 (Quest camera feed), page 13 (risk "MR access").
 
-**Verdict (recorded 2 Dec 2026, one day after the 1 Dec gate): FAIL under Link. MR is out of the mandatory release path, `MRMode.tscn` is not built, and Yernur moves to backup for Gloria.**
+**Verdict (recorded 2 Dec 2026, one day after the 1 Dec gate): FAIL under Link. MR is out of the mandatory release path, `MRMode.tscn` is not built, and Yernur moves to backup for Gloria.** The camera feed alone (CAM stage 1) is built as a native app: see [camera-probe.md](camera-probe.md).
 
 ## The gate
 
@@ -24,9 +24,9 @@ The camera image is the go/no-go item (plan p.12: "Check this first"). It is not
 
 ## Consequences
 
-- **Release:** MR and the optional Quest camera feed (CAM, Y5) are omitted from the demonstrated feature list and from the release (plan p.13). The defense presents MR as future work.
+- **Release:** MR is omitted from the demonstrated feature list and from the release (plan p.13). The defense presents MR as future work.
 - **`MRMode.tscn`:** not created. The plan says to omit a nonworking MR mode, and an empty scene would suggest a feature that does not exist.
-- **Y5 (camera feed):** not started. It needs a native Quest build (Android export, OpenXR vendors plugin, developer mode, camera permission), which the team decided against. It would only start after the 9 Dec release candidate anyway.
+- **Y5 (camera feed):** made required on 2 Dec and built as a separate native Quest app, deployed with the editor's one-click Remote Deploy: [camera-probe.md](camera-probe.md). It is CAM stage 1 (2D panels); it does not change this verdict, because painting the real room still needs calibration, poses and the room mesh.
 - **Yernur's backup work for Gloria** (plan p.4), through review and isolated scripts, never her scenes: async client lifecycle tests, the README reproduction run from a clean checkout (A12), and release packaging support. The Y1 HUD and Y2 lens wiring notes in [ui.md](ui.md) are ready for her `MainXR` assembly.
 
 ## Confirming on hardware

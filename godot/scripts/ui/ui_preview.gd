@@ -10,9 +10,9 @@ extends Node3D
 ## with --xr-mode on (see docs/ui.md).
 ##
 ## Desktop: WASD move, hold right mouse to look, click or Space capture, L lens, F pin the lens,
-## mouse wheel lens distance, [ ] lens size, R reset.
+## mouse wheel lens distance, [ ] lens size, R reset, M start menu.
 ## Headset: right trigger captures; the left controller holds the lens (trigger toggles, X pins,
-## thumbstick moves and resizes).
+## thumbstick moves and resizes); its menu button returns to the start menu.
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dinov2_vits14"
@@ -56,11 +56,14 @@ func _ready() -> void:
 		var left: XRController3D = main.get_node("XROrigin3D/LeftHand")
 		lens.holder = left
 		lens.bind_controller(left)
+		left.button_pressed.connect(func(action: String) -> void:
+			if action == "menu_button":
+				SeeSawLauncher.open(get_tree()))
 	else:
 		lens.holder = head
 		lens.set_distance(1.3)
 		lens.set_radius(0.4)
-	main.get_node("Debug/Instructions").text = "UI preview | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | wheel lens distance | [ ] lens size | R reset | backend " + client.endpoint
+	main.get_node("Debug/Instructions").text = "Virtual room | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | wheel lens distance | [ ] lens size | R reset | M menu | backend " + client.endpoint
 	_fetch_models()
 
 
@@ -118,6 +121,10 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if event.keycode == KEY_R:
 		demo.overlay.reset()
 		client.reset_session()
+	elif event.keycode == KEY_M:
+		SeeSawLauncher.open(get_tree())
