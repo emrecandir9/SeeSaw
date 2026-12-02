@@ -8,7 +8,12 @@ extends Node
 ##                                                  otherwise the reason it was refused.
 ##   set_aim_hit(hit)                               Gloria: MainXR.aim_updated, every frame.
 ##   register_surfaces(root)                        Which meshes get painted and depth-mirrored.
+##   set_lens(center, normal, radius, enabled)      Yernur: the world-space comparison lens.
+##   set_model_ids(a, b)                            Which model fills slot A (outside) and B (inside the lens).
 ##   reset()                                        Scene change / session reset: clear the overlay.
+##
+## Slot A shows everywhere except inside the lens; slot B shows inside it. Each slot keeps its own saved
+## capture, because a model's last applied result can come from an earlier probe than the other's.
 ##
 ## A response always binds to the capture that produced it: the view, projection and depth map
 ## come from `context` (the saved CaptureSnapshot values), never from the live headset.
@@ -22,6 +27,8 @@ const OVERLAY_SHADER := preload("res://shaders/seesaw_overlay.gdshader")
 const SIZE := 224
 const GROUPS := 8
 const SLOT_A := &"a"
+const SLOT_B := &"b"
+const SLOTS: Array[StringName] = [SLOT_A, SLOT_B]
 
 ## Discrete group colors (sRGB), identical to the shader's defaults. Group IDs are unsupervised
 ## cluster IDs, not object classes.
@@ -38,14 +45,18 @@ const PALETTE: Array[Color] = [
 @export var depth_bias := 0.02: set = _set_depth_bias
 @export var depth_slope_bias := 1.5: set = _set_depth_slope_bias
 @export_range(0.02, 1.0) var min_incidence_cos := 0.12: set = _set_min_incidence_cos
-## Model ID shown in slot A; responses for other models are not applied to it.
+## Model shown outside the lens (slot A) and inside it (slot B). A response result is applied to the
+## slot whose model ID it carries; a response with any other model is refused as a whole. B stays empty ("")
+## until the team has chosen model B (decision on 1 Dec).
 @export var model_a_id := "dinov2_vits14"
+@export var model_b_id := ""
 
 var _material: ShaderMaterial
 var _layers := {}
 var _aim_point := Vector3.ZERO
 var _aim_normal := Vector3.ZERO
 var _aim_valid := false
+var _lens := {"center": Vector3.ZERO, "normal": Vector3(0, 0, 1), "radius": 0.15, "enabled": false}
 
 
 func _ready() -> void:
@@ -61,9 +72,11 @@ func material() -> ShaderMaterial:
 		# Compatibility works on sRGB values directly; Forward+ and Mobile on linear ones.
 		var linear_pipeline := RenderingServer.get_current_rendering_method() != "gl_compatibility"
 		_material.set_shader_parameter("brightness_gamma", 2.2 if linear_pipeline else 1.0)
-		_material.set_shader_parameter("valid_a", false)
-		_material.set_shader_parameter("attention_a", _full_attention())
-		_material.set_shader_parameter("aim_group_a", -1)
+		for slot in SLOTS:
+			_material.set_shader_parameter("valid_" + slot, false)
+			_material.set_shader_parameter("attention_" + slot, _full_attention())
+			_material.set_shader_parameter("aim_group_" + slot, -1)
+		_push_lens()
 		_material.set_shader_parameter("overlay_alpha", overlay_alpha)
 		_material.set_shader_parameter("min_brightness", min_brightness)
 		_material.set_shader_parameter("highlight_mix", highlight_mix)
@@ -113,7 +126,7 @@ func layer_info(slot: StringName = SLOT_A) -> Dictionary:
 	return {"probe_id": layer.probe_id, "model_id": layer.model_id, "capture_id": layer.capture_id}
 
 
-## Applies a validated /probe response (SeeSawProbeClient.result_ready) to the overlay.
+## Applies a validated /probe response (the probe client's result_ready signal) to the overlay.
 ## `context` is the capture context the client saved with the request: view, projection, depth.
 ## All results are checked before anything is applied, so a refused response changes nothing and
 ## the previous overlay stays. Returns "" on success, else the reason.
@@ -127,15 +140,15 @@ func apply_response(response: Dictionary, context: Dictionary) -> String:
 			return "Result entry is not an object"
 		var slot := _slot_for_model(str(item.get("model_id", "")))
 		if slot == &"":
-			continue
+			# Refuse rather than half-apply: the client acknowledges every model of a response as
+			# applied, and the matching history must only follow what is really on screen.
+			return "No overlay slot for model '%s'" % str(item.get("model_id", ""))
 		var built: Variant = _build_layer(item.get("labels"), item.get("attention_norm"), context)
 		if built is String:
 			return built
 		built["probe_id"] = str(response.get("probe_id", ""))
 		built["model_id"] = str(item.get("model_id", ""))
 		staged[slot] = built
-	if staged.is_empty():
-		return "No result in the response matches a model shown by the overlay"
 	for slot: StringName in staged:
 		_install_layer(slot, staged[slot])
 	return ""
@@ -143,7 +156,7 @@ func apply_response(response: Dictionary, context: Dictionary) -> String:
 
 ## Lower-level entry used by the tests and by anything that has the pieces separately.
 func apply_labels(slot: StringName, labels: Image, attention_norm: Array, context: Dictionary, probe_id := "", model_id := "") -> String:
-	if slot != SLOT_A:
+	if slot not in SLOTS:
 		return "Unknown overlay slot"
 	var built: Variant = _build_layer(labels, attention_norm, context)
 	if built is String:
@@ -158,8 +171,8 @@ func clear(slot: StringName = SLOT_A) -> void:
 	if not _layers.has(slot):
 		return
 	_layers.erase(slot)
-	material().set_shader_parameter("valid_a", false)
-	material().set_shader_parameter("aim_group_a", -1)
+	material().set_shader_parameter("valid_" + slot, false)
+	material().set_shader_parameter("aim_group_" + slot, -1)
 	layer_cleared.emit(slot)
 
 
@@ -171,7 +184,49 @@ func reset() -> void:
 
 
 func _slot_for_model(model_id: String) -> StringName:
-	return SLOT_A if model_id == model_a_id else &""
+	if model_id.is_empty():
+		return &""
+	if model_id == model_a_id:
+		return SLOT_A
+	if model_id == model_b_id:
+		return SLOT_B
+	return &""
+
+
+## Sets the models shown outside (A) and inside (B) the lens. Changing a model clears its slot,
+## because the old result belongs to the previous model.
+func set_model_ids(a: String, b: String) -> void:
+	if a != model_a_id:
+		clear(SLOT_A)
+	if b != model_b_id:
+		clear(SLOT_B)
+	model_a_id = a
+	model_b_id = b
+
+
+## The comparison lens: a disc in world space, `normal` its plane normal (its sign does not matter),
+## `radius` in metres. Inside it (as seen from each eye) model B is shown, outside it model A. Cheap
+## enough to call every frame while the lens is held. Disabling it shows A everywhere; the B layer is
+## kept, so call clear(SLOT_B) when the lens is switched off if a stale B must not reappear later.
+func set_lens(center: Vector3, normal: Vector3, radius: float, enabled: bool) -> void:
+	if not center.is_finite() or not normal.is_finite() or normal.length_squared() < 0.0001 or not is_finite(radius):
+		push_warning("SeeSawOverlay.set_lens: ignoring a non-finite or degenerate lens")
+		return
+	_lens = {"center": center, "normal": normal.normalized(), "radius": maxf(radius, 0.0), "enabled": enabled}
+	_push_lens()
+
+
+func lens_state() -> Dictionary:
+	return _lens.duplicate()
+
+
+func _push_lens() -> void:
+	if _material == null:
+		return
+	_material.set_shader_parameter("lens_enabled", _lens.enabled)
+	_material.set_shader_parameter("lens_center", _lens.center)
+	_material.set_shader_parameter("lens_normal", _lens.normal)
+	_material.set_shader_parameter("lens_radius", _lens.radius)
 
 
 func _build_layer(labels: Variant, attention: Variant, context: Dictionary) -> Variant:
@@ -211,13 +266,13 @@ func _install_layer(slot: StringName, layer: Dictionary) -> void:
 	var m := material()
 	var view: Transform3D = layer.view
 	var projection: Projection = layer.projection
-	m.set_shader_parameter("labels_a", ImageTexture.create_from_image(layer.labels))
-	m.set_shader_parameter("depth_a", ImageTexture.create_from_image(layer.depth))
-	m.set_shader_parameter("cap_view_a", Projection(view))
-	m.set_shader_parameter("cap_proj_a", projection)
-	m.set_shader_parameter("cap_pos_a", view.affine_inverse().origin)
-	m.set_shader_parameter("attention_a", layer.attention)
-	m.set_shader_parameter("valid_a", true)
+	m.set_shader_parameter("labels_" + slot, ImageTexture.create_from_image(layer.labels))
+	m.set_shader_parameter("depth_" + slot, ImageTexture.create_from_image(layer.depth))
+	m.set_shader_parameter("cap_view_" + slot, Projection(view))
+	m.set_shader_parameter("cap_proj_" + slot, projection)
+	m.set_shader_parameter("cap_pos_" + slot, view.affine_inverse().origin)
+	m.set_shader_parameter("attention_" + slot, layer.attention)
+	m.set_shader_parameter("valid_" + slot, true)
 	layer_applied.emit(slot, layer.probe_id)
 	_refresh_aim()
 
@@ -240,12 +295,13 @@ func set_aim_hit(hit: Dictionary) -> void:
 
 
 func _refresh_aim() -> void:
-	for slot: StringName in [SLOT_A]:
+	for slot in SLOTS:
 		var group := group_at_point(slot, _aim_point, _aim_normal) if _aim_valid else -1
-		var previous: int = _layers[slot].get("aim", -2) if _layers.has(slot) else -2
-		if _layers.has(slot):
-			_layers[slot]["aim"] = group
-		material().set_shader_parameter("aim_group_a", group)
+		material().set_shader_parameter("aim_group_" + slot, group)
+		if not _layers.has(slot):
+			continue
+		var previous: int = _layers[slot].get("aim", -2)
+		_layers[slot]["aim"] = group
 		if group != previous:
 			aim_group_changed.emit(slot, group)
 

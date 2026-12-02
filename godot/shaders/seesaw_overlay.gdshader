@@ -3,6 +3,15 @@
 // Used as GeometryInstance3D.material_overlay, so it is drawn on top of each surface with
 // the main depth buffer (current-view occlusion works as for any opaque surface).
 //
+// Two models can be shown on the same surfaces. Model A is shown everywhere except inside the
+// comparison lens, where model B is shown. The lens is a disc in WORLD space: for each fragment the
+// ray from the rendering eye to the fragment is intersected with the lens plane; the fragment is
+// inside the lens if that plane lies between eye and fragment and the hit is within the radius. This
+// is evaluated per eye, so the disc lines up in both eyes (a screen-space circle would not).
+//
+// Each layer carries its OWN saved capture (matrices and depth), because a model's last applied
+// result may come from an earlier probe than the other model's.
+//
 // For every fragment:
 //   1. transform its world position with the SAVED capture view/projection (never the live camera),
 //   2. reject it if it lies outside the capture frustum (soft feathered edge),
@@ -49,6 +58,22 @@ uniform mat4 cap_proj_a;                // capture camera projection
 uniform vec3 cap_pos_a;                 // capture camera position (world)
 uniform float attention_a[8];           // per-group brightness 0..1 (the response's attention_norm)
 uniform int aim_group_a = -1;           // client-side aimed group, -1 = none
+
+group_uniforms layer_b;
+uniform bool valid_b = false;
+uniform sampler2D labels_b : filter_nearest, repeat_disable;
+uniform sampler2D depth_b : filter_nearest, repeat_disable;
+uniform mat4 cap_view_b;
+uniform mat4 cap_proj_b;
+uniform vec3 cap_pos_b;
+uniform float attention_b[8];
+uniform int aim_group_b = -1;
+
+group_uniforms lens;
+uniform bool lens_enabled = false;
+uniform vec3 lens_center = vec3(0.0);   // world space
+uniform vec3 lens_normal = vec3(0.0, 0.0, 1.0);
+uniform float lens_radius = 0.15;       // metres
 
 varying vec3 v_world;
 varying vec3 v_world_normal;
@@ -98,15 +123,37 @@ vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capt
 	return vec4(color, alpha * edge_fade);
 }
 
+// True if the lens plane lies between `eye` and `world` and the crossing point is inside the disc.
+bool inside_lens(vec3 world, vec3 eye) {
+	vec3 ray = world - eye;
+	float denom = dot(ray, lens_normal);
+	if (abs(denom) < 1e-6) {
+		return false;
+	}
+	float t = dot(lens_center - eye, lens_normal) / denom;
+	if (t <= 0.0 || t >= 1.0) {
+		return false;
+	}
+	return distance(eye + ray * t, lens_center) <= lens_radius;
+}
+
 void fragment() {
-	if ((CAMERA_VISIBLE_LAYERS & OVERLAY_VISIBLE_BIT) == 0u || !valid_a) {
+	if ((CAMERA_VISIBLE_LAYERS & OVERLAY_VISIBLE_BIT) == 0u) {
 		discard;
 	}
 	vec3 n = normalize(v_world_normal);
 	if (!FRONT_FACING) {
 		n = -n;
 	}
-	vec4 p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a);
+	vec4 p = vec4(0.0);
+	if (lens_enabled && inside_lens(v_world, CAMERA_POSITION_WORLD)) {
+		// Inside the lens only model B is shown; if B has no result yet, nothing is painted there.
+		if (valid_b) {
+			p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b);
+		}
+	} else if (valid_a) {
+		p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a);
+	}
 	if (p.a < 0.003) {
 		discard;
 	}

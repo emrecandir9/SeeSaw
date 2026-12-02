@@ -226,38 +226,8 @@ func _test_projection_oracle(labels: Image, depth: Image) -> void:
 	side_camera.queue_free()
 
 
-# Independent oracle: 1 = must paint, 0 = must stay clean, -1 = too close to a boundary to judge.
 func _expected_state(point: Vector3, _normal: Vector3, depth: Image, space: PhysicsDirectSpaceState3D) -> int:
-	var view := capture_camera.get_camera_transform().affine_inverse()
-	var camera_space := view * point
-	var distance := -camera_space.z
-	var clip := capture_camera.get_camera_projection() * Vector4(camera_space.x, camera_space.y, camera_space.z, 1.0)
-	if clip.w <= 0.0 or distance < 0.06:
-		return 0
-	var uv := Vector2(clip.x / clip.w * 0.5 + 0.5, 0.5 - clip.y / clip.w * 0.5)
-	var edge := minf(minf(uv.x, 1.0 - uv.x), minf(uv.y, 1.0 - uv.y))
-	if edge < -0.045:
-		return 0
-	if edge < 0.045:
-		return -1
-	var origin := CAPTURE_POSE.origin
-	var to_point := point - origin
-	var query := PhysicsRayQueryParameters3D.create(origin, origin + to_point.normalized() * (to_point.length() + 0.5), 1)
-	var first := space.intersect_ray(query)
-	var first_distance: float = to_point.length() if first.is_empty() else (first.position as Vector3).distance_to(origin)
-	var visible_gap := to_point.length() - first_distance
-	var depth_state := 1 if visible_gap < 0.02 else (0 if visible_gap > 0.08 else -1)
-	if depth_state == -1:
-		return -1
-	# Next to an occlusion edge the 224 px depth map is a texel off by construction.
-	var px := clampi(int(uv.x * 224.0), 0, 223)
-	var py := clampi(int(uv.y * 224.0), 0, 223)
-	var centre := depth.get_pixel(px, py).r
-	for offset: Vector2i in [Vector2i(-2, 0), Vector2i(2, 0), Vector2i(0, -2), Vector2i(0, 2)]:
-		var neighbour := depth.get_pixel(clampi(px + offset.x, 0, 223), clampi(py + offset.y, 0, 223)).r
-		if absf(neighbour - centre) > 0.15:
-			return -1
-	return depth_state
+	return Support.paint_oracle(point, capture_camera, CAPTURE_POSE, depth, space)
 
 
 func _find_pixel_at(camera: Camera3D, pose: Transform3D, point: Vector3, space: PhysicsDirectSpaceState3D) -> Vector2i:

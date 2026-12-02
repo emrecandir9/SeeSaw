@@ -1,6 +1,6 @@
-# B1: demo scene, overlay and capture depth
+# B1/B2: demo scene, overlay, capture depth and comparison lens
 
-Owner: Biswarup. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), pages 4–6, 8–10. Acceptance IDs: A5, A6 (B1); the dual-model part is B2 (A8 rendering). Nothing from the earlier demo branches is reused.
+Owner: Biswarup. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), pages 4–6, 8–10. Acceptance IDs: A5, A6 (B1) and the rendering part of A8 (B2). Nothing from the earlier demo branches is reused.
 
 This is a first, desktop-tested increment. It is **not** lab-PC or Quest 3S acceptance: see [Evidence](#evidence).
 
@@ -36,6 +36,17 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 
 `context` is the capture context the client saved with the request (`view`, `projection`, `depth`, `depth_available`, `capture_id`). The overlay never reads the live camera, so a late result still lands on the surfaces that were seen at capture time. A refused response changes nothing: the previous overlay stays and `reason` says why (no depth map, label outside 0..7, wrong attention shape, no matching model, …).
 
+Two models and the lens (B2). Model A is shown everywhere except inside the lens, model B inside it:
+
+```gdscript
+demo.overlay.set_model_ids("dinov2_vits14", chosen_model_b_id)   # B's ID is known after the 1 Dec decision
+# every frame while the lens disc is held (Yernur: centre in world space, plane normal; the sign does not matter):
+demo.overlay.set_lens(disc.global_position, disc.global_basis.z, radius, lens_on)
+# lens switched off: demo.overlay.clear(SeeSawOverlay.SLOT_B) so an old B result cannot reappear
+```
+
+A paired response (A and B in one `results`) is applied atomically: if either map is invalid nothing changes. A response containing a model that has no slot is refused as a whole, so the client never acknowledges a result that is not on screen. Each slot keeps its own saved capture, so a B result from an earlier probe than A's still lands on the surfaces it was taken from. Without a B result the inside of the lens is left unpainted, never filled with A.
+
 Other API: `reset()` on a scene or session reset, `layer_info(slot)` for the HUD (probe, model), signals `layer_applied`, `layer_cleared`, `aim_group_changed`, and `register_surfaces(root)` to paint and depth-mirror any imported meshes (for example the paper's CC-BY Sketchfab scene; attribution goes in the README).
 
 Only `MeshInstance3D` surfaces take part (not CSG, GridMap, MultiMesh or particles), and they must be drawn on render layer 1.
@@ -65,6 +76,10 @@ For each fragment: world position → **saved** capture view/projection → reje
 - **Aimed group.** `set_aim_hit` projects the hit point through the saved capture matrices on the CPU (same frustum and depth test as the shader), reads its label and passes it to the shader. It runs every frame with no new probe; an empty hit clears it. A point outside the capture or hidden from it highlights nothing.
 - **Look controls.** `overlay_alpha` (0.62), `min_brightness`, `highlight_mix`, `depth_bias`, `depth_slope_bias` on the `Overlay` node.
 
+## Comparison lens (B2)
+
+The lens is a **world-space disc**, not a screen-space circle. For each fragment the ray from the rendering eye to the fragment is intersected with the lens plane; the fragment is inside the lens when that plane lies between eye and fragment and the crossing point is within `lens_radius` of `lens_center`. The shader runs once per eye with that eye's `CAMERA_POSITION_WORLD`, so the disc is consistent in both eyes, and the depth test still applies, so surfaces in front of the disc are not painted through it. Interface (plan p.4): `set_lens(center, normal, radius, enabled)` plus `set_model_ids(a, b)`; the lens disc visual and controls are Yernur's.
+
 ## Known limits
 
 - Capture-depth rejection works at the 224 × 224 resolution of the capture: silhouettes of occluders are blocky at one texel.
@@ -79,6 +94,13 @@ All rendered tests need a real display and GPU (not `--headless`), from the repo
 godot --path godot --script res://scripts/overlay/test_depth.gd
 godot --path godot --script res://scripts/overlay/test_overlay.gd
 godot --path godot --script res://scripts/overlay/test_demo_world.gd
+godot --path godot --script res://scripts/overlay/test_lens.gd
+```
+
+The client-loop test starts the mock sidecar itself (Python environment with `sidecar/requirements.txt`):
+
+```text
+python tools/test_overlay_loop.py --godot <godot executable> [--rendering-method forward_plus]
 ```
 
 Add `--rendering-method forward_plus` to test the other renderer, and set `SEESAW_EVIDENCE_DIR=<folder>` to save the rendered images.
@@ -87,6 +109,8 @@ Add `--rendering-method forward_plus` to test the other renderer, and set `SEESA
 | --- | --- |
 | `test_depth.gd` | Depth equals physics ray casts to < 5 mm on ≥ 800 pixels (measured 0.13 mm); background is the far plane; mirrors follow moved objects; wrong probe IDs are refused; layer masks are respected. |
 | `test_overlay.gd` | Same-view pixels show the labelled palette color (top-left origin, 4 distinct corners); attention order and level; aimed group changes only its own group; the capture camera does not see the overlay; four moved viewpoints (sideways step, step left, turn, far side) agree with an independent ray-cast oracle for "must paint" and "must stay clean" (A6); bad responses are refused without changing the overlay; reset clears. |
+| `test_lens.gd` | B2: per eye (left, right, an oblique view, a view from the side) every decided pixel agrees with an independent ray-cast oracle for lens membership and for each model's own capture visibility (0 wrong of ~9,000 per view, both renderers); the two eyes see the disc shifted (207 pixels differ); disabled lens and missing B behave as specified; paired responses are atomic; aim reports each model's own group. |
+| `test_client_loop.gd` via `tools/test_overlay_loop.py` | Whole client path against the mock sidecar: real-depth capture → Gloria's `ProbeClient` over HTTP → `apply_response` → acknowledge; the capture binds to its own probe even after the head moved; a paired A+B probe fills both slots and advances history for both; an HTTP 500 keeps the previous overlay and allows a retry; a response the overlay refuses does not advance the matching history. Mock output proves the plumbing only, never A3. |
 | `test_demo_world.gd` | Gloria's real `MainXR` + `CaptureRig` with DemoWorld in `WorldSlot`: a real capture gets real depth (centre 6.000 m), RGB is unchanged by the overlay, the asymmetric fixture lands top-left on the room's surfaces. |
 
 ## Evidence
@@ -96,8 +120,8 @@ Add `--rendering-method forward_plus` to test the other renderer, and set `SEESA
 | Machine | Windows 11 laptop, NVIDIA GeForce GTX 1650, driver 581.83 |
 | Godot | 4.7.2.stable.official.ed1daf0bf |
 | Renderers | Compatibility (OpenGL 3.3) and Forward+ (Vulkan 1.4): both pass all three tests |
-| Not done | Lab PC (RTX 4000 Ada), Quest 3S, stereo and per-eye checks, frame-rate measurement with the overlay on, real sidecar loop through the overlay |
+| Not done | Lab PC (RTX 4000 Ada), Quest 3S, headset stereo (the per-eye test renders two eye poses on a desktop viewport), real model B, frame-rate measurement with the overlay on, real sidecar loop through the overlay |
 
-Images from the desktop run (Compatibility renderer), in [evidence/b1/](evidence/b1/): `demo_world_plain.png` (the room), `demo_world_default_look.png` (the asymmetric fixture applied at the capture viewpoint, with its real attention values), `demo_world_default_look_sideways.png` (after stepping sideways: the brick wall behind the pillar and the floor strip behind it stay unpainted, because the capture camera could not see them) and `demo_world_after_sideways_step.png` (the same view with uniform attention).
+Images from the desktop run (Compatibility renderer), in [evidence/b1-b2/](evidence/b1-b2/): `demo_world_plain.png` (the room), `demo_world_default_look.png` (the asymmetric fixture applied at the capture viewpoint, with its real attention values), `demo_world_default_look_sideways.png` (after stepping sideways: the brick wall behind the pillar and the floor strip behind it stay unpainted, because the capture camera could not see them), `demo_world_after_sideways_step.png` (the same view with uniform attention), and `demo_world_lens.png` (B2: the paired fixture, model A outside and a mirrored stand-in for model B inside the lens).
 
 Those four items are the remaining gates for A5/A6 sign-off and belong to the integration sessions (plan p.8–9).
