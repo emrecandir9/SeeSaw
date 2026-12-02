@@ -1,0 +1,317 @@
+class_name SeeSawOverlay
+extends Node
+## B1 overlay controller (owner: Biswarup). Owns the overlay ShaderMaterial and everything the
+## other subsystems may do to it. See docs/overlay.md for the wiring.
+##
+##   apply_response(response, context) -> String   Gloria: apply a validated /probe response.
+##                                                  "" = applied (acknowledge applied=true),
+##                                                  otherwise the reason it was refused.
+##   set_aim_hit(hit)                               Gloria: MainXR.aim_updated, every frame.
+##   register_surfaces(root)                        Which meshes get painted and depth-mirrored.
+##   reset()                                        Scene change / session reset: clear the overlay.
+##
+## A response always binds to the capture that produced it: the view, projection and depth map
+## come from `context` (the saved CaptureSnapshot values), never from the live headset.
+
+signal layer_applied(slot: StringName, probe_id: String)
+signal layer_cleared(slot: StringName)
+signal aim_group_changed(slot: StringName, group: int)
+
+const SURFACE_GROUP := &"seesaw_surface"
+const OVERLAY_SHADER := preload("res://shaders/seesaw_overlay.gdshader")
+const SIZE := 224
+const GROUPS := 8
+const SLOT_A := &"a"
+
+## Discrete group colors (sRGB), identical to the shader's defaults. Group IDs are unsupervised
+## cluster IDs, not object classes.
+const PALETTE: Array[Color] = [
+	Color(0.902, 0.624, 0.000), Color(0.337, 0.706, 0.914), Color(0.000, 0.620, 0.451), Color(0.941, 0.894, 0.259),
+	Color(0.000, 0.447, 0.698), Color(0.835, 0.369, 0.000), Color(0.800, 0.475, 0.655), Color(0.600, 0.600, 0.600),
+]
+
+@export_range(0.0, 1.0) var overlay_alpha := 0.62: set = _set_overlay_alpha
+@export_range(0.0, 1.0) var min_brightness := 0.30: set = _set_min_brightness
+@export_range(0.0, 1.0) var highlight_mix := 0.45: set = _set_highlight_mix
+## Constant and slope-scaled part of the capture-depth bias (see the shader). The CPU test used for
+## the aimed-group highlight reads the same values.
+@export var depth_bias := 0.02: set = _set_depth_bias
+@export var depth_slope_bias := 1.5: set = _set_depth_slope_bias
+@export_range(0.02, 1.0) var min_incidence_cos := 0.12: set = _set_min_incidence_cos
+## Model ID shown in slot A; responses for other models are not applied to it.
+@export var model_a_id := "dinov2_vits14"
+
+var _material: ShaderMaterial
+var _layers := {}
+var _aim_point := Vector3.ZERO
+var _aim_normal := Vector3.ZERO
+var _aim_valid := false
+
+
+func _ready() -> void:
+	material()
+
+
+## The shared overlay material, created on first use.
+func material() -> ShaderMaterial:
+	if _material == null:
+		_material = ShaderMaterial.new()
+		_material.shader = OVERLAY_SHADER
+		_material.set_shader_parameter("palette", PackedColorArray(PALETTE))
+		# Compatibility works on sRGB values directly; Forward+ and Mobile on linear ones.
+		var linear_pipeline := RenderingServer.get_current_rendering_method() != "gl_compatibility"
+		_material.set_shader_parameter("brightness_gamma", 2.2 if linear_pipeline else 1.0)
+		_material.set_shader_parameter("valid_a", false)
+		_material.set_shader_parameter("attention_a", _full_attention())
+		_material.set_shader_parameter("aim_group_a", -1)
+		_material.set_shader_parameter("overlay_alpha", overlay_alpha)
+		_material.set_shader_parameter("min_brightness", min_brightness)
+		_material.set_shader_parameter("highlight_mix", highlight_mix)
+		_material.set_shader_parameter("depth_bias", depth_bias)
+		_material.set_shader_parameter("depth_slope_bias", depth_slope_bias)
+		_material.set_shader_parameter("min_incidence_cos", min_incidence_cos)
+	return _material
+
+
+## Marks every MeshInstance3D below `root` as a painted and depth-mirrored surface.
+## Returns how many meshes were registered. Call again after adding meshes.
+func register_surfaces(root: Node) -> int:
+	var count := 0
+	for node in _meshes_below(root):
+		node.add_to_group(SURFACE_GROUP)
+		node.material_overlay = material()
+		count += 1
+	return count
+
+
+func unregister_surfaces(root: Node) -> void:
+	for node in _meshes_below(root):
+		node.remove_from_group(SURFACE_GROUP)
+		node.material_overlay = null
+
+
+func _meshes_below(root: Node) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	var pending: Array[Node] = [root]
+	while not pending.is_empty():
+		var node: Node = pending.pop_back()
+		if node is MeshInstance3D:
+			found.append(node)
+		pending.append_array(node.get_children())
+	return found
+
+
+func has_layer(slot: StringName = SLOT_A) -> bool:
+	return _layers.has(slot)
+
+
+## Which capture and model a slot currently shows, for the HUD. Empty when nothing is applied.
+func layer_info(slot: StringName = SLOT_A) -> Dictionary:
+	if not _layers.has(slot):
+		return {}
+	var layer: Dictionary = _layers[slot]
+	return {"probe_id": layer.probe_id, "model_id": layer.model_id, "capture_id": layer.capture_id}
+
+
+## Applies a validated /probe response (SeeSawProbeClient.result_ready) to the overlay.
+## `context` is the capture context the client saved with the request: view, projection, depth.
+## All results are checked before anything is applied, so a refused response changes nothing and
+## the previous overlay stays. Returns "" on success, else the reason.
+func apply_response(response: Dictionary, context: Dictionary) -> String:
+	var results: Variant = response.get("results")
+	if not results is Array or results.is_empty():
+		return "Response has no results"
+	var staged := {}
+	for item: Variant in results:
+		if not item is Dictionary:
+			return "Result entry is not an object"
+		var slot := _slot_for_model(str(item.get("model_id", "")))
+		if slot == &"":
+			continue
+		var built: Variant = _build_layer(item.get("labels"), item.get("attention_norm"), context)
+		if built is String:
+			return built
+		built["probe_id"] = str(response.get("probe_id", ""))
+		built["model_id"] = str(item.get("model_id", ""))
+		staged[slot] = built
+	if staged.is_empty():
+		return "No result in the response matches a model shown by the overlay"
+	for slot: StringName in staged:
+		_install_layer(slot, staged[slot])
+	return ""
+
+
+## Lower-level entry used by the tests and by anything that has the pieces separately.
+func apply_labels(slot: StringName, labels: Image, attention_norm: Array, context: Dictionary, probe_id := "", model_id := "") -> String:
+	if slot != SLOT_A:
+		return "Unknown overlay slot"
+	var built: Variant = _build_layer(labels, attention_norm, context)
+	if built is String:
+		return built
+	built["probe_id"] = probe_id
+	built["model_id"] = model_id
+	_install_layer(slot, built)
+	return ""
+
+
+func clear(slot: StringName = SLOT_A) -> void:
+	if not _layers.has(slot):
+		return
+	_layers.erase(slot)
+	material().set_shader_parameter("valid_a", false)
+	material().set_shader_parameter("aim_group_a", -1)
+	layer_cleared.emit(slot)
+
+
+## Scene or session reset: remove every layer and the aim state.
+func reset() -> void:
+	for slot: StringName in _layers.keys():
+		clear(slot)
+	_aim_valid = false
+
+
+func _slot_for_model(model_id: String) -> StringName:
+	return SLOT_A if model_id == model_a_id else &""
+
+
+func _build_layer(labels: Variant, attention: Variant, context: Dictionary) -> Variant:
+	if not labels is Image or labels.is_empty() or labels.get_size() != Vector2i(SIZE, SIZE) or labels.get_format() != Image.FORMAT_L8:
+		return "Labels must be a 224 x 224 8-bit grayscale image"
+	for value in labels.get_data():
+		if value >= GROUPS:
+			return "Label outside 0..7"
+	if not attention is Array or attention.size() != GROUPS:
+		return "Attention must hold eight values"
+	var weights := PackedFloat32Array()
+	for value: Variant in attention:
+		if typeof(value) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(float(value)):
+			return "Attention contains a non-finite value"
+		weights.append(clampf(float(value), 0.0, 1.0))
+	# Refuse projection without real capture depth: painting without it would also paint surfaces
+	# the capture camera could not see.
+	if not context.get("depth_available", false):
+		return "Capture has no depth map; surface projection refused"
+	var depth: Variant = context.get("depth")
+	if not depth is Image or depth.is_empty() or depth.get_size() != Vector2i(SIZE, SIZE) or depth.get_format() != Image.FORMAT_RF:
+		return "Capture depth must be a 224 x 224 RF image"
+	var view: Variant = context.get("view")
+	var projection: Variant = context.get("projection")
+	if typeof(view) != TYPE_TRANSFORM3D or typeof(projection) != TYPE_PROJECTION:
+		return "Capture context lacks its saved view and projection"
+	if not (view as Transform3D).is_finite():
+		return "Capture view is not finite"
+	return {
+		"labels": labels.duplicate(), "depth": depth.duplicate(), "attention": weights,
+		"view": view, "projection": projection, "capture_id": str(context.get("capture_id", "")),
+	}
+
+
+func _install_layer(slot: StringName, layer: Dictionary) -> void:
+	_layers[slot] = layer
+	var m := material()
+	var view: Transform3D = layer.view
+	var projection: Projection = layer.projection
+	m.set_shader_parameter("labels_a", ImageTexture.create_from_image(layer.labels))
+	m.set_shader_parameter("depth_a", ImageTexture.create_from_image(layer.depth))
+	m.set_shader_parameter("cap_view_a", Projection(view))
+	m.set_shader_parameter("cap_proj_a", projection)
+	m.set_shader_parameter("cap_pos_a", view.affine_inverse().origin)
+	m.set_shader_parameter("attention_a", layer.attention)
+	m.set_shader_parameter("valid_a", true)
+	layer_applied.emit(slot, layer.probe_id)
+	_refresh_aim()
+
+
+## Client-side aimed-group highlight (A5). `hit` is MainXR.aim_updated's dictionary:
+## {position: [x, y, z], normal: [x, y, z]}, or empty for "aiming at nothing".
+## Cheap enough to call every frame; no new probe is needed.
+func set_aim_hit(hit: Dictionary) -> void:
+	_aim_valid = false
+	if hit.has("position"):
+		var p: Variant = hit["position"]
+		if p is Array and p.size() == 3:
+			_aim_point = Vector3(p[0], p[1], p[2])
+			_aim_normal = Vector3.ZERO
+			var n: Variant = hit.get("normal")
+			if n is Array and n.size() == 3:
+				_aim_normal = Vector3(n[0], n[1], n[2])
+			_aim_valid = _aim_point.is_finite()
+	_refresh_aim()
+
+
+func _refresh_aim() -> void:
+	for slot: StringName in [SLOT_A]:
+		var group := group_at_point(slot, _aim_point, _aim_normal) if _aim_valid else -1
+		var previous: int = _layers[slot].get("aim", -2) if _layers.has(slot) else -2
+		if _layers.has(slot):
+			_layers[slot]["aim"] = group
+		material().set_shader_parameter("aim_group_a", group)
+		if group != previous:
+			aim_group_changed.emit(slot, group)
+
+
+## The group a world point falls into according to the slot's saved capture, or -1 when the point
+## is outside that capture's frustum or was hidden from the capture camera. CPU mirror of the shader.
+func group_at_point(slot: StringName, point: Vector3, normal := Vector3.ZERO) -> int:
+	if not _layers.has(slot):
+		return -1
+	var layer: Dictionary = _layers[slot]
+	var view: Transform3D = layer.view
+	var projection: Projection = layer.projection
+	var camera_space := view * point
+	var depth := -camera_space.z
+	var clip := projection * Vector4(camera_space.x, camera_space.y, camera_space.z, 1.0)
+	if clip.w <= 0.0 or depth <= 0.0:
+		return -1
+	var ndc := Vector3(clip.x, clip.y, clip.z) / clip.w
+	if absf(ndc.x) > 1.0 or absf(ndc.y) > 1.0 or absf(ndc.z) > 1.0:
+		return -1
+	var uv := Vector2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5)
+	var px := clampi(int(floorf(uv.x * SIZE)), 0, SIZE - 1)
+	var py := clampi(int(floorf(uv.y * SIZE)), 0, SIZE - 1)
+	var captured: float = (layer.depth as Image).get_pixel(px, py).r
+	var texel := 2.0 * depth / (projection.y.y * SIZE)
+	var incidence := 1.0
+	if normal != Vector3.ZERO:
+		var to_capture := (view.affine_inverse().origin - point).normalized()
+		incidence = clampf(absf(normal.normalized().dot(to_capture)), min_incidence_cos, 1.0)
+	var tan_incidence := sqrt(1.0 - incidence * incidence) / incidence
+	if depth > captured + depth_bias + depth_slope_bias * texel * tan_incidence:
+		return -1
+	return int((layer.labels as Image).get_pixel(px, py).r * 255.0 + 0.5)
+
+
+func _set_overlay_alpha(value: float) -> void:
+	overlay_alpha = value
+	_push("overlay_alpha", value)
+
+func _set_min_brightness(value: float) -> void:
+	min_brightness = value
+	_push("min_brightness", value)
+
+func _set_highlight_mix(value: float) -> void:
+	highlight_mix = value
+	_push("highlight_mix", value)
+
+func _set_depth_bias(value: float) -> void:
+	depth_bias = value
+	_push("depth_bias", value)
+
+func _set_depth_slope_bias(value: float) -> void:
+	depth_slope_bias = value
+	_push("depth_slope_bias", value)
+
+func _set_min_incidence_cos(value: float) -> void:
+	min_incidence_cos = value
+	_push("min_incidence_cos", value)
+
+func _push(parameter: StringName, value: Variant) -> void:
+	if _material != null:
+		_material.set_shader_parameter(parameter, value)
+
+
+func _full_attention() -> PackedFloat32Array:
+	var all := PackedFloat32Array()
+	all.resize(GROUPS)
+	all.fill(1.0)
+	return all

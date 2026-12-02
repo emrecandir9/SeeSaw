@@ -1,0 +1,115 @@
+// See/Saw overlay: projects a capture's 8-group label map onto scene surfaces.
+//
+// Used as GeometryInstance3D.material_overlay, so it is drawn on top of each surface with
+// the main depth buffer (current-view occlusion works as for any opaque surface).
+//
+// For every fragment:
+//   1. transform its world position with the SAVED capture view/projection (never the live camera),
+//   2. reject it if it lies outside the capture frustum (soft feathered edge),
+//   3. reject it if the capture camera could not see it (capture depth map + slope-scaled bias),
+//   4. read the group ID (0..7) from the nearest-sampled label map,
+//   5. paint a discrete palette color, scaled by the group's attention, and highlight the aimed group.
+//
+// Conventions (docs/overlay.md): the capture image and label map have a top-left origin, x right,
+// y down. Godot samples textures with uv (0,0) at the first row, so uv = (ndc.x * .5 + .5, .5 - ndc.y * .5).
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
+
+// Rendering cameras that include render layer 20 show the overlay; the capture cameras
+// (cull_mask = layer 1 only) do not, so the model never sees our own painting.
+const uint OVERLAY_VISIBLE_BIT = 524288u;
+
+group_uniforms palette;
+// Discrete group colors. source_color lets Godot convert them for the active renderer (the
+// Compatibility renderer works on sRGB values directly, Forward+ and Mobile on linear ones), so
+// the colors look the same everywhere. The controller sets them from SeeSawOverlay.PALETTE.
+uniform vec4 palette[8] : source_color;
+
+group_uniforms look;
+uniform float overlay_alpha : hint_range(0.0, 1.0) = 0.62;
+uniform float min_brightness : hint_range(0.0, 1.0) = 0.30;
+uniform float highlight_mix : hint_range(0.0, 1.0) = 0.45;
+uniform float highlight_alpha_boost : hint_range(0.0, 1.0) = 0.30;
+uniform float feather : hint_range(0.0, 0.25) = 0.025;
+// 1.0 on the Compatibility renderer (colors are sRGB values); about 2.2 on Forward+ and Mobile
+// (colors are linear), so that attention brightness looks the same on every renderer.
+uniform float brightness_gamma : hint_range(1.0, 3.0) = 1.0;
+
+group_uniforms occlusion;
+uniform float depth_bias = 0.02;        // metres, constant part
+uniform float depth_slope_bias = 1.5;   // multiplies texel size * tan(incidence angle)
+uniform float min_incidence_cos : hint_range(0.02, 1.0) = 0.12;
+
+group_uniforms layer_a;
+uniform bool valid_a = false;
+uniform sampler2D labels_a : filter_nearest, repeat_disable;
+uniform sampler2D depth_a : filter_nearest, repeat_disable;
+uniform mat4 cap_view_a;                // world -> capture camera space
+uniform mat4 cap_proj_a;                // capture camera projection
+uniform vec3 cap_pos_a;                 // capture camera position (world)
+uniform float attention_a[8];           // per-group brightness 0..1 (the response's attention_norm)
+uniform int aim_group_a = -1;           // client-side aimed group, -1 = none
+
+varying vec3 v_world;
+varying vec3 v_world_normal;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+
+// Returns vec4(rgb as ALBEDO, alpha). alpha == 0 means "this layer does not paint here".
+vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capture_depth,
+		mat4 cap_view, mat4 cap_proj, vec3 cap_pos, float attention[8], int aim_group) {
+	vec4 cam = cap_view * vec4(world, 1.0);
+	float depth = -cam.z;
+	vec4 clip = cap_proj * cam;
+	if (clip.w <= 0.0 || depth <= 0.0) {
+		return vec4(0.0);
+	}
+	vec2 ndc = clip.xy / clip.w;
+	if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0 || clip.z / clip.w > 1.0 || clip.z / clip.w < -1.0) {
+		return vec4(0.0);
+	}
+	vec2 uv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+
+	// Capture-depth rejection: was this surface visible from the capture camera?
+	float captured = texture(capture_depth, uv).r;
+	float texel = 2.0 * depth / (cap_proj[1][1] * 224.0);
+	vec3 to_cap = normalize(cap_pos - world);
+	float c = clamp(abs(dot(world_normal, to_cap)), min_incidence_cos, 1.0);
+	float tan_incidence = sqrt(1.0 - c * c) / c;
+	float bias = depth_bias + depth_slope_bias * texel * tan_incidence;
+	if (depth > captured + bias) {
+		return vec4(0.0);
+	}
+
+	int group = clamp(int(texture(labels, uv).r * 255.0 + 0.5), 0, 7);
+	float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+	float edge_fade = feather > 0.0 ? smoothstep(0.0, feather, edge) : 1.0;
+
+	float brightness = pow(mix(min_brightness, 1.0, clamp(attention[group], 0.0, 1.0)), brightness_gamma);
+	vec3 color = palette[group].rgb * brightness;
+	float alpha = overlay_alpha;
+	if (group == aim_group) {
+		color = mix(color, vec3(1.0), highlight_mix);
+		alpha = min(1.0, alpha + highlight_alpha_boost);
+	}
+	return vec4(color, alpha * edge_fade);
+}
+
+void fragment() {
+	if ((CAMERA_VISIBLE_LAYERS & OVERLAY_VISIBLE_BIT) == 0u || !valid_a) {
+		discard;
+	}
+	vec3 n = normalize(v_world_normal);
+	if (!FRONT_FACING) {
+		n = -n;
+	}
+	vec4 p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a);
+	if (p.a < 0.003) {
+		discard;
+	}
+	ALBEDO = p.rgb;
+	ALPHA = p.a;
+}
