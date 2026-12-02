@@ -5,10 +5,14 @@ signal aim_updated(hit: Dictionary)
 signal capture_completed(snapshot: CaptureSnapshot)
 
 const G2Bridge = preload("res://scripts/network/capture_bridge.gd")
+## Right-thumbstick walking in the headset, in metres per second (about a slow walk).
+const WALK_SPEED := 1.5
+const WALK_DEADZONE := 0.2
 
 @export var calibration_enabled := true
 
 @onready var desktop: Camera3D = $DesktopHead
+@onready var origin: XROrigin3D = $XROrigin3D
 @onready var headset: XRCamera3D = $XROrigin3D/XRCamera3D
 @onready var left: XRController3D = $XROrigin3D/LeftHand
 @onready var right: XRController3D = $XROrigin3D/RightHand
@@ -112,6 +116,8 @@ func _physics_process(delta: float) -> void:
 		var axes := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		var direction := Basis(Vector3.UP, desktop.rotation.y) * Vector3(axes.x, 0, axes.y)
 		desktop.position += direction * 2.0 * delta
+	elif right.get_has_tracking_data():
+		origin.global_position += walk_step(right.get_vector2("primary"), headset.global_basis, delta)
 	_update_aim()
 	if xr_active:
 		_update_xr_diagnostics()
@@ -126,6 +132,16 @@ func _physics_process(delta: float) -> void:
 		var head: Camera3D = headset if xr_active else desktop
 		if not rig.request_capture(head.global_transform, aim_hit):
 			_on_capture_failed("Capture busy or unavailable; previous image retained")
+
+## How far the right thumbstick walks the player this frame: up/down is forward/back and left/right is sideways,
+## relative to where the head looks but level with the floor, so looking down never walks into it.
+static func walk_step(stick: Vector2, head_basis: Basis, delta: float) -> Vector3:
+	if stick.length() < WALK_DEADZONE:
+		return Vector3.ZERO
+	var forward := Vector3(-head_basis.z.x, 0.0, -head_basis.z.z).normalized()
+	var sideways := Vector3(-forward.z, 0.0, forward.x)
+	stick = stick.limit_length(1.0)
+	return (forward * stick.y + sideways * stick.x) * WALK_SPEED * delta
 
 func _update_aim() -> void:
 	if xr_active and not right.get_has_tracking_data():
