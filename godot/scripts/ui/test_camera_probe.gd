@@ -51,8 +51,26 @@ func _run() -> void:
 	check(board.global_basis.z.dot(to_head) > 0.0, "The panels face the user")
 	var camera := probe.source_name != "TEST IMAGE"
 	await RenderingServer.frame_post_draw
+	check(probe.view == SeeSawCameraProbe.LIVE, "Starts live")
+	var views: Array[String] = []
+	probe.view_changed.connect(func(value: String) -> void: views.append(value))
 	check(await probe.probe(), "Probe is sent")
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
+	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
+	var bars: Array = probe._bars
+	var tallest := 0
+	for group in range(8):
+		if bars[group].scale.y > bars[tallest].scale.y:
+			tallest = group
+	check(bars.all(func(bar: MeshInstance3D) -> bool: return bar.visible), "Attention bars are shown with the result")
+	check(is_equal_approx(float(probe.last_attention[tallest]), 1.0), "The tallest bar is the group with the most attention")
+	probe.toggle_view()
+	check(probe.view == SeeSawCameraProbe.LIVE and not bars[0].visible, "Toggle goes back to live")
+	probe.toggle_view()
+	check(probe.view == SeeSawCameraProbe.RESULT, "Toggle shows the last result again")
+	probe.set_strength(2.0)
+	check(is_equal_approx(probe.strength, 1.0), "Paint strength is clamped")
+	probe.set_strength(0.6)
 	check(probe.hud.status_kind == "applied", "HUD shows it applied: " + probe.hud.status_text)
 	check(probe.last_input != null and probe.last_input.get_size() == Vector2i(224, 224) and probe.last_input.get_format() == Image.FORMAT_RGB8, "Probe input is 224 x 224 RGB")
 	check(probe.last_groups != null and probe.last_groups.get_size() == Vector2i(224, 224), "Groups image is shown")
