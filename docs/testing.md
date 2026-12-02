@@ -86,7 +86,7 @@ The plan's defense sequence (p.13). For each shot, note the take, the commit and
 - [ ] The latency HUD: real per-stage and total times, model names, a busy state during a probe
 - [ ] Optional: backend disconnected and reconnected, the HUD shows the error and the retry works
 - [ ] Technical choices and difficulties: model B choice, FeatUp path, Link deployment
-- [ ] Camera feed on the Quest 3 (native app): live camera, probe, groups x attention panel, HUD (only if verified)
+- [ ] Camera feed on the Quest 3 (native app): live square, probe, the frame with its groups painted and the attention bars, HUD (only if verified)
 - [ ] Limitations and future work, including painting the real room (MR)
 - [ ] Attributions: CC-BY scenes, DINOv2, FeatUp, model B
 
