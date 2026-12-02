@@ -4,15 +4,14 @@
 
 | Branch | Purpose | How it changes |
 | --- | --- | --- |
-| `main` | Tested releases | Pull request from `develop` only |
-| `develop` | Integration branch, always runnable | Pull requests from task branches |
+| `main` | The only shared branch, always runnable | Pull requests from task branches |
 | `<name>/<issue>-<topic>` | One task or issue | Push freely |
 
-Both `main` and `develop` are protected: no direct pushes, no force pushes, no deletion.
+`main` is protected: no direct pushes, no force pushes, no deletion.
 
 ## Pull requests
 
-Every pull request into `main` or `develop` needs:
+Every pull request into `main` needs:
 
 1. **CI passing.** The `CI passed` check must be green.
 2. **One approval from a teammate.** You cannot approve your own pull request. A new push after approval needs a fresh approval.
@@ -20,7 +19,7 @@ Every pull request into `main` or `develop` needs:
 
 In the description, link the issue (`Closes #12`), list the scenes you changed, and say how and on which machine you tested it (lab PC, laptop desktop mode, or mock sidecar). The template asks for all of this.
 
-Keep pull requests small and merge them daily where possible. Use **squash merge** for task branches into `develop`, and a **merge commit** for `develop` into `main`. Branches are deleted automatically after merging.
+Keep pull requests small and merge them daily where possible. Use **squash merge** for task branches into `main`. Branches are deleted automatically after merging.
 
 ## Scene ownership
 
@@ -39,14 +38,19 @@ Use the **Task** template for planned work. Give each issue its ID from the plan
 
 ## CI
 
-CI runs on every pull request and on every push to `main` and `develop`. It currently checks:
+CI runs on every pull request and on every push to `main`. It currently checks:
 
 - no merge conflict markers
 - no files larger than 50 MB
 - no committed `.godot/` cache, `.env` files or private keys
 - Python tests in `sidecar/`, once that folder has `requirements.txt` and `tests/`
+- Godot 4.7.2-stable imports `godot/` headless and parses every `.gd` file without errors, once `godot/project.godot` exists
 
-Add a Godot job once the team pins the Godot version. Make the `CI passed` job depend on every new job, so the branch rules never need changing.
+When you add a CI job, add it to the `needs` list of the `CI passed` job, so the branch rules never need changing.
+
+## Versions
+
+Everyone uses **Godot 4.7.2-stable** (standard build, not .NET). Don't open the project in another version: it rewrites project and scene files. To change the version, update `GODOT_VERSION` in [.github/workflows/ci.yml](.github/workflows/ci.yml) and this section in the same pull request.
 
 ## Releases
 

@@ -6,7 +6,9 @@ The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attent
 
 ## Status
 
-Sprint: 25 November to 9 December 2026. No code yet: the repository holds the plan and the team workflow.
+Sprint: 25 November to 9 December 2026. G1 now has a standalone desktop/XR capture harness. Open `godot/project.godot` in **Godot 4.7.2-stable** and run it; desktop is the default and requires no headset. See [G1 controls, interfaces and pending acceptance](docs/g1-capture.md). Depth rendering, backend integration and physical Quest acceptance remain pending.
+
+Engine: **Godot 4.7.2-stable** (standard build).
 
 | Date | Milestone |
 | --- | --- |
@@ -32,9 +34,9 @@ Each Godot scene has exactly one editor. Ask the owner to change a scene you don
 
 ## Working on this repository
 
-- `main` holds tested releases only. Day-to-day work goes into `develop`.
-- Branch from `develop` as `<name>/<issue>-<short-description>`, for example `emre/E1-sidecar-baseline`.
-- Open a pull request into `develop`. CI must pass and one teammate must approve before it can merge.
-- Releases go from `develop` to `main` through a pull request and are tagged `vX.Y.Z` (for example `v0.1.0-rc1`).
+- `main` is the only shared branch. Keep it runnable.
+- Branch from `main` as `<name>/<issue>-<short-description>`, for example `emre/E1-sidecar-baseline`.
+- Open a pull request into `main`. CI must pass and one teammate must approve before it can merge.
+- Releases are tags on `main` named `vX.Y.Z` (for example `v0.1.0-rc1`).
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules.
