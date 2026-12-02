@@ -12,7 +12,9 @@ extends Node3D
 ## The VR path is NOT yet verified on hardware.
 ##
 ## Desktop controls: WASD move, hold right mouse to look, left click or Space = capture (paints the overlay),
-## L = lens on/off (a disc held in front of you: model B inside, model A outside), R = reset overlay.
+## L = lens on/off (a disc held in front of you: model B inside, model A outside), R = reset overlay,
+## N = next scene (test room, living room, saloon, street; the props need `python tools/fetch_props.py`).
+## Start in a given scene with the environment variable SEESAW_SCENE=saloon.
 
 const FIXTURE := "../sidecar/fixtures/contract/paired_valid.json"
 const MODEL_A := "dinov2_vits14"
@@ -38,6 +40,7 @@ func _ready() -> void:
 	if main.xr_active:
 		main.get_node("XROrigin3D/LeftHand").button_pressed.connect(_on_left_button)
 	_response = _load_fixture()
+	_go_to_start()
 	_help = Label.new()
 	_help.position = Vector2(16, 360)
 	main.get_node("Debug").add_child(_help)
@@ -83,6 +86,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_R:
 		demo.overlay.reset()
 		_update_help("Overlay reset")
+	elif event.keycode == KEY_N:
+		var names := SeeSawSceneBuilder.NAMES
+		demo.set_scenario(names[(names.find(demo.scenario) + 1) % names.size()])
+		_go_to_start()
+		_update_help("Scene: %s (overlay cleared)" % demo.scenario)
+
+
+## Puts the viewer at the scenario's start position, looking along its start direction.
+func _go_to_start() -> void:
+	if main.xr_active:
+		main.get_node("XROrigin3D").global_position = Vector3(demo.start_position.x, 0.0, demo.start_position.z)
+		return
+	var head: Camera3D = main.get_node("DesktopHead")
+	head.position = demo.start_position
+	head.rotation = Vector3(0.0, deg_to_rad(demo.start_yaw_deg), 0.0)
+	main.set("_pitch", 0.0)
 
 
 func _on_left_button(action: String) -> void:
