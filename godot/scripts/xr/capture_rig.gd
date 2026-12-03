@@ -3,6 +3,7 @@ extends Node3D
 
 signal capture_completed(snapshot: CaptureSnapshot)
 signal capture_failed(reason: String)
+signal capture_started
 
 @onready var viewport: SubViewport = $RGB
 @onready var camera: Camera3D = $RGB/Camera
@@ -20,6 +21,7 @@ func request_capture(head_pose: Transform3D, hit: Dictionary = {}) -> bool:
 	if busy:
 		return false
 	busy = true
+	capture_started.emit()
 	_sequence += 1
 	var snapshot := CaptureSnapshot.new()
 	snapshot.probe_id = "%s-%06d" % [_session, _sequence]

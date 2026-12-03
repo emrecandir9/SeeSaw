@@ -1,0 +1,6 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+B3 scene checks: SKIPPED (props missing; run python tools/fetch_props.py)
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)

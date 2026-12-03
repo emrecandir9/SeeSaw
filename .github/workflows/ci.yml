@@ -131,6 +131,22 @@ jobs:
           done < <(git ls-files -z 'godot/*.gd')
           exit $status
 
+      - name: Rendered G3 acceptance and owner regressions
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+          pip install pytest
+          python tools/fetch_props.py
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a python tools/test_g3.py --godot godot --output build/g3-tests
+
+      - name: Upload G3 acceptance evidence
+        if: always() && steps.detect.outputs.present == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: g3-acceptance
+          path: build/g3-tests
+
   # Branch rules require only this job. Add every new job to `needs`.
   ci-passed:
     name: CI passed

@@ -1,0 +1,13 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+renderer depth encoding: srgb_encoded=false
+same-view palette match: 100.00% of 40000 pixels
+attention brightness fractions: 0.5 -> 0.65, 0.0 -> 0.30
+sideways_step: 12544 pixels, 4448 must paint (4448 ok), 5733 must stay clean (5733 ok), 2363 ambiguous skipped
+step_left: 11984 pixels, 5175 must paint (5175 ok), 4411 must stay clean (4411 ok), 2398 ambiguous skipped
+rotated_right: 7435 pixels, 2166 must paint (2166 ok), 4164 must stay clean (4164 ok), 1105 ambiguous skipped
+far_side: 11855 pixels, 4242 must paint (4242 ok), 5565 must stay clean (5565 ok), 2048 ambiguous skipped
+B1 overlay checks: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)

@@ -1,5 +1,5 @@
 extends Node3D
-## Gloria's standalone G1 harness. WorldSlot is reserved for owner-supplied scenes.
+## Gloria's G1 harness and G3 assembly. Owner-supplied scenes live in WorldSlot.
 
 signal aim_updated(hit: Dictionary)
 signal capture_completed(snapshot: CaptureSnapshot)
@@ -25,6 +25,13 @@ var _aim_beam: MeshInstance3D
 var _last_tracking := ""
 var _xr_evidence := false
 var _g2
+var demo: SeeSawDemoWorld
+var _capture_feedback: Label3D
+var hud: SeeSawLatencyHUD
+var lens: SeeSawComparisonLens
+const RuntimeSettings = preload("res://scripts/network/runtime_settings.gd")
+var _world_generation := 0
+var _capture_world_generation := 0
 
 func _ready() -> void:
 	_install_desktop_actions()
@@ -44,27 +51,115 @@ func _ready() -> void:
 			_add_xr_markers()
 	status.text = "XR active (hardware validation pending)" if xr_active else "Desktop mode | no capture yet"
 	rig.capture_completed.connect(_on_capture)
+	rig.capture_started.connect(func() -> void: _capture_world_generation = _world_generation)
 	rig.capture_failed.connect(_on_capture_failed)
 	print("G1 startup: XR active=%s, evidence=%s" % [xr_active, _xr_evidence])
 	if _xr_evidence and not xr_active:
 		push_warning("OpenXR not initialized; desktop fallback is not A1 evidence")
+	_setup_g2()
 	if calibration_enabled:
 		_add_calibration_target()
-	_setup_g2()
 
 func _setup_g2() -> void:
 	var args := OS.get_cmdline_user_args()
-	var mock_mode := "--g2-mock" in args
-	var real_mode := "--g2-real" in args
-	if mock_mode and real_mode:
-		push_warning("Select only one G2 backend mode")
+	# Previews always own their assembly, even if a backend CLI flag is supplied.
+	if get_parent() != get_tree().root or "--g1-only" in args:
 		return
-	if not mock_mode and not real_mode:
+	if get_tree().current_scene != self and "--g2-mock" not in args and "--g2-real" not in args:
+		return # A standalone owner test builds its own world and transport.
+	var mode := RuntimeSettings.backend_mode()
+	if mode not in ["real", "mock"]:
+		push_warning("Select exactly one real/mock G3 backend mode")
 		return
+	var mock_mode := mode == "mock"
+	calibration_enabled = false
+	demo = preload("res://scenes/DemoWorld.tscn").instantiate()
+	var scenario: String = ProjectSettings.get_setting("seesaw/scenario", "test_room")
+	if not OS.get_environment("SEESAW_SCENE").is_empty():
+		scenario = OS.get_environment("SEESAW_SCENE")
+	for argument in args:
+		if argument.begins_with("--scene="):
+			scenario = argument.trim_prefix("--scene=")
+	if scenario in SeeSawSceneBuilder.NAMES:
+		demo.scenario = scenario
+	else:
+		push_warning("Unknown environment: " + scenario)
+	$WorldSlot.add_child(demo)
+	demo.attach_capture_rig(rig)
+	demo.attach_aim_source(self)
+	demo.scenario_changed.connect(_on_scenario_changed)
+	_place_viewer()
+	$Debug/Instructions.text = "SeeSaw | WASD move | right mouse look | click / Space / right trigger capture | R reset"
 	_g2 = G2Bridge.new()
 	add_child(_g2)
-	_g2.configure($Debug, mock_mode)
+	_g2.configure($Debug, mock_mode, demo.overlay)
+	hud = preload("res://scenes/LatencyHUD.tscn").instantiate()
+	add_child(hud)
+	hud.follow = headset if xr_active else desktop
+	# Preserve the comfortable viewing distance established in the Quest test.
+	hud.offset = Vector3(-0.55, -0.42, -1.2) if xr_active else Vector3(-0.32, -0.14, -0.6)
+	hud.bind_client(_g2.client)
+	lens = preload("res://scenes/ComparisonLens.tscn").instantiate()
+	add_child(lens)
+	lens.attach(demo.overlay, G2Bridge.MODEL_A, "")
+	lens.holder = left if xr_active else desktop
+	if xr_active:
+		lens.desktop_controls = false
+		lens.bind_controller(left)
+		left.button_pressed.connect(_left_button)
+	else:
+		lens.set_distance(1.3)
+		lens.set_radius(0.4)
+	_g2.attach_ui(hud, lens)
+	$Debug/Instructions.text += "\nL lens | F pin | wheel distance | [ ] size | 1-4 / right B environments | M / left menu | left trigger / X / stick lens"
+	if xr_active:
+		# Integration diagnostics only; Yernur still owns the final latency HUD.
+		_capture_feedback = Label3D.new()
+		_capture_feedback.position = Vector3(0, -0.28, -1.2)
+		_capture_feedback.pixel_size = 0.0012
+		_capture_feedback.font_size = 32
+		_capture_feedback.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_capture_feedback.layers = 2 # Never appears in the model's RGB capture.
+		_capture_feedback.text = "Ready\nRight trigger: capture"
+		headset.add_child(_capture_feedback)
+		_g2.feedback_changed.connect(_show_capture_feedback)
 	capture_completed.connect(_g2.submit_capture)
+
+func _left_button(action: String) -> void:
+	if action == "menu_button":
+		SeeSawLauncher.open(get_tree())
+
+func _place_viewer() -> void:
+	if xr_active:
+		var origin: XROrigin3D = $XROrigin3D
+		origin.rotation_degrees.y = demo.start_yaw_deg
+		# Preserve physical head height and compensate the current horizontal room offset.
+		var offset := headset.position
+		offset.y = 0.0
+		origin.position = Vector3(demo.start_position.x, 0, demo.start_position.z) - origin.basis * offset
+	else:
+		desktop.position = demo.start_position
+		desktop.rotation = Vector3(0, deg_to_rad(demo.start_yaw_deg), 0)
+		_pitch = 0.0
+
+func _on_scenario_changed(_name: String) -> void:
+	reset_session()
+	_place_viewer()
+	status.text = "Environment: " + demo.scenario
+
+func reset_session() -> void:
+	_world_generation += 1
+	_pending_trigger = false
+	last_capture = null
+	aim_hit = {}
+	aim_updated.emit(aim_hit)
+	$Debug/Preview.texture = null
+	_g2.reset_session()
+	lens.set_pinned(false)
+
+func _show_capture_feedback(message: String) -> void:
+	if is_instance_valid(_capture_feedback):
+		_capture_feedback.text = message
 
 
 func _install_desktop_actions() -> void:
@@ -82,6 +177,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif event.keycode == KEY_P:
 			_save_capture()
+		elif event.keycode == KEY_R and _g2 != null:
+			reset_session()
+		elif event.keycode == KEY_M and _g2 != null:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+			SeeSawLauncher.open(get_tree())
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_4 and is_instance_valid(demo):
+			demo.set_scenario(SeeSawSceneBuilder.NAMES[event.keycode - KEY_1])
 	if xr_active:
 		return
 	if event.is_action_pressed("capture"):
@@ -97,6 +199,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		desktop.rotation.x = _pitch
 
 func _controller_button(action: String) -> void:
+	if action == "by_button" and is_instance_valid(demo) and right.get_has_tracking_data():
+		var index := SeeSawSceneBuilder.NAMES.find(demo.scenario)
+		demo.set_scenario(SeeSawSceneBuilder.NAMES[(index + 1) % SeeSawSceneBuilder.NAMES.size()])
+		return
 	if action == "trigger_click":
 		if _xr_evidence:
 			print("G1 right trigger: tracked=%s" % right.get_has_tracking_data())
@@ -105,7 +211,14 @@ func _controller_button(action: String) -> void:
 
 func _head_has_tracking() -> bool:
 	var xr := XRServer.find_interface("OpenXR")
-	return xr != null and xr.is_initialized() and xr.get_tracking_status() == XRInterface.XR_NORMAL_TRACKING
+	if xr == null or not xr.is_initialized():
+		return false
+	# OpenXR 4.7.2 updates the head pose confidence, not the generic tracking_status.
+	var tracker := XRServer.get_tracker("head") as XRPositionalTracker
+	if tracker == null:
+		return false
+	var pose := tracker.get_pose("default")
+	return pose != null and pose.has_tracking_data and pose.tracking_confidence == XRPose.XR_TRACKING_CONFIDENCE_HIGH
 
 func _physics_process(delta: float) -> void:
 	if not xr_active:
@@ -119,11 +232,13 @@ func _physics_process(delta: float) -> void:
 		_pending_trigger = false
 		if _g2 != null and _g2.is_busy():
 			status.text = "Backend busy; capture skipped"
+			_show_capture_feedback("Processing...\nPlease wait")
 			return
 		if xr_active and (not _head_has_tracking() or not right.get_has_tracking_data()):
 			_on_capture_failed("Tracking unavailable; capture skipped")
 			return
 		var head: Camera3D = headset if xr_active else desktop
+		_capture_world_generation = _world_generation
 		if not rig.request_capture(head.global_transform, aim_hit):
 			_on_capture_failed("Capture busy or unavailable; previous image retained")
 
@@ -214,11 +329,17 @@ func _update_xr_diagnostics() -> void:
 
 func _on_capture_failed(reason: String) -> void:
 	status.text = reason
+	_show_capture_feedback(reason)
+	if is_instance_valid(hud):
+		hud.set_status("error", reason)
 	if _xr_evidence:
 		print("G1 capture rejected: " + reason)
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
+	if _capture_world_generation != _world_generation:
+		status.text = "Environment changed during capture; capture again"
+		return
 	last_capture = snapshot
 	var image := Image.new()
 	image.load_png_from_buffer(snapshot.rgb_png)
