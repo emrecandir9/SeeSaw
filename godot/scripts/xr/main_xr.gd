@@ -8,6 +8,12 @@ const G2Bridge = preload("res://scripts/network/capture_bridge.gd")
 ## Right-thumbstick walking in the headset, in metres per second (about a slow walk).
 const WALK_SPEED := 1.5
 const WALK_DEADZONE := 0.2
+## The walking body: a capsule this wide around the head, from STEP_OVER above the floor up to the head.
+const BODY_RADIUS := 0.25
+## Things lower than this (and the floor itself) do not block walking.
+const STEP_OVER := 0.3
+## How far short of a wall the thumbstick stops the body, in metres.
+const WALL_GAP := 0.01
 
 @export var calibration_enabled := true
 
@@ -117,7 +123,8 @@ func _physics_process(delta: float) -> void:
 		var direction := Basis(Vector3.UP, desktop.rotation.y) * Vector3(axes.x, 0, axes.y)
 		desktop.position += direction * 2.0 * delta
 	elif right.get_has_tracking_data():
-		origin.global_position += walk_step(right.get_vector2("primary"), headset.global_basis, delta)
+		var step := walk_step(right.get_vector2("primary"), headset.global_basis, delta)
+		origin.global_position += clear_step(get_world_3d().direct_space_state, headset.global_position, origin.global_position.y, step)
 	_update_aim()
 	if xr_active:
 		_update_xr_diagnostics()
@@ -142,6 +149,65 @@ static func walk_step(stick: Vector2, head_basis: Basis, delta: float) -> Vector
 	var sideways := Vector3(-forward.z, 0.0, forward.x)
 	stick = stick.limit_length(1.0)
 	return (forward * stick.y + sideways * stick.x) * WALK_SPEED * delta
+
+## The part of `step` the walking body can take without going into a wall or furniture (physics layer 1); a
+## blocked step slides along what it hits. A body that already overlaps something (the user walked into it for
+## real) is not held back, so it can walk out. Real walking is never blocked: only the thumbstick is.
+static func clear_step(space: PhysicsDirectSpaceState3D, head: Vector3, floor_y: float, step: Vector3) -> Vector3:
+	if step == Vector3.ZERO:
+		return step
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = BODY_RADIUS
+	var bottom := floor_y + STEP_OVER
+	capsule.height = maxf(head.y + 0.1 - bottom, 2.0 * BODY_RADIUS)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = capsule
+	query.collision_mask = 1
+	query.transform = Transform3D(Basis.IDENTITY, Vector3(head.x, bottom + capsule.height * 0.5, head.z))
+	# Deep inside something (a thinner body overlaps it): walk freely, so the user can get out.
+	var inner := CapsuleShape3D.new()
+	inner.radius = BODY_RADIUS - 0.05
+	inner.height = capsule.height - 0.1
+	query.shape = inner
+	if not space.get_rest_info(query).is_empty():
+		return step
+	query.shape = capsule
+	var taken := Vector3.ZERO
+	var remaining := step
+	# Only touching: cast_motion would ignore what is touched, so step back off it and drop the part of the step
+	# that goes into it.
+	var touch := space.get_rest_info(query)
+	if not touch.is_empty():
+		var touch_normal: Vector3 = touch["normal"]
+		touch_normal = Vector3(touch_normal.x, 0.0, touch_normal.z).normalized()
+		remaining -= touch_normal * minf(remaining.dot(touch_normal), 0.0)
+		taken += touch_normal * WALL_GAP
+		query.transform.origin += touch_normal * WALL_GAP
+	for _attempt in range(2):  # the step, then one slide along what it hit
+		query.motion = remaining
+		var fractions := space.cast_motion(query)
+		taken += remaining * fractions[0]
+		if fractions[0] >= 1.0:
+			break
+		# Touch the obstacle to read its normal, then slide the rest of the step along it.
+		var safe := query.transform.origin + remaining * fractions[0]
+		query.transform.origin += remaining * fractions[1]
+		query.motion = Vector3.ZERO
+		var hit := space.get_rest_info(query)
+		query.transform.origin = safe
+		if hit.is_empty():
+			break
+		var normal: Vector3 = hit["normal"]
+		normal = Vector3(normal.x, 0.0, normal.z).normalized()
+		# Stop a little short: cast_motion ignores what the body already touches, so touching would let the
+		# next step through.
+		taken += normal * WALL_GAP
+		query.transform.origin += normal * WALL_GAP
+		remaining *= 1.0 - fractions[0]
+		remaining -= normal * remaining.dot(normal)
+		if remaining.is_zero_approx():
+			break
+	return taken
 
 func _update_aim() -> void:
 	if xr_active and not right.get_has_tracking_data():
