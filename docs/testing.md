@@ -34,6 +34,7 @@ From the repository root, with Godot 4.7.2 and a Python environment with `sideca
 | Sidecar (E) | `cd sidecar && pytest -q` | Real-model tests are skipped without `requirements-ml.txt` |
 | Network client (G2) | `python tools/test_g2.py --godot <godot>` | Starts its own mock sidecars |
 | Capture (G1) | `godot --path godot --xr-mode off --script res://scripts/xr/test_capture.gd -- --desktop` | Display |
+| Thumbstick walking | `godot --headless --path godot --script res://scripts/xr/test_walk.gd` | — |
 | Overlay (B1/B2) | `godot --path godot --script res://scripts/overlay/test_<depth\|overlay\|demo_world\|lens\|demo_viewer>.gd` | Display |
 | Client loop (B) | `python tools/test_overlay_loop.py --godot <godot>` | Display; starts the mock |
 | HUD (Y1) | `godot --headless --path godot --script res://scripts/ui/test_latency_hud.gd` | — |
@@ -48,7 +49,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 
 1. Backend, from `sidecar/`: `python server.py` (real model with FeatUp; on a machine without FeatUp add `--upsampler nearest`, which does not satisfy A4). Wait for the warm-up and check `curl http://127.0.0.1:8765/health`.
 2. Godot 4.7.2: open `godot/project.godot` and press **Play**: the start menu offers **Virtual room** and **Real world**. Over Link, add `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)); the real-world camera needs the native SeeSaw Quest app ([camera-probe.md](camera-probe.md)).
-3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Left controller** holds the lens: trigger on/off, **X** pins it in the world, thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
+3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Right thumbstick** walks forward, back, left and right in the direction you look and stops at walls and furniture (you can also walk for real inside the Quest boundary). **Left controller** holds the lens: trigger on/off, **X** pins it in the world, thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
 4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, wheel distance, [ ] size, R reset.
 
 **Troubleshooting**
