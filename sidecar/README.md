@@ -2,7 +2,7 @@
 
 Python server that runs the vision models for See/Saw. The Godot client posts a 224 × 224 capture to `POST /probe` and gets back an 8-group label map and per-group attention for each requested model. The contract is in [docs/api.md](../docs/api.md).
 
-Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and model B (DINOv2 ViT-S/14) with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), paired inference and the model B comparison script (E4). Matching (E3) comes next.
+Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and model B (DINOv2 ViT-S/14) with FeatUp JBU pixel labels (E2; nearest labels where FeatUp is not installed), paired inference and the model B comparison script (E4), and temporal color matching against the client's last applied probe (E3).
 
 ## Models
 
@@ -11,7 +11,7 @@ Owner: Emre. Status: contract draft, mock mode, model A (DINO v1 ViT-S/16) and m
 | A | DINO v1 ViT-S/16 | `dino_vits16` | 14 × 14 | Painted on the room everywhere |
 | B | DINOv2 ViT-S/14 | `dinov2_vits14` | 16 × 16 | Inside the comparison lens |
 
-The team chose these on 2 Dec 2026, after the 30 Nov model B comparison (below). Until then DINOv2 was model A and the server ran it alone. The IDs are set in one place, `MODEL_A` and `MODEL_B` in `models/candidates.py`; the Godot client's `MODEL_A` constants must match. The server loads both at startup; `/health` lists A first. A probe runs only the models it asks for, so with the lens off it costs one model, with the lens on two (about 50 ms each, warm, on jessica with FeatUp).
+The team chose these on 2 Dec 2026, after the 30 Nov model B comparison (below). Until then DINOv2 was model A and the server ran it alone. The IDs are set in one place, `MODEL_A` and `MODEL_B` in `models/candidates.py`; the Godot client's `MODEL_A` constants must match. The server loads both at startup; `/health` lists A first. A probe runs only the models it asks for, so with the lens off it costs one model, with the lens on two (warm on jessica with FeatUp, 3 Dec: about 46 ms for DINO v1 and 53 ms for DINOv2, 103 ms server total for a paired probe; see [the run](../docs/evidence/e3/jessica-bench-2026-12-03.md)).
 
 ## Setup
 
@@ -91,6 +91,16 @@ pytest -q
 
 CI installs only `requirements.txt`, so the real-model tests (`tests/test_dinov2.py`, `test_encoders.py`, `test_featup.py`) are skipped there. Run them locally with `requirements-ml.txt` installed; `SEESAW_DEVICE=cpu pytest -q tests/test_dinov2.py` forces the CPU path.
 
+## Repeatability run (plan p.11)
+
+With the server running (real models, FeatUp, on the lab machine):
+
+```bash
+python -m tools.bench_probe --runs 10 --json bench.json
+```
+
+Probes each fixture image `--runs` times in its own session, matching each probe against the previous one as the client does (E3). Prints the first probe of the run as cold and the warm median and min–max per model and stage (encode, cluster, featup, assign, match, server total, client round trip), plus how many warm label maps equal the previous one. It prints a warning against a mock server. The server's warm-up runs the encoders, FeatUp, K-means and the matching table, so the cold probe no longer pays the scikit-learn import (about 10 s on a Mac before 3 Dec).
+
 ## Model B comparison (E4, 30 Nov; decided 2 Dec)
 
 ```bash
@@ -132,10 +142,21 @@ python tools/make_fixtures.py --with-real   # also recompute model A with DINO v
 | `tools/compare_models.py` | Model B comparison script |
 | `processing/grouping.py` | K-means, group numbering, group attention, upsampling, PNG (numpy only) |
 | `processing/history.py` | Centroids of recent probes per session and model |
+| `processing/matching.py` | E3 matching: one-to-one group assignment by centroid cosine similarity (numpy only) |
 | `tools/make_fixtures.py` | Fixture generator |
+
+## Attributions
+
+| Component | Source | License |
+| --- | --- | --- |
+| DINO v1 ViT-S/16 (model A) | [facebookresearch/dino](https://github.com/facebookresearch/dino), Caron et al., *Emerging Properties in Self-Supervised Vision Transformers*, ICCV 2021 | Apache 2.0 |
+| DINOv2 ViT-S/14 (model B) | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2), Oquab et al., *DINOv2: Learning Robust Visual Features without Supervision*, TMLR 2024 | Apache 2.0 |
+| FeatUp JBU upsamplers | [mhamilton723/FeatUp](https://github.com/mhamilton723/FeatUp), Fu et al., *FeatUp: A Model-Agnostic Framework for Features at Any Resolution*, ICLR 2024 | MIT |
+| CLIP fork (comparison only) | [mhamilton723/CLIP](https://github.com/mhamilton723/CLIP) | MIT |
+| Test images | the paper's scenes, see `fixtures/images/ATTRIBUTION.md` | see that file |
 
 ## Notes
 
 - DINO v1 and DINOv2 come from the `facebookresearch/dino` and `facebookresearch/dinov2` torch hubs at pinned commits (`HUB_REPO` in `models/dino_v1.py` and `models/dinov2.py`); only the upsampler comes from FeatUp. Plan p.7 allows another copy of the backbone if it gives the same features, which `tests/test_featup.py` checks.
-- Groups are numbered by image-space height (top group = 0) until matching lands.
+- Groups are numbered by image-space height (top group = 0) on a reset; with `match_against` they take the matched probe's IDs ([docs/api.md](../docs/api.md)).
 - Timings measured on a laptop are for debugging only. Reported latencies come from the lab PC.

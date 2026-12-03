@@ -82,10 +82,12 @@ If the server matched against its own latest output and the client then discarde
 | `attention[i]` | Last-layer CLS-to-patch attention, averaged over heads, averaged over the patches of group i. Empty group → 0. Raw values (they sum to roughly 1 over all patches, so a group is around 0.004). |
 | `attention_norm[i]` | `attention[i] / max(attention)`, in 0..1; all zeros if the max is 0. Ready for brightness. |
 | `upsampler` | `"nearest"`: patch labels repeated over 14 × 14 blocks (coarse, does **not** satisfy A4). `"featup_jbu"`: FeatUp pixel labels (from E2). |
-| `matched_to` | The `probe_id` these groups were matched against, or `null` when this result is a reset (no `match_against`, unknown ID or `reset_history`). Lets the client detect that colors may change. Always `null` until matching lands (E3, 3 Dec). |
+| `matched_to` | The `probe_id` these groups were matched against, or `null` when this result is a reset (no `match_against`, unknown ID or `reset_history`). Lets the client detect that colors may change. |
 | `timings_ms` | Per-model stage times. `null` = stage did not run. GPU work is synchronized before each time is taken. |
 
-Group IDs before matching exists: groups are numbered by image-space height, as in the paper. Group 0 is the topmost group on screen (smallest mean row index, since rows count downward), so the same image always gives the same IDs.
+Group IDs: a reset result (`matched_to: null`) numbers groups by image-space height, as in the paper. Group 0 is the topmost group on screen (smallest mean row index, since rows count downward), so the same image always gives the same IDs.
+
+Matching (E3): when `match_against` names a probe the server still holds for this session and model, each new group takes the ID of one group of that probe. The assignment is one-to-one and maximizes the total cosine similarity of the patch-level K-means centroids (an exact Hungarian-style assignment; with K = 8 all 40 320 permutations are checked, about 1–2 ms). Labels and `attention` are renamed together, and the renamed centroids are stored under the new `probe_id`, so the next match follows what the client shows. A group present in both probes pairs with a present group before an empty one. Each model has its own history. IDs stay stable across nearby views; they are not semantic classes, and across a large view change a group may take the ID of an unrelated group. The server logs each assignment (`probe=… model=… matched_to=… ids=[…]`, where `ids[i]` is the ID that height-ordered group `i` took).
 
 ## Errors
 

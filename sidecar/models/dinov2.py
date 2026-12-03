@@ -23,6 +23,7 @@ from processing.grouping import (
     upsample_nearest,
 )
 from processing.history import ProbeHistory
+from processing.matching import match_groups, remap
 
 from models.base import (  # noqa: F401
     IMAGENET_MEAN,
@@ -100,7 +101,9 @@ class RealBackend:
             if out.upsample is not None:
                 out.upsample()
             encoder.synchronize()
+            cluster_patches(out.features, K)  # the first K-means imports scikit-learn: seconds, not on a probe
             log.info("warm-up of %s on %s took %.0f ms", model_id, self.device, (time.perf_counter() - started) * 1000)
+        match_groups(np.zeros((K, 1)), np.zeros((K, 1)))  # builds the 8! permutation table once
 
     def handle(self, req: ProbeRequest, scenario: str) -> dict:
         if scenario != "valid":
@@ -145,5 +148,16 @@ class RealBackend:
         timings["cluster"] = round((t2 - t1) * 1000, 2)
         timings["assign"] = round((t3 - t2) * 1000 - featup_ms, 2)
 
+        # E3: take over the IDs of the last probe the client applied; unknown ID = reset.
+        wanted = req.match_against.get(encoder.model_id)
+        previous = self.history.get(req.session_id, encoder.model_id, wanted) if wanted else None
+        matched_to = None
+        if previous is not None:
+            perm = match_groups(ordered, previous)
+            labels, attention, ordered = remap(perm, labels, attention, ordered)
+            timings["match"] = round((time.perf_counter() - t3) * 1000, 2)
+            matched_to = wanted
+            log.info("probe=%s model=%s matched_to=%s ids=%s", req.probe_id, encoder.model_id, wanted, perm.tolist())
+
         self.history.store(req.session_id, encoder.model_id, req.probe_id, ordered)
-        return build_result(encoder.model_id, labels, attention, upsampler, None, timings)
+        return build_result(encoder.model_id, labels, attention, upsampler, matched_to, timings)
