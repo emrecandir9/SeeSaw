@@ -200,10 +200,10 @@ func _process(delta: float) -> void:
 ## The disagreement line of the label: a hint naming the button while the mode is off.
 func _agreement_text() -> String:
 	if not disagreement:
-		return "%s: show only where A and B disagree" % ("Y" if is_instance_valid(_controller) else "B key")
+		return "%s: show only where the models disagree" % ("Y" if is_instance_valid(_controller) else "B key")
 	if overlay == null or not overlay.alignment().ready:
-		return "Disagreement: probe to compare A and B"
-	return "Disagreement: B shown where it differs (%d%% agree)" % roundi(overlay.alignment().agreement * 100.0)
+		return "Disagreement: probe to compare the models"
+	return "Disagreement: shown where the models differ (%d%% agree)" % roundi(overlay.alignment().agreement * 100.0)
 
 
 ## An XR holder that lost tracking hides the lens, so B is never shown at a stale position.
@@ -236,12 +236,12 @@ func _refresh() -> void:
 	_label.position = Vector3(0.0, radius + 0.03 * distance, 0.0)
 	var lines := PackedStringArray()
 	if model_b.is_empty():
-		lines.append("B inside: no model B on this backend")
+		lines.append("Inside: no model B on this backend")
 	else:
-		lines.append("B inside: " + MODEL_NAMES.get(model_b, model_b))
+		lines.append("Inside: " + MODEL_NAMES.get(model_b, model_b))
 		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
 			lines.append("(no B result yet: probe to fill)")
-	lines.append("A outside: " + MODEL_NAMES.get(model_a, model_a))
+	lines.append("Outside: " + MODEL_NAMES.get(model_a, model_a))
 	if not model_b.is_empty():
 		lines.append(_agreement_text())
 	if pinned:
