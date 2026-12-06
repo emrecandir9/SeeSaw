@@ -137,6 +137,7 @@ func bind_controller(controller: XRController3D) -> void:
 	_controller = controller
 	if controller != null:
 		controller.button_pressed.connect(_on_button)
+	_refresh() # the disagreement hint names the button
 
 
 ## The value set handed to the overlay; also what the tests compare against.
@@ -194,10 +195,10 @@ func _process(delta: float) -> void:
 		_refresh()
 
 
-## The disagreement-mode line of the label, "" when the mode is off.
+## The disagreement line of the label: a hint naming the button while the mode is off.
 func _agreement_text() -> String:
 	if not disagreement:
-		return ""
+		return "%s: show only where A and B disagree" % ("Y" if is_instance_valid(_controller) else "B key")
 	if overlay == null or not overlay.alignment().ready:
 		return "Disagreement: probe to compare A and B"
 	return "Disagreement: B shown where it differs (%d%% agree)" % roundi(overlay.alignment().agreement * 100.0)
@@ -239,7 +240,7 @@ func _refresh() -> void:
 		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
 			lines.append("(no B result yet: probe to fill)")
 	lines.append("A outside: " + model_a)
-	if disagreement:
+	if not model_b.is_empty():
 		lines.append(_agreement_text())
 	if pinned:
 		lines.append("pinned")

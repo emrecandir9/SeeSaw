@@ -77,7 +77,7 @@ func _run() -> void:
 
 	# Optional disagreement mode: off by default, B toggles it, the overlay and the label follow.
 	check(not lens.disagreement and not overlay.disagreement_enabled(), "Disagreement mode starts off")
-	check(not label.text.contains("Disagreement"), "No disagreement line while the mode is off")
+	check(not label.text.contains("Disagreement") and label.text.contains("B key: show only where A and B disagree"), "While the mode is off the label hints at the B key:\n" + label.text)
 	_key(lens, KEY_B)
 	await _frames()
 	check(lens.disagreement and overlay.disagreement_enabled(), "B switches disagreement mode on in the lens and the overlay")
@@ -91,7 +91,7 @@ func _run() -> void:
 	check(label.text.contains("50% agree"), "With A and B of one capture the label shows the agreement:\n" + label.text)
 	_key(lens, KEY_B)
 	await _frames()
-	check(not lens.disagreement and not overlay.disagreement_enabled() and not label.text.contains("Disagreement"), "B switches it off again")
+	check(not lens.disagreement and not overlay.disagreement_enabled() and not label.text.contains("Disagreement") and label.text.contains("B key:"), "B switches it off again and the hint returns")
 
 	# Moving the holder moves the lens; pinning keeps it where it is.
 	holder.global_position += Vector3(1, 0, 0)
@@ -142,6 +142,7 @@ func _run() -> void:
 	hand.button_pressed.emit("ax_button")
 	await _frames()
 	check(lens.pinned and overlay.lens_state().enabled, "X pins the lens; a pinned lens stays shown without tracking")
+	check(label.text.contains("Y: show only where A and B disagree"), "With a controller bound the hint names Y:\n" + label.text)
 	hand.button_pressed.emit("by_button")
 	await _frames()
 	check(lens.disagreement and overlay.disagreement_enabled(), "Y switches disagreement mode on")
@@ -157,6 +158,7 @@ func _run() -> void:
 	lens.set_enabled(true)
 	check(lens.requested_models() == [A], "Without model B only A is requested")
 	check(label.text.contains("no model B"), "Label says there is no model B")
+	check(not label.text.contains("disagree"), "Without model B there is no disagreement hint")
 
 	print("ComparisonLens checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	quit(0 if errors == 0 else 1)
