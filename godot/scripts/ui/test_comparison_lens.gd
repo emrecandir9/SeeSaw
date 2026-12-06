@@ -62,7 +62,7 @@ func _run() -> void:
 	check(state.normal.is_equal_approx(holder.global_basis.z.normalized()), "Normal is the holder's forward axis")
 	check(is_equal_approx(state.radius, lens.radius), "Radius reaches the overlay")
 	check(lens.requested_models() == [A, B], "Lens on: models A and B are requested")
-	check(label.text.contains("B inside: " + B) and label.text.contains("A outside: " + A), "Labels name both models:\n" + label.text)
+	check(label.text.contains("B inside: DINOv2") and label.text.contains("A outside: DINO v1"), "Labels name both models:\n" + label.text)
 	check(label.text.contains("no B result yet"), "Label says when B has no result yet")
 
 	# A B result fills the lens; the hint goes away.

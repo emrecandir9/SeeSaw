@@ -36,6 +36,8 @@ const RIM_WIDTH := 0.006
 const DEADZONE := 0.2
 const COLOR_HELD := Color(0.95, 0.97, 1.0)
 const COLOR_PINNED := Color(0.4, 0.85, 1.0)
+## Names shown on the label instead of the backend's model IDs; any other ID is shown as it is.
+const MODEL_NAMES := {"dino_vits16": "DINO v1", "dinov2_vits14": "DINOv2"}
 
 ## The lens hangs `distance` metres in front of this node (along its -Z) unless pinned.
 @export var holder: Node3D
@@ -236,10 +238,10 @@ func _refresh() -> void:
 	if model_b.is_empty():
 		lines.append("B inside: no model B on this backend")
 	else:
-		lines.append("B inside: " + model_b)
+		lines.append("B inside: " + MODEL_NAMES.get(model_b, model_b))
 		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
 			lines.append("(no B result yet: probe to fill)")
-	lines.append("A outside: " + model_a)
+	lines.append("A outside: " + MODEL_NAMES.get(model_a, model_a))
 	if not model_b.is_empty():
 		lines.append(_agreement_text())
 	if pinned:
