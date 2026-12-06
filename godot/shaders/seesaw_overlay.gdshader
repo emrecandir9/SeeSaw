@@ -74,6 +74,13 @@ uniform bool lens_enabled = false;
 uniform vec3 lens_center = vec3(0.0);   // world space
 uniform vec3 lens_normal = vec3(0.0, 0.0, 1.0);
 uniform float lens_radius = 0.15;       // metres
+// Optional lens mode (SeeSawOverlay.set_disagreement): inside the lens, B is painted only where its
+// matched group differs from A's group, in the matched A color. The controller turns it on only when
+// A and B come from the same capture. b_to_a[i] = the A group that B group i was matched to.
+uniform bool disagreement_mode = false;
+uniform int b_to_a[8];
+
+const int IDENTITY[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 
 varying vec3 v_world;
 varying vec3 v_world_normal;
@@ -83,18 +90,18 @@ void vertex() {
 	v_world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
-// Returns vec4(rgb as ALBEDO, alpha). alpha == 0 means "this layer does not paint here".
-vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capture_depth,
-		mat4 cap_view, mat4 cap_proj, vec3 cap_pos, float attention[8], int aim_group) {
+// Where `world` falls in a capture's label map (steps 1-3), or vec2(-1.0) if outside the capture
+// frustum or hidden from the capture camera.
+vec2 capture_uv(vec3 world, vec3 world_normal, sampler2D capture_depth, mat4 cap_view, mat4 cap_proj, vec3 cap_pos) {
 	vec4 cam = cap_view * vec4(world, 1.0);
 	float depth = -cam.z;
 	vec4 clip = cap_proj * cam;
 	if (clip.w <= 0.0 || depth <= 0.0) {
-		return vec4(0.0);
+		return vec2(-1.0);
 	}
 	vec2 ndc = clip.xy / clip.w;
 	if (abs(ndc.x) > 1.0 || abs(ndc.y) > 1.0 || clip.z / clip.w > 1.0 || clip.z / clip.w < -1.0) {
-		return vec4(0.0);
+		return vec2(-1.0);
 	}
 	vec2 uv = vec2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
 
@@ -106,15 +113,29 @@ vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capt
 	float tan_incidence = sqrt(1.0 - c * c) / c;
 	float bias = depth_bias + depth_slope_bias * texel * tan_incidence;
 	if (depth > captured + bias) {
+		return vec2(-1.0);
+	}
+	return uv;
+}
+
+int read_group(sampler2D labels, vec2 uv) {
+	return clamp(int(texture(labels, uv).r * 255.0 + 0.5), 0, 7);
+}
+
+// Returns vec4(rgb as ALBEDO, alpha). alpha == 0 means "this layer does not paint here".
+// Group g is painted in palette[color_of[g]].
+vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capture_depth,
+		mat4 cap_view, mat4 cap_proj, vec3 cap_pos, float attention[8], int aim_group, int color_of[8]) {
+	vec2 uv = capture_uv(world, world_normal, capture_depth, cap_view, cap_proj, cap_pos);
+	if (uv.x < 0.0) {
 		return vec4(0.0);
 	}
-
-	int group = clamp(int(texture(labels, uv).r * 255.0 + 0.5), 0, 7);
+	int group = read_group(labels, uv);
 	float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
 	float edge_fade = feather > 0.0 ? smoothstep(0.0, feather, edge) : 1.0;
 
 	float brightness = pow(mix(min_brightness, 1.0, clamp(attention[group], 0.0, 1.0)), brightness_gamma);
-	vec3 color = palette[group].rgb * brightness;
+	vec3 color = palette[color_of[group]].rgb * brightness;
 	float alpha = overlay_alpha;
 	if (group == aim_group) {
 		color = mix(color, vec3(1.0), highlight_mix);
@@ -148,11 +169,18 @@ void fragment() {
 	vec4 p = vec4(0.0);
 	if (lens_enabled && inside_lens(v_world, CAMERA_POSITION_WORLD)) {
 		// Inside the lens only model B is shown; if B has no result yet, nothing is painted there.
-		if (valid_b) {
-			p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b);
+		if (valid_b && disagreement_mode && valid_a) {
+			vec2 uv_a = capture_uv(v_world, n, depth_a, cap_view_a, cap_proj_a, cap_pos_a);
+			vec2 uv_b = capture_uv(v_world, n, depth_b, cap_view_b, cap_proj_b, cap_pos_b);
+			bool agree = uv_a.x >= 0.0 && uv_b.x >= 0.0 && b_to_a[read_group(labels_b, uv_b)] == read_group(labels_a, uv_a);
+			if (!agree) {
+				p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, b_to_a);
+			}
+		} else if (valid_b) {
+			p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, IDENTITY);
 		}
 	} else if (valid_a) {
-		p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a);
+		p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a, IDENTITY);
 	}
 	if (p.a < 0.003) {
 		discard;

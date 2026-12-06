@@ -10,6 +10,8 @@ extends Node
 ##   register_surfaces(root)                        Which meshes get painted and depth-mirrored.
 ##   set_lens(center, normal, radius, enabled)      Yernur: the world-space comparison lens.
 ##   set_model_ids(a, b)                            Which model fills slot A (outside) and B (inside the lens).
+##   set_disagreement(enabled)                      Yernur: optional lens mode, B only where it disagrees with A.
+##   alignment()                                    How B's groups line up with A's (for the lens label).
 ##   reset()                                        Scene change / session reset: clear the overlay.
 ##
 ## Slot A shows everywhere except inside the lens; slot B shows inside it. Each slot keeps its own saved
@@ -57,6 +59,8 @@ var _aim_point := Vector3.ZERO
 var _aim_normal := Vector3.ZERO
 var _aim_valid := false
 var _lens := {"center": Vector3.ZERO, "normal": Vector3(0, 0, 1), "radius": 0.15, "enabled": false}
+var _disagreement := false
+var _alignment := {"ready": false, "b_to_a": PackedInt32Array([0, 1, 2, 3, 4, 5, 6, 7]), "agreement": 0.0}
 
 
 func _ready() -> void:
@@ -77,6 +81,7 @@ func material() -> ShaderMaterial:
 			_material.set_shader_parameter("attention_" + slot, _full_attention())
 			_material.set_shader_parameter("aim_group_" + slot, -1)
 		_push_lens()
+		_push_disagreement()
 		_material.set_shader_parameter("overlay_alpha", overlay_alpha)
 		_material.set_shader_parameter("min_brightness", min_brightness)
 		_material.set_shader_parameter("highlight_mix", highlight_mix)
@@ -173,6 +178,7 @@ func clear(slot: StringName = SLOT_A) -> void:
 	_layers.erase(slot)
 	material().set_shader_parameter("valid_" + slot, false)
 	material().set_shader_parameter("aim_group_" + slot, -1)
+	_update_alignment()
 	layer_cleared.emit(slot)
 
 
@@ -218,6 +224,76 @@ func set_lens(center: Vector3, normal: Vector3, radius: float, enabled: bool) ->
 
 func lens_state() -> Dictionary:
 	return _lens.duplicate()
+
+
+## Optional lens mode: inside the lens, B is painted only where its grouping disagrees with A's, in the
+## color of the A group it was matched to; where they agree the lens stays clear. Needs A and B from the
+## same capture (see alignment()); until then the lens shows B as usual. Outside the lens nothing changes.
+func set_disagreement(enabled: bool) -> void:
+	_disagreement = enabled
+	_push_disagreement()
+
+
+func disagreement_enabled() -> bool:
+	return _disagreement
+
+
+## How B's groups line up with A's: ready only when both slots hold a result of the same capture.
+## b_to_a[i] = the A group that B group i overlaps most (one-to-one, largest overlaps first);
+## agreement = share of the label map's pixels where B's matched group equals A's group (0..1).
+func alignment() -> Dictionary:
+	return _alignment.duplicate()
+
+
+func _update_alignment() -> void:
+	var a: Dictionary = _layers.get(SLOT_A, {})
+	var b: Dictionary = _layers.get(SLOT_B, {})
+	if a.is_empty() or b.is_empty() or str(a.capture_id).is_empty() or a.capture_id != b.capture_id:
+		_alignment = {"ready": false, "b_to_a": PackedInt32Array([0, 1, 2, 3, 4, 5, 6, 7]), "agreement": 0.0}
+	else:
+		_alignment = align_groups(a.labels, b.labels)
+		_alignment["ready"] = true
+	_push_disagreement()
+
+
+## Matches B's groups to A's by pixel overlap of two label maps of the same capture. Greedy one-to-one:
+## the largest remaining overlap is paired first, so two B groups never take the same A color.
+static func align_groups(labels_a: Image, labels_b: Image) -> Dictionary:
+	var a := labels_a.get_data()
+	var b := labels_b.get_data()
+	var overlap := PackedInt32Array()
+	overlap.resize(GROUPS * GROUPS) # [b * GROUPS + a]
+	for i in a.size():
+		overlap[b[i] * GROUPS + a[i]] += 1
+	var b_to_a := PackedInt32Array()
+	b_to_a.resize(GROUPS)
+	b_to_a.fill(-1)
+	var a_taken := PackedByteArray()
+	a_taken.resize(GROUPS)
+	var agreeing := 0
+	for _pair in GROUPS:
+		var best := -1
+		var best_b := 0
+		var best_a := 0
+		for gb in GROUPS:
+			if b_to_a[gb] != -1:
+				continue
+			for ga in GROUPS:
+				if a_taken[ga] == 0 and overlap[gb * GROUPS + ga] > best:
+					best = overlap[gb * GROUPS + ga]
+					best_b = gb
+					best_a = ga
+		b_to_a[best_b] = best_a
+		a_taken[best_a] = 1
+		agreeing += best
+	return {"b_to_a": b_to_a, "agreement": float(agreeing) / maxf(a.size(), 1.0)}
+
+
+func _push_disagreement() -> void:
+	if _material == null:
+		return
+	_material.set_shader_parameter("disagreement_mode", _disagreement and _alignment.ready)
+	_material.set_shader_parameter("b_to_a", _alignment.b_to_a)
 
 
 func _push_lens() -> void:
@@ -273,6 +349,7 @@ func _install_layer(slot: StringName, layer: Dictionary) -> void:
 	m.set_shader_parameter("cap_pos_" + slot, view.affine_inverse().origin)
 	m.set_shader_parameter("attention_" + slot, layer.attention)
 	m.set_shader_parameter("valid_" + slot, true)
+	_update_alignment()
 	layer_applied.emit(slot, layer.probe_id)
 	_refresh_aim()
 
