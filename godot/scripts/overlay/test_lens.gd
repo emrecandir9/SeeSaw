@@ -1,6 +1,7 @@
 extends SceneTree
 ## B2 rendered test (rendering part of A8): model A outside / model B inside a world-space lens, on
-## the same surfaces, per eye, each model bound to its OWN capture, with capture-depth rejection for both.
+## the same surfaces, per eye, each model bound to its OWN capture, with capture-depth rejection for both;
+## plus the optional disagreement mode (B only where it differs from A).
 ## Needs a rendering driver (not --headless). Exits nonzero on failure.
 ##   godot --path godot --script res://scripts/overlay/test_lens.gd
 ## Optional: SEESAW_EVIDENCE_DIR=<folder> saves the rendered images.
@@ -73,6 +74,7 @@ func _run() -> void:
 	await _test_lens_per_eye()
 	await _test_lens_off_and_missing_b()
 	await _test_aim_both_slots()
+	await _test_disagreement_mode()
 
 	print("B2 lens checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	world.queue_free()
@@ -239,7 +241,65 @@ func _test_aim_both_slots() -> void:
 	check(changes.get(&"a") == -1 and changes.get(&"b") == -1, "An empty aim hit must clear both")
 
 
+# Optional disagreement mode: B's groups are matched to A's by overlap; inside the lens only the pixels
+# where B's matched group differs from A's are painted, in the matched A color. Outside, A is unchanged.
+func _test_disagreement_mode() -> void:
+	overlay.reset()
+	overlay.set_aim_hit({})
+	# A: 0 on the left half, 1 on the right. B: the same split under other IDs (5 left, 3 right), except
+	# that B also puts the top of the left half (y < 100) into its right-hand group 3.
+	var a_map := Support.label_image(func(x: int, _y: int) -> int: return 0 if x < 112 else 1)
+	var b_map := Support.label_image(func(x: int, y: int) -> int: return 3 if x >= 112 or y < 100 else 5)
+	var aligned := SeeSawOverlay.align_groups(a_map, b_map)
+	check(aligned.b_to_a[3] == 1 and aligned.b_to_a[5] == 0, "B group 3 must match A group 1 and 5 match 0, got %s" % [aligned.b_to_a])
+	check(absf(aligned.agreement - (112.0 * 224.0 + 112.0 * 124.0) / (224.0 * 224.0)) < 1e-6, "Agreement must count the matched pixels, got %f" % aligned.agreement)
+	var ids := {}
+	for value in aligned.b_to_a:
+		ids[value] = true
+	check(ids.size() == 8, "The matching must be one-to-one, got %s" % [aligned.b_to_a])
+
+	overlay.set_lens(lens_center, lens_normal, lens_radius, true)
+	overlay.set_disagreement(true)
+	# B from another capture than A: no alignment, the lens shows B as usual.
+	check(overlay.apply_labels(&"a", a_map, Support.uniform_attention(1.0), context_a, "da", MODEL_A) == "", "A must apply")
+	check(overlay.apply_labels(&"b", b_map, Support.uniform_attention(1.0), context_b, "db-other", MODEL_B) == "", "B must apply")
+	check(not overlay.alignment().ready, "A and B of different captures must not be aligned")
+	check(overlay.material().get_shader_parameter("disagreement_mode") == false, "Disagreement mode must stay off in the shader without alignment")
+	# Same capture: aligned, the shader mode turns on.
+	check(overlay.apply_labels(&"b", b_map, Support.uniform_attention(1.0), context_a, "db", MODEL_B) == "", "B must apply")
+	check(overlay.alignment().ready and overlay.alignment().b_to_a[3] == 1, "A and B of one capture must be aligned")
+	check(overlay.material().get_shader_parameter("disagreement_mode") == true, "Disagreement mode must reach the shader")
+
+	var pose := Transform3D(Basis(), POSE_A.origin)
+	var image := await _render(pose)
+	_save(image, "lens_disagreement")
+	# Boxes in render pixels (the render camera is the capture camera); the lens disc spans about
+	# x 65..185, y 52..172 here.
+	var disagree := _box_share(image, Rect2i(80, 70, 20, 20), SeeSawOverlay.PALETTE[1])
+	var agree_left := _box_share(image, Rect2i(80, 125, 20, 20), GREY, 0.045)
+	var agree_right := _box_share(image, Rect2i(135, 100, 25, 25), GREY, 0.045)
+	var outside_a := _box_share(image, Rect2i(8, 100, 20, 20), SeeSawOverlay.PALETTE[0])
+	print("disagreement shares: differing %.2f, agreeing left %.2f, agreeing right %.2f, outside A %.2f" % [disagree, agree_left, agree_right, outside_a])
+	check(disagree > 0.9, "Where B differs from A the lens must paint B in the matched A color")
+	check(agree_left > 0.9 and agree_right > 0.9, "Where B agrees with A the lens must stay clear")
+	check(outside_a > 0.9, "Outside the lens model A must be unchanged")
+	# Mode off: the lens shows B in its own colors again.
+	overlay.set_disagreement(false)
+	var normal := await _render(pose)
+	check(_box_share(normal, Rect2i(80, 125, 20, 20), SeeSawOverlay.PALETTE[5]) > 0.9, "With the mode off the lens must show B's own colors")
+	overlay.set_lens(lens_center, lens_normal, lens_radius, false)
+
+
 # --- helpers -----------------------------------------------------------------------------------
+
+func _box_share(image: Image, box: Rect2i, color: Color, tolerance := 0.03) -> float:
+	var hits := 0
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if _close(image.get_pixel(x, y), color, tolerance):
+				hits += 1
+	return float(hits) / float(box.get_area())
+
 
 func _capture_camera(pose: Transform3D) -> Camera3D:
 	var viewport := SubViewport.new()

@@ -9,7 +9,7 @@ Desktop-tested against the mock and the real DINOv2 sidecar. It is **not** lab-P
 1. Start a sidecar from `sidecar/`: `python server.py --mock` (fixture maps, labeled MOCK on the HUD; has a model B) or `python server.py` (the real model with FeatUp; on a machine without FeatUp, `python server.py --upsampler nearest`). The real server serves model A (DINO v1) and model B (DINOv2).
 2. Open `godot/project.godot` in Godot 4.7.2 and press **Play** (F5): the start menu opens; choose **Virtual room**. (Or open `scenes/UIPreview.tscn` and press **F6**.)
 
-Desktop controls: WASD move, hold the right mouse button to look, click or Space capture, **L** lens on/off, **F** pin the lens in the world, mouse wheel lens distance, **[ ]** lens size, **R** reset. The backend is `http://127.0.0.1:8765/probe` unless the `SEESAW_ENDPOINT` environment variable says otherwise.
+Desktop controls: WASD move, hold the right mouse button to look, click or Space capture, **L** lens on/off, **F** pin the lens in the world, **B** lens disagreement mode, mouse wheel lens distance, **[ ]** lens size, **R** reset. The backend is `http://127.0.0.1:8765/probe` unless the `SEESAW_ENDPOINT` environment variable says otherwise.
 
 `UIPreview` is a preview, not the release assembly (that is `MainXR`, G3). It puts DemoWorld in MainXR's `WorldSlot` like Biswarup's `DemoWorldViewer`, but each capture goes through the real `ProbeClient` to the running sidecar and the response is painted on the room, with the HUD and the lens attached. It asks the sidecar's `/health` which models it serves; model B is the first one that is not model A.
 
@@ -22,7 +22,7 @@ The project runs on the PC and streams to the headset, so the editor's Play butt
 3. In Godot: **Debug → Customize Run Instances…**, put `--xr-mode on` in the main run arguments. This is stored in your local editor data, not in `project.godot` (Gloria's file), so it changes nothing for the team.
 4. Start the sidecar, open `scenes/UIPreview.tscn`, press **F6**, put the headset on.
 
-Headset controls: the right trigger captures (MainXR); the right thumbstick walks forward, back, left and right in the direction you look (MainXR, 1.5 m/s), stopping at walls and furniture and sliding along them; the left controller holds the lens: trigger on/off, **X** pin/unpick, thumbstick up/down further/nearer, left/right smaller/bigger. The HUD sits at the lower left of your view.
+Headset controls: the right trigger captures (MainXR); the right thumbstick walks forward, back, left and right in the direction you look (MainXR, 1.5 m/s), stopping at walls and furniture and sliding along them; the left controller holds the lens: trigger on/off, **X** pin/unpick, **Y** disagreement mode, thumbstick up/down further/nearer, left/right smaller/bigger. The HUD sits at the lower left of your view.
 
 Not yet verified on hardware: no one on the team has run any scene in a headset yet (G1/B2 notes say the same).
 
@@ -71,6 +71,7 @@ client.submit(png, context, lens.requested_models())  # [A] while off, [A, B] wh
 | --- | --- | --- |
 | Lens on/off | trigger | L |
 | Pin in the world / pick back up | X | F |
+| Disagreement mode on/off (optional) | Y | B |
 | Further / nearer | thumbstick up / down | mouse wheel |
 | Bigger / smaller | thumbstick right / left | ] / [ |
 
@@ -79,7 +80,8 @@ Behavior:
 - **Toggle.** Off: the overlay shows A everywhere, only model A is requested, and the B layer is cleared so an old B result cannot reappear when the lens comes back on.
 - **Positioning.** Held: the disc hangs `distance` metres along the holder's forward axis and faces along it. Pinned: it stays where it is in the world (rim turns light blue) so the user can walk around it. A held lens on a controller that loses tracking is hidden rather than left at a stale pose.
 - **Resizing.** Radius 0.05–0.8 m, distance 0.15–3 m.
-- **Labels.** Above the rim: `B inside: <model>` and `A outside: <model>`, `(no B result yet: probe to fill)` until a B result exists, `no model B on this backend` when there is none, and `pinned`. The label grows with the distance so it reads the same size.
+- **Labels.** Above the rim: `Inside: <model B>` and `Outside: <model A>`, with readable names for the chosen models (`DINO v1` for `dino_vits16`, `DINOv2` for `dinov2_vits14`; any other ID as it is), `(no B result yet: probe to fill)` until a B result exists, `no model B on this backend` when there is none, the disagreement line (while the mode is off, a hint: `Y: show only where the models disagree` with a controller bound, `B key: …` on the desktop), and `pinned`. The label grows with the distance so it reads the same size.
+- **Disagreement mode** (optional, off by default). Inside the lens, B is painted only where its grouping differs from A's; where the two models agree the lens stays clear. The overlay matches each B group to the A group it overlaps most (one-to-one, largest overlaps first, about 1 ms per paired result), and a painted B pixel takes the color of its matched A group, so equal colors mean "the same group". The label adds `Disagreement: shown where the models differ (NN% agree)`, the share of the capture where both models put a pixel in matching groups. The matching needs A and B from the same capture, which every probe taken while the lens is on gives; until then the label says `probe to compare the models` and the lens shows B as usual. The mode stays set when the lens is switched off and on. Nothing changes in the `/probe` API or the sidecar.
 - The rim and labels are on render layer 2, so the capture camera never sees them.
 
 The default action map already binds every action used here (`trigger_click`, `ax_button`, `primary` on the left hand), so `project.godot` and the action map need no change.
@@ -93,7 +95,7 @@ python tools/test_ui_loop.py --godot <godot executable> [--shots DIR]
 ```
 
 - `test_latency_hud.gd` drives the HUD through a stand-in client with the ProbeClient's signals and `paired_valid.json`: ready, busy with counting time, applied, discarded, timeout error (the last timings stay), reset (not shown as an error), every stage and total with units for both models, mock and real labels, FeatUp label, a single-model result replacing a paired one, following and facing the camera, the plate fitting the text, every visual on layer 2.
-- `test_comparison_lens.gd` checks the values reaching a real `SeeSawOverlay`: model IDs, centre in front of the holder, normal, radius, enabled; requested models off/on/without B; following, pinning, unpinning; resize and distance with clamping; switching off clears B; the left controller's trigger and X; an untracked controller hides the lens; labels; layer 2.
+- `test_comparison_lens.gd` checks the values reaching a real `SeeSawOverlay`: model IDs, centre in front of the holder, normal, radius, enabled; requested models off/on/without B; following, pinning, unpinning; resize and distance with clamping; switching off clears B; disagreement mode via B and Y, reaching the overlay, its label lines with and without an aligned pair; the left controller's trigger and X; an untracked controller hides the lens; labels; layer 2.
 - `tools/test_ui_loop.py` starts the mock sidecar and runs `test_ui_preview.gd` (needs a display): models come from `/health`, a capture is painted and timed on the HUD and advances model A's matching history, the lens adds model B to the next probe and both layers are painted, R clears everything. Run `test_ui_preview.gd` directly with `SEESAW_ENDPOINT` pointing at a real sidecar to check the real loop.
 
 ## Evidence
@@ -109,5 +111,13 @@ python tools/test_ui_loop.py --godot <godot executable> [--shots DIR]
 | [preview_mock_a.png](evidence/y2/preview_mock_a.png) | `UIPreview`, mock: lens off, model A painted on the room |
 | [preview_mock_lens.png](evidence/y2/preview_mock_lens.png) | `UIPreview`, mock: lens on, model B (mirrored stand-in) inside the rim, A outside, labels, both models on the HUD |
 | [preview_real_a.png](evidence/y2/preview_real_a.png) | `UIPreview`, real backend: DINOv2 groups of the captured view painted on the room; first (cold) probe: client total 1856.6 ms, of which cluster 1826.2 ms |
+
+Disagreement mode, 6 Dec 2026, Emre: macOS (Apple M5), Godot `4.7.2.stable.official.ed1daf0bf`, Compatibility renderer, desktop only. Real backend on jessica (RTX 4000 Ada, both models with FeatUp JBU on CUDA) through an SSH tunnel. `test_ui_preview.gd` against it: PASS, A/B agreement on the test-room capture 80.1 %. `test_comparison_lens.gd`, `test_lens.gd`, `test_ui_loop.py` and `test_overlay_loop.py` (mock): PASS.
+
+| Image | Shows |
+| --- | --- |
+| [real_lens.png](evidence/lens-disagreement/real_lens.png) | Real models, lens on: DINOv2's groups inside the rim in its own colors |
+| [real_disagreement.png](evidence/lens-disagreement/real_disagreement.png) | The same capture with disagreement mode on: the brick wall both models group alike stays clear; only the strips where DINOv2 groups differently are painted, in the matched DINO v1 colors; label "80% agree" |
+| [test_lens_disagreement.png](evidence/lens-disagreement/test_lens_disagreement.png) | `test_lens.gd` with known maps: inside the lens only the region where B differs from A is painted |
 
 These runs are on a development machine, not the lab PC. Still open: readability of the HUD and lens labels in the headset, the lens in both eyes on hardware (A8 with the chosen real model B), and lab-PC timings once the assembly wires the HUD and lens into `MainXR`.

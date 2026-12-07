@@ -1,9 +1,9 @@
 extends SceneTree
 ## Y1/Y2 end-to-end check of scenes/UIPreview.tscn against a running sidecar (SEESAW_ENDPOINT): the
 ## backend's models reach the lens, a capture is painted and timed on the HUD, the lens adds model B to
-## the next probe and both layers are painted, reset clears everything. Run through tools/test_ui_loop.py,
-## which starts the mock sidecar. Needs a rendering driver (not --headless). Set SEESAW_SHOTS to a folder
-## to save screenshots.
+## the next probe and both layers are painted (and can be aligned for the disagreement mode), reset clears
+## everything. Run through tools/test_ui_loop.py, which starts the mock sidecar. Needs a rendering driver
+## (not --headless). Set SEESAW_SHOTS to a folder to save screenshots.
 
 var errors := 0
 var preview: Node3D
@@ -68,6 +68,13 @@ func _run() -> void:
 		var timings: Label3D = preview.hud.get_node("Panel/Timings")
 		check(timings.text.contains("B dinov2_vits14"), "HUD lists model B as B")
 		await _shot("preview_lens.png")
+		# Optional disagreement mode: A and B of this probe share a capture, so they can be aligned.
+		preview.lens.set_disagreement(true)
+		var alignment: Dictionary = preview.demo.overlay.alignment()
+		check(alignment.ready and alignment.agreement > 0.0 and alignment.agreement <= 1.0, "Lens on: A and B of one probe are aligned: %s" % [alignment])
+		print("A/B agreement on this capture: %.1f %%, b_to_a %s" % [alignment.agreement * 100.0, alignment.b_to_a])
+		await _shot("preview_disagreement.png")
+		preview.lens.set_disagreement(false)
 
 	var key := InputEventKey.new()
 	key.keycode = KEY_R

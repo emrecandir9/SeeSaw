@@ -14,11 +14,19 @@ extends Node3D
 ##   client.submit(png, context, lens.requested_models())  # [A] while off, [A, B] while on
 ##
 ## Headset (left controller): trigger toggles, X pins the lens in the world or picks it back up,
-## thumbstick up/down moves it further/nearer, left/right shrinks/grows it.
-## Desktop: L toggles, F pins, mouse wheel moves it further/nearer, [ and ] shrink/grow it.
+## Y switches the optional disagreement mode, thumbstick up/down moves it further/nearer, left/right
+## shrinks/grows it.
+## Desktop: L toggles, F pins, B switches disagreement mode, mouse wheel moves it further/nearer,
+## [ and ] shrink/grow it.
+##
+## Disagreement mode (optional, off by default): inside the lens B is painted only where its grouping
+## differs from A's, in the color of the A group it was matched to, and the label shows how much of the
+## capture the two models agree on. It needs A and B from the same capture, which every probe taken
+## while the lens is on gives.
 ## The rim and labels are on render layer 2, which the capture camera (cull mask 1) does not see.
 
 signal toggled(enabled: bool)
+signal disagreement_toggled(enabled: bool)
 
 const MIN_RADIUS := 0.05
 const MAX_RADIUS := 0.8
@@ -28,6 +36,8 @@ const RIM_WIDTH := 0.006
 const DEADZONE := 0.2
 const COLOR_HELD := Color(0.95, 0.97, 1.0)
 const COLOR_PINNED := Color(0.4, 0.85, 1.0)
+## Names shown on the label instead of the backend's model IDs; any other ID is shown as it is.
+const MODEL_NAMES := {"dino_vits16": "DINO v1", "dinov2_vits14": "DINOv2"}
 
 ## The lens hangs `distance` metres in front of this node (along its -Z) unless pinned.
 @export var holder: Node3D
@@ -38,6 +48,7 @@ const COLOR_PINNED := Color(0.4, 0.85, 1.0)
 
 var enabled := false
 var pinned := false
+var disagreement := false
 var model_a := ""
 var model_b := ""
 var overlay: SeeSawOverlay
@@ -54,6 +65,7 @@ func _ready() -> void:
 ## Connects the lens to the overlay and sets which model is drawn outside (A) and inside (B).
 func attach(target: SeeSawOverlay, a: String, b: String) -> void:
 	overlay = target
+	overlay.set_disagreement(disagreement)
 	set_model_ids(a, b)
 
 
@@ -89,6 +101,21 @@ func toggle() -> void:
 	set_enabled(not enabled)
 
 
+## Optional mode: show B only where it disagrees with A. Kept while the lens is switched off and on.
+func set_disagreement(value: bool) -> void:
+	if value == disagreement:
+		return
+	disagreement = value
+	if overlay != null:
+		overlay.set_disagreement(value)
+	_refresh()
+	disagreement_toggled.emit(disagreement)
+
+
+func toggle_disagreement() -> void:
+	set_disagreement(not disagreement)
+
+
 ## Pinned: the lens stays where it is in the world, so the user can walk around it. Unpinned: it follows
 ## the holder again.
 func set_pinned(value: bool) -> void:
@@ -112,6 +139,7 @@ func bind_controller(controller: XRController3D) -> void:
 	_controller = controller
 	if controller != null:
 		controller.button_pressed.connect(_on_button)
+	_refresh() # the disagreement hint names the button
 
 
 ## The value set handed to the overlay; also what the tests compare against.
@@ -125,6 +153,8 @@ func _on_button(action: String) -> void:
 			toggle()
 		"ax_button":
 			set_pinned(not pinned)
+		"by_button":
+			toggle_disagreement()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,6 +166,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle()
 			KEY_F:
 				set_pinned(not pinned)
+			KEY_B:
+				toggle_disagreement()
 			KEY_BRACKETLEFT:
 				set_radius(radius / 1.15)
 			KEY_BRACKETRIGHT:
@@ -158,9 +190,20 @@ func _process(delta: float) -> void:
 		global_transform = holder.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -distance))
 	_push()
 	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_B)
-	if b_ready != _label.get_meta("b_ready", true):
+	var agreement := _agreement_text()
+	if b_ready != _label.get_meta("b_ready", true) or agreement != _label.get_meta("agreement", ""):
 		_label.set_meta("b_ready", b_ready)
+		_label.set_meta("agreement", agreement)
 		_refresh()
+
+
+## The disagreement line of the label: a hint naming the button while the mode is off.
+func _agreement_text() -> String:
+	if not disagreement:
+		return "%s: show only where the models disagree" % ("Y" if is_instance_valid(_controller) else "B key")
+	if overlay == null or not overlay.alignment().ready:
+		return "Disagreement: probe to compare the models"
+	return "Disagreement: shown where the models differ (%d%% agree)" % roundi(overlay.alignment().agreement * 100.0)
 
 
 ## An XR holder that lost tracking hides the lens, so B is never shown at a stale position.
@@ -193,12 +236,14 @@ func _refresh() -> void:
 	_label.position = Vector3(0.0, radius + 0.03 * distance, 0.0)
 	var lines := PackedStringArray()
 	if model_b.is_empty():
-		lines.append("B inside: no model B on this backend")
+		lines.append("Inside: no model B on this backend")
 	else:
-		lines.append("B inside: " + model_b)
+		lines.append("Inside: " + MODEL_NAMES.get(model_b, model_b))
 		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
 			lines.append("(no B result yet: probe to fill)")
-	lines.append("A outside: " + model_a)
+	lines.append("Outside: " + MODEL_NAMES.get(model_a, model_a))
+	if not model_b.is_empty():
+		lines.append(_agreement_text())
 	if pinned:
 		lines.append("pinned")
 	_label.text = "\n".join(lines)

@@ -1,5 +1,6 @@
 extends SceneTree
-## Y2 checks: toggle, positioning (held, pinned, distance), resizing and A/B labels work, and the lens
+## Y2 checks: toggle, positioning (held, pinned, distance), resizing, A/B labels and the optional
+## disagreement mode work, and the lens
 ## hands the overlay the interface values (centre, normal, radius, enabled, model IDs) every frame.
 ## Runs headless. Exits nonzero on failure.
 ##   godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd
@@ -61,7 +62,7 @@ func _run() -> void:
 	check(state.normal.is_equal_approx(holder.global_basis.z.normalized()), "Normal is the holder's forward axis")
 	check(is_equal_approx(state.radius, lens.radius), "Radius reaches the overlay")
 	check(lens.requested_models() == [A, B], "Lens on: models A and B are requested")
-	check(label.text.contains("B inside: " + B) and label.text.contains("A outside: " + A), "Labels name both models:\n" + label.text)
+	check(label.text.contains("Inside: DINOv2") and label.text.contains("Outside: DINO v1"), "Labels name both models:\n" + label.text)
 	check(label.text.contains("no B result yet"), "Label says when B has no result yet")
 
 	# A B result fills the lens; the hint goes away.
@@ -73,6 +74,24 @@ func _run() -> void:
 	await _frames()
 	check(overlay.has_layer(SeeSawOverlay.SLOT_B), "Test B layer applied")
 	check(not label.text.contains("no B result yet"), "Hint disappears once B is shown")
+
+	# Optional disagreement mode: off by default, B toggles it, the overlay and the label follow.
+	check(not lens.disagreement and not overlay.disagreement_enabled(), "Disagreement mode starts off")
+	check(not label.text.contains("Disagreement") and label.text.contains("B key: show only where the models disagree"), "While the mode is off the label hints at the B key:\n" + label.text)
+	_key(lens, KEY_B)
+	await _frames()
+	check(lens.disagreement and overlay.disagreement_enabled(), "B switches disagreement mode on in the lens and the overlay")
+	check(label.text.contains("probe to compare the models"), "Without A and B of one capture the label asks for a probe:\n" + label.text)
+	context["capture_id"] = "c-2"
+	var left_right := Image.create(224, 224, false, Image.FORMAT_L8)
+	left_right.fill_rect(Rect2i(112, 0, 112, 224), Color(1.0 / 255.0, 0, 0))
+	overlay.apply_labels(SeeSawOverlay.SLOT_A, labels, [1, 1, 1, 1, 1, 1, 1, 1], context, "p-2", A)
+	overlay.apply_labels(SeeSawOverlay.SLOT_B, left_right, [1, 1, 1, 1, 1, 1, 1, 1], context, "p-2", B)
+	await _frames()
+	check(label.text.contains("50% agree"), "With A and B of one capture the label shows the agreement:\n" + label.text)
+	_key(lens, KEY_B)
+	await _frames()
+	check(not lens.disagreement and not overlay.disagreement_enabled() and not label.text.contains("Disagreement") and label.text.contains("B key:"), "B switches it off again and the hint returns")
 
 	# Moving the holder moves the lens; pinning keeps it where it is.
 	holder.global_position += Vector3(1, 0, 0)
@@ -123,6 +142,12 @@ func _run() -> void:
 	hand.button_pressed.emit("ax_button")
 	await _frames()
 	check(lens.pinned and overlay.lens_state().enabled, "X pins the lens; a pinned lens stays shown without tracking")
+	check(label.text.contains("Y: show only where the models disagree"), "With a controller bound the hint names Y:\n" + label.text)
+	hand.button_pressed.emit("by_button")
+	await _frames()
+	check(lens.disagreement and overlay.disagreement_enabled(), "Y switches disagreement mode on")
+	hand.button_pressed.emit("by_button")
+	check(not lens.disagreement, "Y switches it off")
 	hand.button_pressed.emit("ax_button")
 	hand.button_pressed.emit("trigger_click")
 	await _frames()
@@ -133,6 +158,7 @@ func _run() -> void:
 	lens.set_enabled(true)
 	check(lens.requested_models() == [A], "Without model B only A is requested")
 	check(label.text.contains("no model B"), "Label says there is no model B")
+	check(not label.text.contains("disagree"), "Without model B there is no disagreement hint")
 
 	print("ComparisonLens checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	quit(0 if errors == 0 else 1)
