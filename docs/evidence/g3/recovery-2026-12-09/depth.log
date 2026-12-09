@@ -1,0 +1,20 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+calibrated=true srgb_encoded=false
+compared 1331 pixels, worst depth error 0.00013 m
+B1 depth checks: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)
+WARNING: SeeSawCaptureDepth: finish_capture without a matching begin_capture
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _failure (res://scripts/overlay/capture_depth_provider.gd:182)
+       [1] finish_capture (res://scripts/overlay/capture_depth_provider.gd:161)
+       [2] _run (res://scripts/overlay/test_depth.gd:100)
+WARNING: SeeSawCaptureDepth: finish_capture without a matching begin_capture
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _failure (res://scripts/overlay/capture_depth_provider.gd:182)
+       [1] finish_capture (res://scripts/overlay/capture_depth_provider.gd:161)
+       [2] _run (res://scripts/overlay/test_depth.gd:103)

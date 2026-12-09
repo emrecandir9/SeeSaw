@@ -25,6 +25,8 @@ Status: **Pass** (lab PC + headset evidence recorded), **Desktop** (works on a d
 | CAM | Camera feed (required since 2 Dec) | Yernur | Desktop | Y5 native Quest app: APK builds; pipeline tested with a labeled test image against the mock and the real model ([camera-probe.md](camera-probe.md)) | First run on the Quest 3: camera feeds, orientation, permission, latency over USB |
 | MR | Optional extension | Yernur | Fail | Gate failed under Link, 2 Dec ([mr-gate.md](mr-gate.md)) | Out of the release |
 
+The 9 December G3 recovery passed local desktop HTTP/mock integration, including furnished scenes. This does not upgrade the hardware acceptance rows above; A12 and the lab/headset gates remain pending. See [the dated recovery evidence](evidence/g3/TEST_RESULTS.md).
+
 ## Running every test
 
 From the repository root, with Godot 4.7.2 and a Python environment with `sidecar/requirements.txt` (add `requirements-ml.txt` for the real model). Rendered tests need a display and GPU, not `--headless`.
@@ -41,7 +43,7 @@ From the repository root, with Godot 4.7.2 and a Python environment with `sideca
 | Lens (Y2) | `godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd` | — |
 | UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` | Display; starts the mock |
 
-CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import and a parse of every script. The rendered tests above run only locally.
+The G3 recovery workflow runs repository checks, sidecar tests, `test_g2.py`, Godot import/parsing and the rendered G3 acceptance runner with downloaded props under Xvfb/Mesa. The runner is required by `CI passed` and uploads its logs. Local recovery results are in [G3 verification](evidence/g3/TEST_RESULTS.md); a new remote CI pass is still pending.
 
 ## User guide (demo)
 

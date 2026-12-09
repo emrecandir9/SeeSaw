@@ -1,0 +1,1187 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Inicialización del proyecto (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Escaneando la estructura del archivo...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Cargando nombres de clases globales...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verificando GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creando scripts de carga automática...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Inicializando plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Iniciando escaneo de archivos...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registrando clases globales... (2 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Escaneando acciones... (274 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Barrel_01_explosive_arm_1k.jpg[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Barrel_01_explosive_diff_1k.jpg[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Barrel_01_explosive_nor_gl_1k.jpg[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | Barrel_01_1k.gltf[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | Barrel_02_arm_1k.jpg[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | Barrel_02_diff_1k.jpg[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | Barrel_02_nor_gl_1k.jpg[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | Barrel_02_1k.gltf[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | barrel_03_arm_1k.jpg[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | barrel_03_diff_1k.jpg[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | barrel_03_nor_gl_1k.jpg[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | barrel_03_1k.gltf[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | barrel_stove_arm_1k.jpg[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | barrel_stove_diff_1k.jpg[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | barrel_stove_nor_gl_1k.jpg[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | barrel_stove_1k.gltf[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | bar_chair_round_01_arm_1k.jpg[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | bar_chair_round_01_diff_1k.jpg[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | bar_chair_round_01_nor_gl_1k.jpg[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | bar_chair_round_01_1k.gltf[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | boombox_arm_1k.jpg[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | boombox_diff_1k.jpg[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | boombox_nor_gl_1k.jpg[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | boombox_speakers_arm_1k.jpg[39m[0m
+[   8% ] [90m[1m_update_scan_actions[22m | boombox_speakers_diff_1k.jpg[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | boombox_1k.gltf[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | brass_goblet_01_arm_1k.jpg[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | brass_goblet_01_diff_1k.jpg[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | brass_goblet_01_nor_gl_1k.jpg[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | brass_goblet_02_arm_1k.jpg[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | brass_goblet_02_diff_1k.jpg[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | brass_goblet_02_nor_gl_1k.jpg[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | brass_goblet_03_arm_1k.jpg[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | brass_goblet_03_diff_1k.jpg[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | brass_goblet_03_nor_gl_1k.jpg[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | brass_goblets_1k.gltf[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | brass_pot_01_arm_1k.jpg[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | brass_pot_01_diff_1k.jpg[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | brass_pot_01_nor_gl_1k.jpg[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | brass_pot_01_1k.gltf[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | bull_head_arm_1k.jpg[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | bull_head_diff_1k.jpg[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | bull_head_nor_gl_1k.jpg[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | bull_head_1k.gltf[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | cardboard_box_01_arm_1k.jpg[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | cardboard_box_01_diff_1k.jpg[39m[0m
+[  16% ] [90m[1m_update_scan_actions[22m | cardboard_box_01_nor_gl_1k.jpg[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | cardboard_box_01_1k.gltf[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | CashRegister_01_arm_1k.jpg[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | CashRegister_01_diff_1k.jpg[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | CashRegister_01_glass_arm_1k.jpg[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | CashRegister_01_glass_diff_1k.jpg[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | CashRegister_01_glass_nor_gl_1k.jpg[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | CashRegister_01_nor_gl_1k.jpg[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | CashRegister_01_1k.gltf[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | ceramic_vase_01_arm_1k.jpg[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | ceramic_vase_01_diff_1k.jpg[39m[0m
+[  20% ] [90m[1m_update_scan_actions[22m | ceramic_vase_01_nor_gl_1k.jpg[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | ceramic_vase_01_1k.gltf[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | ceramic_vase_03_diff_1k.jpg[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | ceramic_vase_03_nor_gl_1k.jpg[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | ceramic_vase_03_rough_1k.jpg[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | ceramic_vase_03_1k.gltf[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | concrete_road_barrier_02_arm_1k.jpg[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | concrete_road_barrier_02_diff_1k.jpg[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | concrete_road_barrier_02_nor_gl_1k.jpg[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | concrete_road_barrier_02_1k.gltf[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | desk_lamp_arm_01_arm_1k.jpg[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | desk_lamp_arm_01_diff_1k.jpg[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | desk_lamp_arm_01_nor_gl_1k.jpg[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | desk_lamp_arm_01_1k.gltf[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_canvas_diff_1k.jpg[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_canvas_nor_gl_1k.jpg[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_canvas_rough_1k.jpg[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_diff_1k.jpg[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_nor_gl_1k.jpg[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_rough_1k.jpg[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | fancy_picture_frame_01_1k.gltf[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | fire_hydrant_aged_arm_1k.jpg[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | fire_hydrant_aged_diff_1k.jpg[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | fire_hydrant_aged_nor_gl_1k.jpg[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | fire_hydrant_arm_1k.jpg[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | fire_hydrant_diff_1k.jpg[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | fire_hydrant_nor_gl_1k.jpg[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | fire_hydrant_1k.gltf[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | folding_wooden_stool_arm_1k.jpg[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | folding_wooden_stool_diff_1k.jpg[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | folding_wooden_stool_nor_gl_1k.jpg[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | folding_wooden_stool_1k.gltf[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_arm_1k.jpg[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_diff_1k.jpg[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_emissive_1k.jpg[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_glass_nor_gl_1k.jpg[39m[0m
+[  33% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_nor_gl_1k.jpg[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | hanging_industrial_lamp_1k.gltf[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_arm_1k.jpg[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_artwork_diff_1k.jpg[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_artwork_nor_gl_1k.jpg[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_artwork_roughness_1k.jpg[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_diff_1k.jpg[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_nor_gl_1k.jpg[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_01_1k.gltf[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_arm_1k.jpg[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_artwork_diff_1k.jpg[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_artwork_nor_gl_1k.jpg[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_artwork_roughness_1k.jpg[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_diff_1k.jpg[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_nor_gl_1k.jpg[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | hanging_picture_frame_02_1k.gltf[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_arm_1k.jpg[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_diff_1k.jpg[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_emissive_1k.jpg[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_glass_arm_1k.jpg[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_glass_diff_1k.jpg[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_glass_nor_gl_1k.jpg[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_nor_gl_1k.jpg[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | industrial_wall_lamp_1k.gltf[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | korean_public_payphone_01_arm_1k.jpg[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | korean_public_payphone_01_diff_1k.jpg[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | korean_public_payphone_01_nor_gl_1k.jpg[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | korean_public_payphone_01_1k.gltf[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | Lantern_01_brass_arm_1k.jpg[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | Lantern_01_brass_diff_1k.jpg[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | Lantern_01_brass_nor_gl_1k.jpg[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | Lantern_01_1k.gltf[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_arm_1k.jpg[39m[0m
+[  45% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_diff_1k.jpg[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_glass_alpha_1k.jpg[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_glass_arm_1k.jpg[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_glass_diff_1k.jpg[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_glass_nor_gl_1k.jpg[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_nor_gl_1k.jpg[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | lantern_chandelier_01_1k.gltf[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | large_castle_door_arm_1k.jpg[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | large_castle_door_diff_1k.jpg[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | large_castle_door_nor_gl_1k.jpg[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | large_castle_door_1k.gltf[39m[0m
+[  49% ] [90m[1m_update_scan_actions[22m | mantel_clock_01_arm_1k.jpg[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | mantel_clock_01_diff_1k.jpg[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | mantel_clock_01_nor_gl_1k.jpg[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | mantel_clock_01_1k.gltf[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | metal_trash_can_arm_1k.jpg[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | metal_trash_can_diff_1k.jpg[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | metal_trash_can_nor_gl_1k.jpg[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | metal_trash_can_rust_arm_1k.jpg[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | metal_trash_can_rust_diff_1k.jpg[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | metal_trash_can_rust_nor_gl_1k.jpg[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | metal_trash_can_1k.gltf[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | mid_century_lounge_chair_arm_1k.jpg[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | mid_century_lounge_chair_diff_1k.jpg[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | mid_century_lounge_chair_nor_gl_1k.jpg[39m[0m
+[  54% ] [90m[1m_update_scan_actions[22m | mid_century_lounge_chair_1k.gltf[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_legs_arm_1k.jpg[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_legs_diff_1k.jpg[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_legs_nor_gl_1k.jpg[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_pillow_arm_1k.jpg[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_pillow_diff_1k.jpg[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_pillow_nor_gl_1k.jpg[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | modern_arm_chair_01_1k.gltf[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | modern_ceiling_lamp_01_arm_1k.jpg[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | modern_ceiling_lamp_01_diff_1k.jpg[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | modern_ceiling_lamp_01_nor_gl_1k.jpg[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | modern_ceiling_lamp_01_1k.gltf[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | modern_coffee_table_01_diff_1k.jpg[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | modern_coffee_table_01_nor_gl_1k.jpg[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | modern_coffee_table_01_rough_1k.jpg[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | modern_coffee_table_01_1k.gltf[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | modern_wooden_cabinet_arm_1k.jpg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | modern_wooden_cabinet_diff_1k.jpg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | modern_wooden_cabinet_nor_gl_1k.jpg[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | modern_wooden_cabinet_1k.gltf[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group01_arm_1k.jpg[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group01_diff_1k.jpg[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group01_nor_gl_1k.jpg[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group02_arm_1k.jpg[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group02_diff_1k.jpg[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_group02_nor_gl_1k.jpg[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | modular_industrial_pipes_01_1k.gltf[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | modular_street_seating_armrests_arm_1k.jpg[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | modular_street_seating_armrests_diff_1k.jpg[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | modular_street_seating_armrests_nor_gl_1k.jpg[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | modular_street_seating_connectors_arm_1k.jpg[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | modular_street_seating_connectors_diff_1k.jpg[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | modular_street_seating_connectors_nor_gl_1k.jpg[39m[0m
+[  66% ] [90m[1m_update_scan_actions[22m | modular_street_seating_supports_arm_1k.jpg[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | modular_street_seating_supports_diff_1k.jpg[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | modular_street_seating_supports_nor_gl_1k.jpg[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | modular_street_seating_timber_arm_1k.jpg[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | modular_street_seating_timber_diff_1k.jpg[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | modular_street_seating_timber_nor_gl_1k.jpg[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | modular_street_seating_1k.gltf[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | painted_wooden_cabinet_02_arm_1k.jpg[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | painted_wooden_cabinet_02_diff_1k.jpg[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | painted_wooden_cabinet_02_nor_gl_1k.jpg[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | painted_wooden_cabinet_02_1k.gltf[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_01_arm_1k.jpg[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_01_diff_1k.jpg[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_01_nor_gl_1k.jpg[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_01_1k.gltf[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_02_arm_1k.jpg[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_02_diff_1k.jpg[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_02_nor_gl_1k.jpg[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | painted_wooden_chair_02_1k.gltf[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | painted_wooden_table_arm_1k.jpg[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | painted_wooden_table_diff_1k.jpg[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | painted_wooden_table_nor_gl_1k.jpg[39m[0m
+[  74% ] [90m[1m_update_scan_actions[22m | painted_wooden_table_1k.gltf[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | planter_box_03_arm_1k.jpg[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | planter_box_03_diff_1k.jpg[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | planter_box_03_nor_gl_1k.jpg[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | planter_box_03_1k.gltf[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | portable_generator_arm_1k.jpg[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | portable_generator_diff_1k.jpg[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | portable_generator_nor_gl_1k.jpg[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | portable_generator_spec_1k.jpg[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | portable_generator_1k.gltf[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | potted_plant_04_arm_1k.jpg[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | potted_plant_04_diff_1k.jpg[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | potted_plant_04_nor_gl_1k.jpg[39m[0m
+[  79% ] [90m[1m_update_scan_actions[22m | potted_plant_04_1k.gltf[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | rollershutter_door_arm_1k.jpg[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | rollershutter_door_diff_1k.jpg[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | rollershutter_door_graffiti_diff_1k.jpg[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | rollershutter_door_nor_gl_1k.jpg[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | rollershutter_door_1k.gltf[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | rollershutter_window_02_arm_1k.jpg[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | rollershutter_window_02_diff_1k.jpg[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | rollershutter_window_02_graffiti_diff_1k.jpg[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | rollershutter_window_02_nor_gl_1k.jpg[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | rollershutter_window_02_1k.gltf[39m[0m
+[  83% ] [90m[1m_update_scan_actions[22m | round_wooden_table_01_arm_1k.jpg[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | round_wooden_table_01_diff_1k.jpg[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | round_wooden_table_01_nor_gl_1k.jpg[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | round_wooden_table_01_1k.gltf[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | round_wooden_table_02_arm_1k.jpg[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | round_wooden_table_02_diff_1k.jpg[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | round_wooden_table_02_nor_gl_1k.jpg[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | round_wooden_table_02_1k.gltf[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | rusted_wheel_rim_01_arm_1k.jpg[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | rusted_wheel_rim_01_diff_1k.jpg[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | rusted_wheel_rim_01_nor_gl_1k.jpg[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | rusted_wheel_rim_01_1k.gltf[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | Shelf_01_arm_1k.jpg[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | Shelf_01_diff_1k.jpg[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | Shelf_01_nor_gl_1k.jpg[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | Shelf_01_1k.gltf[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | side_table_01_arm_1k.jpg[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | side_table_01_diff_1k.jpg[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | side_table_01_nor_gl_1k.jpg[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | side_table_01_1k.gltf[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | Sofa_01_arm_1k.jpg[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | Sofa_01_diff_1k.jpg[39m[0m
+[  91% ] [90m[1m_update_scan_actions[22m | Sofa_01_nor_gl_1k.jpg[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | Sofa_01_1k.gltf[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | sofa_02_arm_1k.jpg[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | sofa_02_diff_1k.jpg[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | sofa_02_nor_gl_1k.jpg[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | sofa_02_1k.gltf[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | Television_01_arm_1k.jpg[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | Television_01_diff_1k.jpg[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | Television_01_nor_gl_1k.jpg[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | Television_01_1k.gltf[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | Ukulele_01_arm_1k.jpg[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | Ukulele_01_diff_1k.jpg[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | Ukulele_01_nor_gl_1k.jpg[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | Ukulele_01_1k.gltf[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | WetFloorSign_01_arm_1k.jpg[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | WetFloorSign_01_diff_1k.jpg[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | WetFloorSign_01_nor_gl_1k.jpg[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | WetFloorSign_01_1k.gltf[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | WoodenTable_01_arm_1k.jpg[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | WoodenTable_01_diff_1k.jpg[39m[0m
+[  98% ] [90m[1m_update_scan_actions[22m | WoodenTable_01_nor_gl_1k.jpg[39m[0m
+[  99% ] [90m[1m_update_scan_actions[22m | WoodenTable_01_1k.gltf[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importación de Assets (274 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   1% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   1% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   1% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   8% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  16% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  20% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  27% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  27% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  33% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  37% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  41% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  41% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  41% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  45% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  45% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  45% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  49% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  49% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  49% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  54% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  54% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  54% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  58% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  58% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  58% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  62% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  66% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  67% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  67% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  74% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  74% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  74% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  79% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  79% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  83% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  83% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  91% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  96% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  96% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  96% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  97% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  97% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  97% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  98% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  98% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  98% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[  99% ] [90m[1mreimport[22m | Preparando archivos para reimportarlos...[39m[0m
+[   0% ] [90m[1mreimport[22m | Ejecutando operaciones de pre-reimportación...[39m[0m
+[   0% ] [90m[1mreimport[22m | modern_arm_chair_01_pillow_nor_gl_1k.jpg[39m[0m
+[   0% ] [90m[1mreimport[22m | modern_ceiling_lamp_01_arm_1k.jpg[39m[0m
+[   0% ] [90m[1mreimport[22m | modern_ceiling_lamp_01_diff_1k.jpg[39m[0m
+[   1% ] [90m[1mreimport[22m | modern_ceiling_lamp_01_nor_gl_1k.jpg[39m[0m
+[   1% ] [90m[1mreimport[22m | modern_coffee_table_01_diff_1k.jpg[39m[0m
+[   1% ] [90m[1mreimport[22m | modern_coffee_table_01_nor_gl_1k.jpg[39m[0m
+[   2% ] [90m[1mreimport[22m | modern_coffee_table_01_rough_1k.jpg[39m[0m
+[   2% ] [90m[1mreimport[22m | modern_wooden_cabinet_arm_1k.jpg[39m[0m
+[   2% ] [90m[1mreimport[22m | modern_wooden_cabinet_diff_1k.jpg[39m[0m
+[   3% ] [90m[1mreimport[22m | modern_wooden_cabinet_nor_gl_1k.jpg[39m[0m
+[   3% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group01_arm_1k.jpg[39m[0m
+[   4% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group01_diff_1k.jpg[39m[0m
+[   4% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group01_nor_gl_1k.jpg[39m[0m
+[   4% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group02_arm_1k.jpg[39m[0m
+[   5% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group02_diff_1k.jpg[39m[0m
+[   5% ] [90m[1mreimport[22m | modular_industrial_pipes_01_group02_nor_gl_1k.jpg[39m[0m
+[   5% ] [90m[1mreimport[22m | modular_street_seating_armrests_arm_1k.jpg[39m[0m
+[   6% ] [90m[1mreimport[22m | modular_street_seating_armrests_diff_1k.jpg[39m[0m
+[   6% ] [90m[1mreimport[22m | modular_street_seating_armrests_nor_gl_1k.jpg[39m[0m
+[   6% ] [90m[1mreimport[22m | modular_street_seating_connectors_arm_1k.jpg[39m[0m
+[   7% ] [90m[1mreimport[22m | modular_street_seating_connectors_diff_1k.jpg[39m[0m
+[   7% ] [90m[1mreimport[22m | modular_street_seating_connectors_nor_gl_1k.jpg[39m[0m
+[   8% ] [90m[1mreimport[22m | modular_street_seating_supports_arm_1k.jpg[39m[0m
+[   8% ] [90m[1mreimport[22m | modular_street_seating_supports_diff_1k.jpg[39m[0m
+[   8% ] [90m[1mreimport[22m | modular_street_seating_supports_nor_gl_1k.jpg[39m[0m
+[   9% ] [90m[1mreimport[22m | modular_street_seating_timber_arm_1k.jpg[39m[0m
+[   9% ] [90m[1mreimport[22m | modular_street_seating_timber_diff_1k.jpg[39m[0m
+[   9% ] [90m[1mreimport[22m | modular_street_seating_timber_nor_gl_1k.jpg[39m[0m
+[  10% ] [90m[1mreimport[22m | painted_wooden_cabinet_02_arm_1k.jpg[39m[0m
+[  10% ] [90m[1mreimport[22m | painted_wooden_cabinet_02_diff_1k.jpg[39m[0m
+[  10% ] [90m[1mreimport[22m | Lantern_01_brass_arm_1k.jpg[39m[0m
+[  11% ] [90m[1mreimport[22m | Lantern_01_brass_diff_1k.jpg[39m[0m
+[  11% ] [90m[1mreimport[22m | Lantern_01_brass_nor_gl_1k.jpg[39m[0m
+[  12% ] [90m[1mreimport[22m | lantern_chandelier_01_arm_1k.jpg[39m[0m
+[  12% ] [90m[1mreimport[22m | lantern_chandelier_01_diff_1k.jpg[39m[0m
+[  12% ] [90m[1mreimport[22m | lantern_chandelier_01_glass_alpha_1k.jpg[39m[0m
+[  13% ] [90m[1mreimport[22m | lantern_chandelier_01_glass_arm_1k.jpg[39m[0m
+[  13% ] [90m[1mreimport[22m | lantern_chandelier_01_glass_diff_1k.jpg[39m[0m
+[  13% ] [90m[1mreimport[22m | lantern_chandelier_01_glass_nor_gl_1k.jpg[39m[0m
+[  14% ] [90m[1mreimport[22m | lantern_chandelier_01_nor_gl_1k.jpg[39m[0m
+[  14% ] [90m[1mreimport[22m | large_castle_door_arm_1k.jpg[39m[0m
+[  14% ] [90m[1mreimport[22m | large_castle_door_diff_1k.jpg[39m[0m
+[  15% ] [90m[1mreimport[22m | large_castle_door_nor_gl_1k.jpg[39m[0m
+[  15% ] [90m[1mreimport[22m | mantel_clock_01_arm_1k.jpg[39m[0m
+[  16% ] [90m[1mreimport[22m | mantel_clock_01_diff_1k.jpg[39m[0m
+[  16% ] [90m[1mreimport[22m | mantel_clock_01_nor_gl_1k.jpg[39m[0m
+[  16% ] [90m[1mreimport[22m | metal_trash_can_arm_1k.jpg[39m[0m
+[  17% ] [90m[1mreimport[22m | metal_trash_can_diff_1k.jpg[39m[0m
+[  17% ] [90m[1mreimport[22m | metal_trash_can_nor_gl_1k.jpg[39m[0m
+[  17% ] [90m[1mreimport[22m | metal_trash_can_rust_arm_1k.jpg[39m[0m
+[  18% ] [90m[1mreimport[22m | metal_trash_can_rust_diff_1k.jpg[39m[0m
+[  18% ] [90m[1mreimport[22m | metal_trash_can_rust_nor_gl_1k.jpg[39m[0m
+[  18% ] [90m[1mreimport[22m | mid_century_lounge_chair_arm_1k.jpg[39m[0m
+[  19% ] [90m[1mreimport[22m | mid_century_lounge_chair_diff_1k.jpg[39m[0m
+[  19% ] [90m[1mreimport[22m | mid_century_lounge_chair_nor_gl_1k.jpg[39m[0m
+[  20% ] [90m[1mreimport[22m | modern_arm_chair_01_legs_arm_1k.jpg[39m[0m
+[  20% ] [90m[1mreimport[22m | modern_arm_chair_01_legs_diff_1k.jpg[39m[0m
+[  20% ] [90m[1mreimport[22m | modern_arm_chair_01_legs_nor_gl_1k.jpg[39m[0m
+[  21% ] [90m[1mreimport[22m | modern_arm_chair_01_pillow_arm_1k.jpg[39m[0m
+[  21% ] [90m[1mreimport[22m | modern_arm_chair_01_pillow_diff_1k.jpg[39m[0m
+[  21% ] [90m[1mreimport[22m | round_wooden_table_02_arm_1k.jpg[39m[0m
+[  22% ] [90m[1mreimport[22m | round_wooden_table_02_diff_1k.jpg[39m[0m
+[  22% ] [90m[1mreimport[22m | round_wooden_table_02_nor_gl_1k.jpg[39m[0m
+[  22% ] [90m[1mreimport[22m | rusted_wheel_rim_01_arm_1k.jpg[39m[0m
+[  23% ] [90m[1mreimport[22m | rusted_wheel_rim_01_diff_1k.jpg[39m[0m
+[  23% ] [90m[1mreimport[22m | rusted_wheel_rim_01_nor_gl_1k.jpg[39m[0m
+[  24% ] [90m[1mreimport[22m | Shelf_01_arm_1k.jpg[39m[0m
+[  24% ] [90m[1mreimport[22m | Shelf_01_diff_1k.jpg[39m[0m
+[  24% ] [90m[1mreimport[22m | Shelf_01_nor_gl_1k.jpg[39m[0m
+[  25% ] [90m[1mreimport[22m | side_table_01_arm_1k.jpg[39m[0m
+[  25% ] [90m[1mreimport[22m | side_table_01_diff_1k.jpg[39m[0m
+[  25% ] [90m[1mreimport[22m | side_table_01_nor_gl_1k.jpg[39m[0m
+[  26% ] [90m[1mreimport[22m | Sofa_01_arm_1k.jpg[39m[0m
+[  26% ] [90m[1mreimport[22m | Sofa_01_diff_1k.jpg[39m[0m
+[  26% ] [90m[1mreimport[22m | Sofa_01_nor_gl_1k.jpg[39m[0m
+[  27% ] [90m[1mreimport[22m | sofa_02_arm_1k.jpg[39m[0m
+[  27% ] [90m[1mreimport[22m | sofa_02_diff_1k.jpg[39m[0m
+[  28% ] [90m[1mreimport[22m | sofa_02_nor_gl_1k.jpg[39m[0m
+[  28% ] [90m[1mreimport[22m | Television_01_arm_1k.jpg[39m[0m
+[  28% ] [90m[1mreimport[22m | Television_01_diff_1k.jpg[39m[0m
+[  29% ] [90m[1mreimport[22m | Television_01_nor_gl_1k.jpg[39m[0m
+[  29% ] [90m[1mreimport[22m | Ukulele_01_arm_1k.jpg[39m[0m
+[  29% ] [90m[1mreimport[22m | Ukulele_01_diff_1k.jpg[39m[0m
+[  30% ] [90m[1mreimport[22m | Ukulele_01_nor_gl_1k.jpg[39m[0m
+[  30% ] [90m[1mreimport[22m | WetFloorSign_01_arm_1k.jpg[39m[0m
+[  30% ] [90m[1mreimport[22m | WetFloorSign_01_diff_1k.jpg[39m[0m
+[  31% ] [90m[1mreimport[22m | WetFloorSign_01_nor_gl_1k.jpg[39m[0m
+[  31% ] [90m[1mreimport[22m | WoodenTable_01_arm_1k.jpg[39m[0m
+[  32% ] [90m[1mreimport[22m | WoodenTable_01_diff_1k.jpg[39m[0m
+[  32% ] [90m[1mreimport[22m | WoodenTable_01_nor_gl_1k.jpg[39m[0m
+[  32% ] [90m[1mreimport[22m | painted_wooden_cabinet_02_nor_gl_1k.jpg[39m[0m
+[  33% ] [90m[1mreimport[22m | painted_wooden_chair_01_arm_1k.jpg[39m[0m
+[  33% ] [90m[1mreimport[22m | painted_wooden_chair_01_diff_1k.jpg[39m[0m
+[  33% ] [90m[1mreimport[22m | painted_wooden_chair_01_nor_gl_1k.jpg[39m[0m
+[  34% ] [90m[1mreimport[22m | painted_wooden_chair_02_arm_1k.jpg[39m[0m
+[  34% ] [90m[1mreimport[22m | painted_wooden_chair_02_diff_1k.jpg[39m[0m
+[  34% ] [90m[1mreimport[22m | painted_wooden_chair_02_nor_gl_1k.jpg[39m[0m
+[  35% ] [90m[1mreimport[22m | painted_wooden_table_arm_1k.jpg[39m[0m
+[  35% ] [90m[1mreimport[22m | painted_wooden_table_diff_1k.jpg[39m[0m
+[  36% ] [90m[1mreimport[22m | painted_wooden_table_nor_gl_1k.jpg[39m[0m
+[  36% ] [90m[1mreimport[22m | planter_box_03_arm_1k.jpg[39m[0m
+[  36% ] [90m[1mreimport[22m | planter_box_03_diff_1k.jpg[39m[0m
+[  37% ] [90m[1mreimport[22m | planter_box_03_nor_gl_1k.jpg[39m[0m
+[  37% ] [90m[1mreimport[22m | portable_generator_arm_1k.jpg[39m[0m
+[  37% ] [90m[1mreimport[22m | portable_generator_diff_1k.jpg[39m[0m
+[  38% ] [90m[1mreimport[22m | portable_generator_nor_gl_1k.jpg[39m[0m
+[  38% ] [90m[1mreimport[22m | portable_generator_spec_1k.jpg[39m[0m
+[  38% ] [90m[1mreimport[22m | potted_plant_04_arm_1k.jpg[39m[0m
+[  39% ] [90m[1mreimport[22m | potted_plant_04_diff_1k.jpg[39m[0m
+[  39% ] [90m[1mreimport[22m | potted_plant_04_nor_gl_1k.jpg[39m[0m
+[  40% ] [90m[1mreimport[22m | rollershutter_door_arm_1k.jpg[39m[0m
+[  40% ] [90m[1mreimport[22m | rollershutter_door_diff_1k.jpg[39m[0m
+[  40% ] [90m[1mreimport[22m | rollershutter_door_graffiti_diff_1k.jpg[39m[0m
+[  41% ] [90m[1mreimport[22m | rollershutter_door_nor_gl_1k.jpg[39m[0m
+[  41% ] [90m[1mreimport[22m | rollershutter_window_02_arm_1k.jpg[39m[0m
+[  41% ] [90m[1mreimport[22m | rollershutter_window_02_diff_1k.jpg[39m[0m
+[  42% ] [90m[1mreimport[22m | rollershutter_window_02_graffiti_diff_1k.jpg[39m[0m
+[  42% ] [90m[1mreimport[22m | rollershutter_window_02_nor_gl_1k.jpg[39m[0m
+[  42% ] [90m[1mreimport[22m | round_wooden_table_01_arm_1k.jpg[39m[0m
+[  43% ] [90m[1mreimport[22m | round_wooden_table_01_diff_1k.jpg[39m[0m
+[  43% ] [90m[1mreimport[22m | round_wooden_table_01_nor_gl_1k.jpg[39m[0m
+[  44% ] [90m[1mreimport[22m | CashRegister_01_nor_gl_1k.jpg[39m[0m
+[  44% ] [90m[1mreimport[22m | boombox_arm_1k.jpg[39m[0m
+[  44% ] [90m[1mreimport[22m | ceramic_vase_01_arm_1k.jpg[39m[0m
+[  45% ] [90m[1mreimport[22m | ceramic_vase_01_diff_1k.jpg[39m[0m
+[  45% ] [90m[1mreimport[22m | bar_chair_round_01_nor_gl_1k.jpg[39m[0m
+[  45% ] [90m[1mreimport[22m | ceramic_vase_01_nor_gl_1k.jpg[39m[0m
+[  46% ] [90m[1mreimport[22m | ceramic_vase_03_diff_1k.jpg[39m[0m
+[  46% ] [90m[1mreimport[22m | bar_chair_round_01_diff_1k.jpg[39m[0m
+[  46% ] [90m[1mreimport[22m | ceramic_vase_03_nor_gl_1k.jpg[39m[0m
+[  47% ] [90m[1mreimport[22m | ceramic_vase_03_rough_1k.jpg[39m[0m
+[  47% ] [90m[1mreimport[22m | bar_chair_round_01_arm_1k.jpg[39m[0m
+[  48% ] [90m[1mreimport[22m | concrete_road_barrier_02_arm_1k.jpg[39m[0m
+[  48% ] [90m[1mreimport[22m | concrete_road_barrier_02_diff_1k.jpg[39m[0m
+[  48% ] [90m[1mreimport[22m | concrete_road_barrier_02_nor_gl_1k.jpg[39m[0m
+[  49% ] [90m[1mreimport[22m | desk_lamp_arm_01_arm_1k.jpg[39m[0m
+[  49% ] [90m[1mreimport[22m | desk_lamp_arm_01_diff_1k.jpg[39m[0m
+[  49% ] [90m[1mreimport[22m | desk_lamp_arm_01_nor_gl_1k.jpg[39m[0m
+[  50% ] [90m[1mreimport[22m | barrel_stove_nor_gl_1k.jpg[39m[0m
+[  50% ] [90m[1mreimport[22m | fancy_picture_frame_01_canvas_diff_1k.jpg[39m[0m
+[  50% ] [90m[1mreimport[22m | fancy_picture_frame_01_canvas_nor_gl_1k.jpg[39m[0m
+[  51% ] [90m[1mreimport[22m | fancy_picture_frame_01_canvas_rough_1k.jpg[39m[0m
+[  51% ] [90m[1mreimport[22m | fancy_picture_frame_01_diff_1k.jpg[39m[0m
+[  52% ] [90m[1mreimport[22m | barrel_stove_diff_1k.jpg[39m[0m
+[  52% ] [90m[1mreimport[22m | fancy_picture_frame_01_nor_gl_1k.jpg[39m[0m
+[  52% ] [90m[1mreimport[22m | fancy_picture_frame_01_rough_1k.jpg[39m[0m
+[  53% ] [90m[1mreimport[22m | barrel_stove_arm_1k.jpg[39m[0m
+[  53% ] [90m[1mreimport[22m | brass_goblet_02_arm_1k.jpg[39m[0m
+[  53% ] [90m[1mreimport[22m | brass_goblet_01_nor_gl_1k.jpg[39m[0m
+[  54% ] [90m[1mreimport[22m | brass_goblet_02_diff_1k.jpg[39m[0m
+[  54% ] [90m[1mreimport[22m | brass_goblet_02_nor_gl_1k.jpg[39m[0m
+[  54% ] [90m[1mreimport[22m | brass_goblet_03_arm_1k.jpg[39m[0m
+[  55% ] [90m[1mreimport[22m | brass_goblet_01_diff_1k.jpg[39m[0m
+[  55% ] [90m[1mreimport[22m | brass_goblet_03_diff_1k.jpg[39m[0m
+[  56% ] [90m[1mreimport[22m | brass_goblet_03_nor_gl_1k.jpg[39m[0m
+[  56% ] [90m[1mreimport[22m | brass_pot_01_arm_1k.jpg[39m[0m
+[  56% ] [90m[1mreimport[22m | brass_goblet_01_arm_1k.jpg[39m[0m
+[  57% ] [90m[1mreimport[22m | brass_pot_01_diff_1k.jpg[39m[0m
+[  57% ] [90m[1mreimport[22m | brass_pot_01_nor_gl_1k.jpg[39m[0m
+[  57% ] [90m[1mreimport[22m | bull_head_arm_1k.jpg[39m[0m
+[  58% ] [90m[1mreimport[22m | boombox_speakers_diff_1k.jpg[39m[0m
+[  58% ] [90m[1mreimport[22m | bull_head_diff_1k.jpg[39m[0m
+[  58% ] [90m[1mreimport[22m | bull_head_nor_gl_1k.jpg[39m[0m
+[  59% ] [90m[1mreimport[22m | boombox_speakers_arm_1k.jpg[39m[0m
+[  59% ] [90m[1mreimport[22m | cardboard_box_01_arm_1k.jpg[39m[0m
+[  60% ] [90m[1mreimport[22m | cardboard_box_01_diff_1k.jpg[39m[0m
+[  60% ] [90m[1mreimport[22m | cardboard_box_01_nor_gl_1k.jpg[39m[0m
+[  60% ] [90m[1mreimport[22m | boombox_nor_gl_1k.jpg[39m[0m
+[  61% ] [90m[1mreimport[22m | boombox_diff_1k.jpg[39m[0m
+[  61% ] [90m[1mreimport[22m | CashRegister_01_arm_1k.jpg[39m[0m
+[  61% ] [90m[1mreimport[22m | CashRegister_01_diff_1k.jpg[39m[0m
+[  62% ] [90m[1mreimport[22m | CashRegister_01_glass_arm_1k.jpg[39m[0m
+[  62% ] [90m[1mreimport[22m | CashRegister_01_glass_diff_1k.jpg[39m[0m
+[  62% ] [90m[1mreimport[22m | CashRegister_01_glass_nor_gl_1k.jpg[39m[0m
+[  63% ] [90m[1mreimport[22m | industrial_wall_lamp_nor_gl_1k.jpg[39m[0m
+[  63% ] [90m[1mreimport[22m | hanging_picture_frame_01_arm_1k.jpg[39m[0m
+[  64% ] [90m[1mreimport[22m | Barrel_02_nor_gl_1k.jpg[39m[0m
+[  64% ] [90m[1mreimport[22m | hanging_picture_frame_01_artwork_diff_1k.jpg[39m[0m
+[  64% ] [90m[1mreimport[22m | industrial_wall_lamp_glass_nor_gl_1k.jpg[39m[0m
+[  65% ] [90m[1mreimport[22m | hanging_picture_frame_01_artwork_nor_gl_1k.jpg[39m[0m
+[  65% ] [90m[1mreimport[22m | hanging_picture_frame_01_artwork_roughness_1k.jpg[39m[0m
+[  65% ] [90m[1mreimport[22m | hanging_picture_frame_01_diff_1k.jpg[39m[0m
+[  66% ] [90m[1mreimport[22m | industrial_wall_lamp_glass_diff_1k.jpg[39m[0m
+[  66% ] [90m[1mreimport[22m | hanging_picture_frame_01_nor_gl_1k.jpg[39m[0m
+[  66% ] [90m[1mreimport[22m | Barrel_02_diff_1k.jpg[39m[0m
+[  67% ] [90m[1mreimport[22m | hanging_picture_frame_02_arm_1k.jpg[39m[0m
+[  67% ] [90m[1mreimport[22m | hanging_picture_frame_02_artwork_diff_1k.jpg[39m[0m
+[  68% ] [90m[1mreimport[22m | hanging_picture_frame_02_artwork_nor_gl_1k.jpg[39m[0m
+[  68% ] [90m[1mreimport[22m | Barrel_02_arm_1k.jpg[39m[0m
+[  68% ] [90m[1mreimport[22m | hanging_picture_frame_02_artwork_roughness_1k.jpg[39m[0m
+[  69% ] [90m[1mreimport[22m | hanging_picture_frame_02_diff_1k.jpg[39m[0m
+[  69% ] [90m[1mreimport[22m | hanging_picture_frame_02_nor_gl_1k.jpg[39m[0m
+[  69% ] [90m[1mreimport[22m | industrial_wall_lamp_glass_arm_1k.jpg[39m[0m
+[  70% ] [90m[1mreimport[22m | industrial_wall_lamp_emissive_1k.jpg[39m[0m
+[  70% ] [90m[1mreimport[22m | Barrel_01_explosive_nor_gl_1k.jpg[39m[0m
+[  70% ] [90m[1mreimport[22m | industrial_wall_lamp_arm_1k.jpg[39m[0m
+[  71% ] [90m[1mreimport[22m | industrial_wall_lamp_diff_1k.jpg[39m[0m
+[  71% ] [90m[1mreimport[22m | fire_hydrant_aged_arm_1k.jpg[39m[0m
+[  72% ] [90m[1mreimport[22m | fire_hydrant_aged_diff_1k.jpg[39m[0m
+[  72% ] [90m[1mreimport[22m | fire_hydrant_aged_nor_gl_1k.jpg[39m[0m
+[  72% ] [90m[1mreimport[22m | fire_hydrant_arm_1k.jpg[39m[0m
+[  73% ] [90m[1mreimport[22m | fire_hydrant_diff_1k.jpg[39m[0m
+[  73% ] [90m[1mreimport[22m | fire_hydrant_nor_gl_1k.jpg[39m[0m
+[  73% ] [90m[1mreimport[22m | korean_public_payphone_01_nor_gl_1k.jpg[39m[0m
+[  74% ] [90m[1mreimport[22m | barrel_03_nor_gl_1k.jpg[39m[0m
+[  74% ] [90m[1mreimport[22m | folding_wooden_stool_arm_1k.jpg[39m[0m
+[  74% ] [90m[1mreimport[22m | folding_wooden_stool_diff_1k.jpg[39m[0m
+[  75% ] [90m[1mreimport[22m | barrel_03_diff_1k.jpg[39m[0m
+[  75% ] [90m[1mreimport[22m | korean_public_payphone_01_diff_1k.jpg[39m[0m
+[  76% ] [90m[1mreimport[22m | folding_wooden_stool_nor_gl_1k.jpg[39m[0m
+[  76% ] [90m[1mreimport[22m | Barrel_01_explosive_arm_1k.jpg[39m[0m
+[  76% ] [90m[1mreimport[22m | hanging_industrial_lamp_arm_1k.jpg[39m[0m
+[  77% ] [90m[1mreimport[22m | korean_public_payphone_01_arm_1k.jpg[39m[0m
+[  77% ] [90m[1mreimport[22m | barrel_03_arm_1k.jpg[39m[0m
+[  77% ] [90m[1mreimport[22m | hanging_industrial_lamp_diff_1k.jpg[39m[0m
+[  78% ] [90m[1mreimport[22m | hanging_industrial_lamp_emissive_1k.jpg[39m[0m
+[  78% ] [90m[1mreimport[22m | hanging_industrial_lamp_glass_nor_gl_1k.jpg[39m[0m
+[  78% ] [90m[1mreimport[22m | hanging_industrial_lamp_nor_gl_1k.jpg[39m[0m
+[  79% ] [90m[1mreimport[22m | Barrel_01_explosive_diff_1k.jpg[39m[0m
+[  79% ] [90m[1mreimport[22m | round_wooden_table_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  80% ] [90m[1mreimport[22m | WoodenTable_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  80% ] [90m[1mreimport[22m | boombox_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  80% ] [90m[1mreimport[22m | WetFloorSign_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  81% ] [90m[1mreimport[22m | Barrel_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  81% ] [90m[1mreimport[22m | rusted_wheel_rim_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  81% ] [90m[1mreimport[22m | Shelf_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  82% ] [90m[1mreimport[22m | Ukulele_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  82% ] [90m[1mreimport[22m | bar_chair_round_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  82% ] [90m[1mreimport[22m | Barrel_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  83% ] [90m[1mreimport[22m | side_table_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  83% ] [90m[1mreimport[22m | barrel_stove_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  84% ] [90m[1mreimport[22m | Television_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  84% ] [90m[1mreimport[22m | Sofa_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  84% ] [90m[1mreimport[22m | barrel_03_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | sofa_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | modular_industrial_pipes_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  85% ] [90m[1mreimport[22m | fancy_picture_frame_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  86% ] [90m[1mreimport[22m | modern_wooden_cabinet_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  86% ] [90m[1mreimport[22m | modern_coffee_table_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  86% ] [90m[1mreimport[22m | fire_hydrant_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  87% ] [90m[1mreimport[22m | modern_ceiling_lamp_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  87% ] [90m[1mreimport[22m | folding_wooden_stool_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  88% ] [90m[1mreimport[22m | modern_arm_chair_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  88% ] [90m[1mreimport[22m | hanging_industrial_lamp_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  88% ] [90m[1mreimport[22m | mid_century_lounge_chair_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  89% ] [90m[1mreimport[22m | metal_trash_can_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  89% ] [90m[1mreimport[22m | hanging_picture_frame_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  89% ] [90m[1mreimport[22m | mantel_clock_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  90% ] [90m[1mreimport[22m | large_castle_door_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  90% ] [90m[1mreimport[22m | hanging_picture_frame_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  90% ] [90m[1mreimport[22m | lantern_chandelier_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  91% ] [90m[1mreimport[22m | industrial_wall_lamp_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  91% ] [90m[1mreimport[22m | Lantern_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  92% ] [90m[1mreimport[22m | korean_public_payphone_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  92% ] [90m[1mreimport[22m | round_wooden_table_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  92% ] [90m[1mreimport[22m | rollershutter_window_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | brass_goblets_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | rollershutter_door_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  93% ] [90m[1mreimport[22m | brass_pot_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  94% ] [90m[1mreimport[22m | potted_plant_04_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  94% ] [90m[1mreimport[22m | bull_head_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  94% ] [90m[1mreimport[22m | portable_generator_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  95% ] [90m[1mreimport[22m | cardboard_box_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  95% ] [90m[1mreimport[22m | planter_box_03_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  96% ] [90m[1mreimport[22m | painted_wooden_table_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  96% ] [90m[1mreimport[22m | painted_wooden_chair_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  96% ] [90m[1mreimport[22m | CashRegister_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  97% ] [90m[1mreimport[22m | painted_wooden_chair_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  97% ] [90m[1mreimport[22m | ceramic_vase_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  97% ] [90m[1mreimport[22m | painted_wooden_cabinet_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  98% ] [90m[1mreimport[22m | ceramic_vase_03_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  98% ] [90m[1mreimport[22m | modular_street_seating_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  98% ] [90m[1mreimport[22m | concrete_road_barrier_02_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  99% ] [90m[1mreimport[22m | desk_lamp_arm_01_1k.gltf[39m[0m
+[   0% ] [90m[1mimport[22m | Started Importar Escena (104 steps)[39m[0m
+[   0% ] [90m[1mimport[22m | Importando Escena...[39m[0m
+[   1% ] [90m[1mimport[22m | Ejecutando Script Personalizado...[39m[0m
+[  99% ] [90m[1mimport[22m | Guardando...[39m[0m
+[92m[ DONE ][39m [1mimport[22m
+[0m
+[  99% ] [90m[1mreimport[22m | Finalizando la importación de recursos...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importación de Assets (274 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Ejecutando operaciones post-reimportación...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Cargando editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Cargando diseño del editor...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Cargando docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)

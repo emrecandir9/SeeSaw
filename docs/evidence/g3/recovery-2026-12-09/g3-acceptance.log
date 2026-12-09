@@ -1,0 +1,333 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+G1 startup: XR active=false, evidence=false
+G2 endpoint: http://127.0.0.1:59150/probe
+G2 expected mode: mock
+G3 backend models: ["dino_vits16", "dinov2_vits14"]
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-1
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000001 transport=4a03538ae8008078b829cd67e08c62fb-1
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-1
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000001
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-1
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.02
+G2 client ms: 270.354
+G2 capture-to-preview-update ms: 319.479
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000001 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-1" } | reason=
+G3 integrated probe 1 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-2
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000002 transport=4a03538ae8008078b829cd67e08c62fb-2
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-2
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000002
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-2
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.77
+G2 client ms: 274.673
+G2 capture-to-preview-update ms: 325.691
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000002 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-2" } | reason=
+G3 integrated probe 2 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-3
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000003 transport=4a03538ae8008078b829cd67e08c62fb-3
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-3
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000003
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-3
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.73
+G2 client ms: 284.236
+G2 capture-to-preview-update ms: 330.28
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000003 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-3" } | reason=
+G3 integrated probe 3 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-4
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000004 transport=4a03538ae8008078b829cd67e08c62fb-4
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-4
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000004
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-4
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.84
+G2 client ms: 285.117
+G2 capture-to-preview-update ms: 330.839
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000004 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-4" } | reason=
+G3 integrated probe 4 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-5
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000005 transport=4a03538ae8008078b829cd67e08c62fb-5
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-5
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000005
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-5
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 253.22
+G2 client ms: 284.654
+G2 capture-to-preview-update ms: 330.881
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000005 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-5" } | reason=
+G3 integrated probe 5 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-6
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000006 transport=4a03538ae8008078b829cd67e08c62fb-6
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-6
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000006
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-6
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 251.98
+G2 client ms: 272.561
+G2 capture-to-preview-update ms: 315.744
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000006 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-6" } | reason=
+G3 integrated probe 6 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-7
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000007 transport=4a03538ae8008078b829cd67e08c62fb-7
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-7
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000007
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-7
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.25
+G2 client ms: 280.29
+G2 capture-to-preview-update ms: 324.843
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000007 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-7" } | reason=
+G3 integrated probe 7 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-8
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000008 transport=4a03538ae8008078b829cd67e08c62fb-8
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-8
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000008
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-8
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 251.8
+G2 client ms: 284.124
+G2 capture-to-preview-update ms: 330.47
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000008 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-8" } | reason=
+G3 integrated probe 8 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-9
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000009 transport=4a03538ae8008078b829cd67e08c62fb-9
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-9
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000009
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-9
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 251.54
+G2 client ms: 282.836
+G2 capture-to-preview-update ms: 329.81
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000009 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-9" } | reason=
+G3 integrated probe 9 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-10
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000010 transport=4a03538ae8008078b829cd67e08c62fb-10
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-10
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000010
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-10
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.38
+G2 client ms: 284.63
+G2 capture-to-preview-update ms: 329.986
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000010 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-10" } | reason=
+G3 integrated probe 10 complete
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-11
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000011 transport=4a03538ae8008078b829cd67e08c62fb-11
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-11
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000011
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-11
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 253.18
+G2 client ms: 285.238
+G2 capture-to-preview-update ms: 335.732
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000011 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-11", "dinov2_vits14": "4a03538ae8008078b829cd67e08c62fb-11" } | reason=
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-12
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000012 transport=4a03538ae8008078b829cd67e08c62fb-12
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-12
+G2 state: idle | Discarded; history unchanged
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-13
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000013 transport=4a03538ae8008078b829cd67e08c62fb-13
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-13
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000013
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-13
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 253.55
+G2 client ms: 286.601
+G2 capture-to-preview-update ms: 334.228
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000013 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-13", "dinov2_vits14": "4a03538ae8008078b829cd67e08c62fb-13" } | reason=
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-14
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000014 transport=4a03538ae8008078b829cd67e08c62fb-14
+G2 state: idle | Request failed or expired (transport 13, HTTP 0)
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-15
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000015 transport=4a03538ae8008078b829cd67e08c62fb-15
+G2 state: awaiting_apply | 4a03538ae8008078b829cd67e08c62fb-15
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000015
+G2 transport ID: 4a03538ae8008078b829cd67e08c62fb-15
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.99
+G2 client ms: 287.356
+G2 capture-to-preview-update ms: 336.118
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000015 | history={ "dino_vits16": "4a03538ae8008078b829cd67e08c62fb-15", "dinov2_vits14": "4a03538ae8008078b829cd67e08c62fb-15" } | reason=
+G2 state: requesting | 4a03538ae8008078b829cd67e08c62fb-16
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000016 transport=4a03538ae8008078b829cd67e08c62fb-16
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: requesting | cebff42e1afa037221f098ac696e39d3-17
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000017 transport=cebff42e1afa037221f098ac696e39d3-17
+G2 state: awaiting_apply | cebff42e1afa037221f098ac696e39d3-17
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000017
+G2 transport ID: cebff42e1afa037221f098ac696e39d3-17
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -0.9)]
+G2 depth available: true
+G2 server ms: 252.66
+G2 client ms: 284.691
+G2 capture-to-preview-update ms: 336.357
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000017 | history={ "dino_vits16": "cebff42e1afa037221f098ac696e39d3-17" } | reason=
+G2 state: requesting | cebff42e1afa037221f098ac696e39d3-18
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000018 transport=cebff42e1afa037221f098ac696e39d3-18
+G2 state: awaiting_apply | cebff42e1afa037221f098ac696e39d3-18
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000018
+G2 transport ID: cebff42e1afa037221f098ac696e39d3-18
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -0.9)]
+G2 depth available: true
+G2 server ms: 252.02
+G2 client ms: 284.691
+G2 capture-to-preview-update ms: 332.157
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000018 | history={ "dino_vits16": "cebff42e1afa037221f098ac696e39d3-18", "dinov2_vits14": "cebff42e1afa037221f098ac696e39d3-18" } | reason=
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: requesting | 98f6afb11d6982e854281ae77ab233b3-19
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000019 transport=98f6afb11d6982e854281ae77ab233b3-19
+G2 state: awaiting_apply | 98f6afb11d6982e854281ae77ab233b3-19
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000019
+G2 transport ID: 98f6afb11d6982e854281ae77ab233b3-19
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -1.5)]
+G2 depth available: true
+G2 server ms: 251.97
+G2 client ms: 264.469
+G2 capture-to-preview-update ms: 318.765
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000019 | history={ "dino_vits16": "98f6afb11d6982e854281ae77ab233b3-19" } | reason=
+G2 state: requesting | 98f6afb11d6982e854281ae77ab233b3-20
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000020 transport=98f6afb11d6982e854281ae77ab233b3-20
+G2 state: awaiting_apply | 98f6afb11d6982e854281ae77ab233b3-20
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000020
+G2 transport ID: 98f6afb11d6982e854281ae77ab233b3-20
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -1.5)]
+G2 depth available: true
+G2 server ms: 251.71
+G2 client ms: 278.95
+G2 capture-to-preview-update ms: 331.059
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000020 | history={ "dino_vits16": "98f6afb11d6982e854281ae77ab233b3-20", "dinov2_vits14": "98f6afb11d6982e854281ae77ab233b3-20" } | reason=
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: requesting | 0b97abbfa94e28b1d6f63358eff3798f-21
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000021 transport=0b97abbfa94e28b1d6f63358eff3798f-21
+G2 state: awaiting_apply | 0b97abbfa94e28b1d6f63358eff3798f-21
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000021
+G2 transport ID: 0b97abbfa94e28b1d6f63358eff3798f-21
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -1.8)]
+G2 depth available: true
+G2 server ms: 252.4
+G2 client ms: 280.12
+G2 capture-to-preview-update ms: 335.368
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000021 | history={ "dino_vits16": "0b97abbfa94e28b1d6f63358eff3798f-21" } | reason=
+G2 state: requesting | 0b97abbfa94e28b1d6f63358eff3798f-22
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000022 transport=0b97abbfa94e28b1d6f63358eff3798f-22
+G2 state: awaiting_apply | 0b97abbfa94e28b1d6f63358eff3798f-22
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000022
+G2 transport ID: 0b97abbfa94e28b1d6f63358eff3798f-22
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, -1.8)]
+G2 depth available: true
+G2 server ms: 252.66
+G2 client ms: 283.328
+G2 capture-to-preview-update ms: 330.938
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000022 | history={ "dino_vits16": "0b97abbfa94e28b1d6f63358eff3798f-22", "dinov2_vits14": "0b97abbfa94e28b1d6f63358eff3798f-22" } | reason=
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: requesting | 2bfb0d5e5886acfd9d3e94ab79c1de41-23
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000023 transport=2bfb0d5e5886acfd9d3e94ab79c1de41-23
+G2 state: awaiting_apply | 2bfb0d5e5886acfd9d3e94ab79c1de41-23
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000023
+G2 transport ID: 2bfb0d5e5886acfd9d3e94ab79c1de41-23
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 252.58
+G2 client ms: 272.14
+G2 capture-to-preview-update ms: 368.964
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000023 | history={ "dino_vits16": "2bfb0d5e5886acfd9d3e94ab79c1de41-23" } | reason=
+G2 state: requesting | 2bfb0d5e5886acfd9d3e94ab79c1de41-24
+G2 submit: capture=66b7f1dc9c33a97a8e8f7b92-000024 transport=2bfb0d5e5886acfd9d3e94ab79c1de41-24
+G2 state: awaiting_apply | 2bfb0d5e5886acfd9d3e94ab79c1de41-24
+G2 validated result: MOCK | dino_vits16 | nearest
+G2 capture ID: 66b7f1dc9c33a97a8e8f7b92-000024
+G2 transport ID: 2bfb0d5e5886acfd9d3e94ab79c1de41-24
+G2 frozen view: [X: (1.0, 0.0, 0.0), Y: (0.0, 1.0, 0.0), Z: (0.0, 0.0, 1.0), O: (0.0, -1.6, 0.0)]
+G2 depth available: true
+G2 server ms: 251.73
+G2 client ms: 282.399
+G2 capture-to-preview-update ms: 330.865
+G2 stages ms: { "encode": 0.0, "cluster": 0.0, "featup": <null>, "assign": 0.0, "match": <null> }
+G2 state: idle | Applied
+G3 overlay applied=true | capture=66b7f1dc9c33a97a8e8f7b92-000024 | history={ "dino_vits16": "2bfb0d5e5886acfd9d3e94ab79c1de41-24", "dinov2_vits14": "2bfb0d5e5886acfd9d3e94ab79c1de41-24" } | reason=
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G1 startup: XR active=false, evidence=false
+G2 endpoint: http://127.0.0.1:59150/probe
+G2 expected mode: mock
+G3 backend models: ["dino_vits16", "dinov2_vits14"]
+G3 MainXR integration: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)

@@ -1,0 +1,33 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+--- living_room
+living_room: 36 surfaces registered, 162429 triangles
+living_room: capture depth 1.37 m .. 6.40 m, 0 of 784 samples are sky
+living_room: same-view palette match 99.97%
+living_room/step_right: 12544 px, must paint 5210 (5163 ok), must stay clean 3468 (3464 ok), ambiguous 3866
+living_room/step_left_back: 12544 px, must paint 3656 (3622 ok), must stay clean 5821 (5818 ok), ambiguous 3067
+living_room/turn_right: 12544 px, must paint 2749 (2717 ok), must stay clean 7641 (7641 ok), ambiguous 2154
+living_room/turn_left: 12544 px, must paint 3020 (3018 ok), must stay clean 7542 (7542 ok), ambiguous 1982
+living_room/raised: 12544 px, must paint 4594 (4562 ok), must stay clean 4304 (4303 ok), ambiguous 3646
+--- saloon
+saloon: 49 surfaces registered, 200990 triangles
+saloon: capture depth 2.25 m .. 7.50 m, 0 of 784 samples are sky
+saloon: same-view palette match 99.96%
+saloon/step_right: 12544 px, must paint 4743 (4741 ok), must stay clean 3047 (3043 ok), ambiguous 4754
+saloon/step_left_back: 12544 px, must paint 3579 (3578 ok), must stay clean 5152 (5146 ok), ambiguous 3813
+saloon/turn_right: 12544 px, must paint 2584 (2583 ok), must stay clean 7592 (7592 ok), ambiguous 2368
+saloon/turn_left: 12544 px, must paint 2499 (2499 ok), must stay clean 7373 (7373 ok), ambiguous 2672
+saloon/raised: 12544 px, must paint 4794 (4793 ok), must stay clean 3498 (3497 ok), ambiguous 4252
+--- street
+street: 73 surfaces registered, 359627 triangles
+street: capture depth 2.45 m .. 10.80 m, 98 of 784 samples are sky
+street: same-view palette match 99.94%
+street/step_right: 11305 px, must paint 4086 (4083 ok), must stay clean 2836 (2834 ok), ambiguous 4383
+street/step_left_back: 11050 px, must paint 3270 (3270 ok), must stay clean 4148 (4148 ok), ambiguous 3632
+street/turn_right: 12077 px, must paint 2108 (2105 ok), must stay clean 7496 (7496 ok), ambiguous 2473
+street/turn_left: 12061 px, must paint 2215 (2215 ok), must stay clean 7390 (7390 ok), ambiguous 2456
+street/raised: 12208 px, must paint 4360 (4353 ok), must stay clean 3411 (3411 ok), ambiguous 4437
+B3 scene checks: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)

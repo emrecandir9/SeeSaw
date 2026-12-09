@@ -6,7 +6,27 @@ The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attent
 
 ## Status
 
-Sprint: 25 November to 9 December 2026. G1 now has a standalone desktop/XR capture harness. Open `godot/project.godot` in **Godot 4.7.2-stable** and run it; desktop is the default and requires no headset. See [G1 controls, interfaces and pending acceptance](docs/g1-capture.md). Depth rendering, backend integration and physical Quest acceptance remain pending.
+G3 recovery integrates the launcher, capture/depth, asynchronous client, four environments,
+surface overlay, HUD and comparison lens on current main. Local desktop acceptance with
+a delayed HTTP mock passes; real-model lab-PC, Quest and teammate clean-checkout acceptance
+remain pending. See [verification and remaining gates](docs/evidence/g3/TEST_RESULTS.md).
+
+For setup, backend modes, controls and deployment, follow
+[G3 integration instructions](godot/scripts/xr/INTEGRATION.md) and
+[the lab checklist](godot/scripts/xr/LAB_ACCEPTANCE.md).
+The project starts at the launcher; Virtual room opens the integrated MainXR assembly.
+Use explicit mock mode for a laptop demonstration; release mode defaults to real inference.
+
+From the repository root, install `sidecar/requirements.txt` and `pytest`, then run:
+
+```text
+python tools/fetch_props.py
+python tools/test_g3.py --godot PATH_TO_GODOT --output build/g3-tests
+```
+
+To explore manually, start `python server.py --mock` from `sidecar/`, then in a second
+terminal at the repository root run `godot --path godot -- --desktop --g2-mock`.
+This uses synthetic responses and is not real-model acceptance.
 
 Engine: **Godot 4.7.2-stable** (standard build).
 

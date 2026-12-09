@@ -1,0 +1,45 @@
+2026-12-09 08:30:45,338 INFO seesaw.sidecar: mode=mock device=none models=['dino_vits16', 'dinov2_vits14']
+INFO:     Started server process [25324]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:59150 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59155 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63140 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63141 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63142 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63143 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63144 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63145 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49893 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49894 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49895 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49896 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49897 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65086 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53281 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53986 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53987 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53988 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53990 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53992 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53995 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53997 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53999 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54000 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54001 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54002 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54003 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54004 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54006 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54008 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54010 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54011 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54012 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54013 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54014 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54015 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54016 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54017 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54018 - "POST /probe HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54019 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54020 - "GET /health HTTP/1.1" 200 OK
