@@ -8,23 +8,28 @@ extends Node3D
 ## seen through passthrough at full quality. Probing sends that view (the camera frame, centre square, 224 x 224)
 ## to the unchanged /probe API with model A (DINO v1) and model B (DINOv2). The result is painted into a copy of
 ## the window that stays where the capture was taken, so the groups stay on the objects they belong to
-## (B switches it to follow the head instead). A LENS on the result, aimed with the right controller, shows model
-## B inside and model A outside (as the lens in the virtual room), B's colors aligned to A's.
+## (B switches it to follow the head instead). A LENS on the result, aimed with the left controller as in the
+## virtual room, shows model B inside and model A outside, B's colors aligned to A's.
 ##
 ## The window is a flat plane at WINDOW_DISTANCE: things at about that distance line up exactly, nearer or farther
 ## ones shift by the few centimetres between the camera and the eye. Painting the room's own surfaces needs the room
 ## mesh (stage 2, future work).
 ##
-## Groups: "auto" by default (the sidecar picks 2..8 per view); left thumbstick left/right (desktop: G) steps
-## through auto, 2..8.
+## Groups: "auto" by default (the sidecar picks 2..8 per view); the right grip (desktop: G) steps through
+## auto, 2..8.
 ##
-## Headset: right trigger probes, A shows / hides the result, B result pinned / follows head, right thumbstick
-## up/down paint strength and left/right lens size, right grip lens on/off. X shows the camera image in the window
-## (to check alignment; left thumbstick then nudges it), Y switches left/right camera, left trigger flips the image,
-## left thumbstick click shows / hides help (controller labels, camera and backend details, latency HUD), left menu
-## button returns to the start menu.
-## Desktop: Space or click probes, Tab show/hide result, Up/Down paint strength, L lens, K camera image, N camera,
-## V flip, F pinned/follow, G groups, H help, M start menu.
+## The controls match the virtual room: the left hand holds the lens, the right hand probes.
+## Headset, left: trigger lens on/off, X pins the lens / picks it up, Y shows B only where the models disagree,
+## thumbstick left/right lens size, thumbstick click help (controller labels, latency HUD), menu button start menu.
+## Headset, right: trigger probes, grip number of groups, A shows / hides the result, B result pinned / follows head,
+## thumbstick up/down paint strength, thumbstick click camera image in the window (to check alignment; the right
+## thumbstick then nudges it).
+## Desktop: Space or click probes, the mouse aims the lens, L lens, F pin lens, B disagreement, [ ] lens size,
+## Tab show/hide result, P result pinned/follows, Up/Down paint strength, G groups, K camera image, N camera,
+## V flip, H help, M start menu.
+##
+## The info card (SeeSawInfoCard, shared with the virtual room) shows the state, settings, lens models, attention
+## per group and the backend.
 
 signal view_changed(view: String)
 
@@ -38,31 +43,10 @@ const MIN_BRIGHTNESS := 0.3 # same floor as the overlay's attention brightness
 const TEST_IMAGE := "../sidecar/fixtures/images/image1.png"
 const MAX_FEED_WIDTH := 1280
 const WINDOW_DISTANCE := 1.5 # metres in front of the camera
-const BAR_WIDTH := 0.016
-const BAR_HEIGHT := 0.085
 const SETTINGS := "user://seesaw_camera.cfg"
 const BOUNDARY := "OpenXRMetaBoundaryVisibilityExtension"
 const GROUP_CHOICES: Array = ["auto", 2, 3, 4, 5, 6, 7, 8]
 const LIVE := "live"
-const CARD_SIZE := Vector2(0.64, 0.22)
-const CARD_PAD := 0.03
-const CARD_DISTANCE := 0.85
-const CARD_DROP := -0.33
-const BAR_BASELINE := -0.17
-const CARD_SHADER := """
-shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
-uniform vec2 size = vec2(0.64, 0.22);
-uniform float radius = 0.025;
-uniform vec4 color : source_color = vec4(0.05, 0.06, 0.09, 0.78);
-
-void fragment() {
-	vec2 q = abs((UV - 0.5) * size) - size * 0.5 + radius;
-	float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
-	ALBEDO = color.rgb;
-	ALPHA = color.a * (1.0 - smoothstep(-0.002, 0.0, d));
-}
-"""
 const PROBING := "probing"
 const RESULT := "result"
 
@@ -120,6 +104,10 @@ render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_dis
 uniform sampler2D camera_tex : source_color, filter_linear;
 uniform sampler2D groups_a : source_color, filter_nearest;
 uniform sampler2D groups_b : source_color, filter_nearest;
+// B only where it disagrees with A (alpha 0 where they agree), for the lens's disagreement mode.
+uniform sampler2D groups_bd : source_color, filter_nearest;
+uniform bool disagreement = false;
+uniform vec4 rim_color : source_color = vec4(1.0);
 uniform float camera_alpha = 0.0;
 uniform bool has_result = false;
 uniform bool has_b = false;
@@ -140,11 +128,15 @@ void fragment() {
 	if (has_result) {
 		float d = distance(uv, lens_center);
 		bool lens = has_b && lens_radius > 0.0;
-		vec3 groups = (lens && d < lens_radius) ? texture(groups_b, uv).rgb : texture(groups_a, uv).rgb;
-		color = alpha > 0.0 ? mix(color, groups, strength) : groups;
-		alpha = max(alpha, strength);
+		vec4 groups = vec4(texture(groups_a, uv).rgb, 1.0);
+		if (lens && d < lens_radius) {
+			groups = disagreement ? texture(groups_bd, uv) : vec4(texture(groups_b, uv).rgb, 1.0);
+		}
+		float paint = strength * groups.a;
+		color = alpha > 0.0 ? mix(color, groups.rgb, paint) : groups.rgb;
+		alpha = max(alpha, paint);
 		if (lens && abs(d - lens_radius) < 0.0035) {
-			color = vec3(1.0);
+			color = rim_color.rgb;
 			alpha = 1.0;
 		}
 	}
@@ -170,6 +162,9 @@ var view := LIVE
 var strength := 0.6
 var lens_enabled := true
 var lens_radius := 0.15
+var lens_pinned := false
+var disagreement := false
+var last_disagreement: Image
 var groups: Variant = "auto" # sent with each probe: "auto" (the sidecar picks 2..8 per view) or a fixed count
 var last_group_count := 0
 var _stick_ready := true
@@ -196,18 +191,11 @@ var _live_material: ShaderMaterial
 var _result_window: MeshInstance3D # the probed view, painted
 var _result_material: ShaderMaterial
 var _pending_transform := Transform3D()
-var _info: Node3D
-var _title: Label3D
-var _subtitle: Label3D
-var _bars_caption: Label3D
-var _hints: Array[Label3D] = []
+var card: SeeSawInfoCard
 var _problem := ""
 var _last_latency := 0.0
 var help_on := true
-var _help: Label3D
-var _source_label: Label3D
-var _lens_label: Label3D
-var _bars: Array[MeshInstance3D] = []
+var _used: PackedInt32Array
 var _right: XRController3D
 var _left: XRController3D
 var _probe_started_usec := 0
@@ -219,7 +207,9 @@ func _ready() -> void:
 	_setup_xr()
 	_build_crop_viewport()
 	_build_windows()
-	_build_info()
+	card = SeeSawInfoCard.new()
+	add_child(card)
+	card.head = _head
 	client = ProbeClient.new()
 	client.allow_mock = true # the HUD labels mock results as MOCK
 	client.groups = groups
@@ -228,19 +218,17 @@ func _ready() -> void:
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	client.state_changed.connect(_on_state)
-	hud = load("res://scenes/LatencyHUD.tscn").instantiate()
-	_info.add_child(hud)
-	hud.position = Vector3(0.0, -CARD_SIZE.y - 0.07, 0)
-	hud.scale = Vector3.ONE * 0.85
-	hud.bind_client(client)
+	hud = card.hud
+	card.bind_client(client)
 	hud.set_model_ids(MODEL_A, MODEL_B)
-	_build_hints()
+	card.add_hints(_left, LEFT_HINTS, _right, RIGHT_HINTS)
+	_check_backend(client.endpoint)
 	if xr_active:
 		SeeSawMenuButton.attach(_left, _right)
 	else:
 		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Menu", "page": "home"}])
 	_layout_window()
-	_follow_card(0.0, true)
+	card.follow(0.0, true)
 	_refresh_details()
 	_set_view(LIVE)
 	if OS.has_feature("android"):
@@ -372,130 +360,39 @@ func _build_windows() -> void:
 	add_child(_result_window)
 
 
-## The status card: what is happening, the current settings and one hint, on a dark rounded card below the line
-## of sight. It drifts after the head (lazy follow) instead of being fixed to it, which is easier on the eyes.
-func _build_info() -> void:
-	_info = Node3D.new()
-	add_child(_info)
-	var background := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = CARD_SIZE
-	background.mesh = quad
-	var shader := Shader.new()
-	shader.code = CARD_SHADER
-	var material := ShaderMaterial.new()
-	material.shader = shader
-	material.set_shader_parameter("size", CARD_SIZE)
-	material.render_priority = 3
-	background.material_override = material
-	background.position = Vector3(CARD_SIZE.x * 0.5 - CARD_PAD, -CARD_SIZE.y * 0.5 + CARD_PAD, -0.001)
-	_info.add_child(background)
-	_title = _label(34, Vector3(0, 0, 0), VERTICAL_ALIGNMENT_TOP, 0.38)
-	_subtitle = _label(17, Vector3(0, -0.055, 0), VERTICAL_ALIGNMENT_TOP, 0.38)
-	_subtitle.modulate = Color(0.72, 0.76, 0.84)
-	_help = _label(18, Vector3(0, -0.105, 0), VERTICAL_ALIGNMENT_TOP, 0.38)
-	_lens_label = _label(16, Vector3(0.42, 0, 0), VERTICAL_ALIGNMENT_TOP, 0.17)
-	_lens_label.text = "Inside the lens: %s\nOutside: %s" % [MODEL_NAMES[MODEL_B], MODEL_NAMES[MODEL_A]]
-	_lens_label.visible = false
-	_bars_caption = _label(14, Vector3(0.42, BAR_BASELINE - 0.006, 0), VERTICAL_ALIGNMENT_TOP, 0.17)
-	_bars_caption.text = "attention per group"
-	_bars_caption.modulate = Color(0.72, 0.76, 0.84)
-	_source_label = _label(15, Vector3(0, -CARD_SIZE.y + CARD_PAD - 0.015, 0), VERTICAL_ALIGNMENT_TOP, 0.6)
-	_source_label.modulate = Color(0.75, 0.78, 0.85)
-	for group in range(SeeSawOverlay.GROUPS):
-		var bar := MeshInstance3D.new()
-		var box := QuadMesh.new()
-		box.size = Vector2(BAR_WIDTH, 1.0)
-		bar.mesh = box
-		bar.material_override = _unshaded(SeeSawOverlay.PALETTE[group])
-		bar.visible = false
-		_info.add_child(bar)
-		_bars.append(bar)
-	_set_source_text("Starting camera")
+## What each button does, written next to the controllers (with help on). The left hand is the same in the
+## virtual room.
+const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   only where the models disagree\nStick left/right   lens size\nStick click   help on / off\n< Menu: touch with your right hand"
+const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nA   show / hide result\nB   pin / follow head\nStick up/down   paint\nStick click   camera image"
 
 
-## What each button does, written next to the controllers (shown while help is on).
-func _build_hints() -> void:
-	var texts := {
-		"right": "Trigger   probe\nA   show / hide result\nB   pin / follow head\nGrip   lens on / off\nStick   up/down paint, left/right lens",
-		"left": "Touch < Menu with your right hand: back to the menu\nStick left/right   groups\nStick click   help on / off\nX   camera image\nY   other camera",
-	}
-	for hand: XRController3D in [_left, _right]:
-		if hand == null:
-			continue
-		var label := Label3D.new()
-		label.text = texts["left" if hand == _left else "right"]
-		label.font_size = 20
-		label.pixel_size = 0.00045
-		label.outline_size = 8
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		label.render_priority = 4
-		label.outline_render_priority = 3
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		label.position = Vector3(0, 0.05, 0.03)
-		hand.add_child(label)
-		_hints.append(label)
-
-
-func _label(size: int, at: Vector3, vertical: VerticalAlignment, width := 0.4) -> Label3D:
-	var label := Label3D.new()
-	label.font_size = size
-	label.pixel_size = 0.0008
-	label.outline_size = 8
-	label.position = at
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.vertical_alignment = vertical
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.width = width / label.pixel_size
-	label.no_depth_test = true
-	label.render_priority = 4
-	label.outline_render_priority = 3
-	_info.add_child(label)
-	return label
+## Asks the backend's /health (then the fallback address) and shows the answer on the card.
+func _check_backend(base: String) -> void:
+	var request := HTTPRequest.new()
+	request.timeout = 3.0
+	add_child(request)
+	request.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+		request.queue_free()
+		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+		if not parsed is Dictionary and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
+			_check_backend(client.fallback_endpoint)
+			return
+		card.set_health(parsed, base))
+	if request.request(base.trim_suffix("/probe") + "/health") != OK:
+		card.set_health(null, base)
 
 
 ## Help on: the controller labels, the camera / backend line and the latency HUD. Off: just the card.
 func set_help(on: bool) -> void:
 	help_on = on
-	for hint in _hints:
-		hint.visible = on
+	card.set_help(on)
 	_refresh_details()
 	_set_view(view)
 
 
 func _refresh_details() -> void:
-	if _source_label != null:
-		_source_label.visible = help_on or not source_ready or show_camera
-	if hud != null:
-		hud.visible = help_on
-
-
-## Places the card below the line of sight, level, facing the user; `snap` jumps there, else it drifts.
-func _follow_card(delta: float, snap := false) -> void:
-	var forward := -_head.global_basis.z
-	forward.y = 0.0
-	forward = forward.normalized() if forward.length() > 0.01 else Vector3.FORWARD
-	var centre := _head.global_position + forward * CARD_DISTANCE + Vector3(0, CARD_DROP, 0)
-	var basis := Basis.looking_at(centre - _head.global_position, Vector3.UP) # +Z (the text) faces the user
-	basis = basis * Basis(Vector3.RIGHT, deg_to_rad(20.0)) # tilted up towards the eyes
-	var target := Transform3D(basis, centre + basis * Vector3(-CARD_SIZE.x * 0.5 + CARD_PAD, CARD_SIZE.y * 0.5 - CARD_PAD, 0))
-	if snap:
-		_info.global_transform = target
-	else:
-		var weight := 1.0 - exp(-3.0 * delta)
-		var current := _info.global_transform
-		_info.global_transform = Transform3D(current.basis.orthonormalized().slerp(target.basis, weight), current.origin.lerp(target.origin, weight))
-
-
-static func _unshaded(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color
-	material.no_depth_test = true
-	material.render_priority = 4
-	return material
+	if card != null:
+		card.details.visible = help_on or not source_ready or show_camera
 
 
 ## The camera's pose in the head (Godot axes: the camera looks down -Z, Y up), with the user's correction.
@@ -542,50 +439,62 @@ func _set_view(value: String) -> void:
 	view = value
 	_result_window.visible = view == RESULT
 	_live_material.set_shader_parameter("border_color", Color(1, 0.85, 0.35, 0.95) if view == PROBING else Color(1, 1, 1, 0.9))
-	var probe_key := "Pull the trigger" if xr_active else "Press Space"
+	var probe_key := "Pull the right trigger" if xr_active else "Press Space"
+	var headline: String
+	var color := SeeSawInfoCard.COLOR_TEXT
+	var hint: String
 	match view:
 		LIVE:
-			_title.text = "Ready" if source_ready else "Starting the camera"
-			_title.modulate = Color(0.92, 0.95, 1.0)
-			_help.text = "%s to see how the transformers group what is inside the white frame." % probe_key
+			headline = "Ready" if source_ready else "Starting the camera"
+			hint = "%s to see how the transformers group what is inside the white frame." % probe_key
 			if last_groups != null:
-				_help.text += " %s shows the last result." % ("A" if xr_active else "Tab")
+				hint += " %s shows the last result." % ("A" if xr_active else "Tab")
 		PROBING:
-			_title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
-			_title.modulate = Color(1.0, 0.85, 0.35)
-			_help.text = "%s and %s are grouping this view." % [MODEL_NAMES[MODEL_A], MODEL_NAMES[MODEL_B]]
+			headline = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
+			color = SeeSawInfoCard.COLOR_BUSY
+			hint = "%s and %s are grouping this view." % [MODEL_NAMES[MODEL_A], MODEL_NAMES[MODEL_B]]
 		RESULT:
-			_title.text = "%d groups found" % last_group_count
-			_title.modulate = Color(0.55, 0.95, 0.6)
-			_help.text = "Each color is one group, brighter = more attention."
+			headline = "%d groups found" % last_group_count
+			color = SeeSawInfoCard.COLOR_OK
+			hint = "Each color is one group, brighter = more attention."
 			if last_groups_b != null and lens_enabled:
-				_help.text += " Aim the lens with your %s." % ("right hand" if xr_active else "mouse")
+				hint += " Aim the lens with your %s." % ("left hand" if xr_active else "mouse")
 	if not _problem.is_empty():
-		_help.text = _problem
-		_help.modulate = Color(1.0, 0.55, 0.5)
+		card.set_state(headline, color, _problem, SeeSawInfoCard.COLOR_ERROR)
 	else:
-		_help.modulate = Color(0.95, 0.96, 1.0)
-	_subtitle.text = _chips()
-	for bar in _bars:
-		bar.visible = view == RESULT and bar.get_meta("used", true)
-	_bars_caption.visible = view == RESULT
-	_lens_label.visible = view == RESULT and last_groups_b != null and lens_enabled
+		card.set_state(headline, color, hint)
+	card.set_chips(_chips())
+	if view == RESULT:
+		card.show_bars(last_attention, _used)
+	else:
+		card.hide_bars()
+	card.set_lens_text(lens_text() if view == RESULT and last_groups_b != null and lens_enabled else "")
 	view_changed.emit(view)
 
 
 ## The current settings in one line: groups, paint, lens, pinned / following, last latency.
-func _chips() -> String:
+func _chips() -> Array[String]:
 	var chips: Array[String] = ["groups %s" % str(groups)]
 	if view == RESULT:
 		chips.append("paint %d%%" % roundi(strength * 100))
 		if last_groups_b != null:
-			chips.append("lens %s" % ("on" if lens_enabled else "off"))
+			chips.append("lens %s%s" % ["on" if lens_enabled else "off", ", pinned" if lens_enabled and lens_pinned else ""])
 		chips.append("follows you" if result_follows_head else "pinned")
 		if _last_latency > 0.0:
 			chips.append("%.2f s" % _last_latency)
 	if not help_on:
 		chips.append("stick click: help" if xr_active else "H: help")
-	return "  ·  ".join(chips)
+	return chips
+
+
+## The lens models, as the lens in the virtual room labels them, and the disagreement line.
+func lens_text() -> String:
+	var lines := ["Inside the lens: %s" % MODEL_NAMES[MODEL_B], "Outside: %s" % MODEL_NAMES[MODEL_A]]
+	if disagreement:
+		lines.append("Only where they differ (%d%% agree)" % roundi(float(last_alignment.get("agreement", 0.0)) * 100.0))
+	else:
+		lines.append("%s: only where they differ" % ("Y" if xr_active else "B key"))
+	return "\n".join(lines)
 
 
 func _on_permission(permission: String, granted: bool) -> void:
@@ -771,9 +680,9 @@ func _use_test_image() -> void:
 
 
 func _set_source_text(text: String) -> void:
-	_source_label.text = text + "\nBackend " + (client.endpoint if client != null else "")
+	card.details.text = text
 	_refresh_details()
-	if _title != null and view == LIVE:
+	if view == LIVE:
 		_set_view(LIVE)
 
 
@@ -816,8 +725,8 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 		return
 	var a: Dictionary = results[MODEL_A]
 	last_attention = a.attention_norm
-	var used := used_groups(a.labels)
-	last_group_count = used.size()
+	_used = used_groups(a.labels)
+	last_group_count = _used.size()
 	last_groups = colorize(a.labels, last_attention)
 	_result_material.set_shader_parameter("groups_a", ImageTexture.create_from_image(last_groups))
 	last_groups_b = null
@@ -826,14 +735,11 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 		last_alignment = SeeSawOverlay.align_groups(a.labels, b.labels)
 		last_groups_b = colorize(b.labels, b.attention_norm, last_alignment.b_to_a)
 		_result_material.set_shader_parameter("groups_b", ImageTexture.create_from_image(last_groups_b))
+		last_disagreement = disagreement_image(a.labels, b.labels, last_groups_b, last_alignment.b_to_a)
+		_result_material.set_shader_parameter("groups_bd", ImageTexture.create_from_image(last_disagreement))
 	_result_material.set_shader_parameter("has_result", true)
 	_result_material.set_shader_parameter("has_b", last_groups_b != null)
 	_update_lens()
-	for group in range(_bars.size()):
-		_bars[group].set_meta("used", group in used)
-		var height := maxf(0.004, BAR_HEIGHT * clampf(float(last_attention[group]), 0.0, 1.0))
-		_bars[group].scale = Vector3(1, height, 1)
-		_bars[group].position = Vector3(0.42 + group * (BAR_WIDTH + 0.004) + BAR_WIDTH * 0.5, BAR_BASELINE + height * 0.5, 0)
 	_place_result()
 	_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
 	_problem = ""
@@ -890,6 +796,25 @@ static func colorize(labels: Image, attention_norm: Array, to_color: PackedInt32
 	return Image.create_from_data(labels.get_width(), labels.get_height(), false, Image.FORMAT_RGB8, rgb)
 
 
+## Model B's colors only where its grouping disagrees with A's (B group matched to another A group), transparent
+## where they agree: the lens's disagreement mode, as in the virtual room.
+static func disagreement_image(labels_a: Image, labels_b: Image, colored_b: Image, b_to_a: PackedInt32Array) -> Image:
+	var a := labels_a.get_data()
+	var b := labels_b.get_data()
+	var rgb := colored_b.get_data()
+	var rgba := PackedByteArray()
+	rgba.resize(b.size() * 4)
+	for i in range(mini(a.size(), b.size())):
+		var group := mini(b[i], SeeSawOverlay.GROUPS - 1)
+		var matched := b_to_a[group] if group < b_to_a.size() else -1
+		var differs := matched != a[i]
+		rgba[i * 4] = rgb[i * 3]
+		rgba[i * 4 + 1] = rgb[i * 3 + 1]
+		rgba[i * 4 + 2] = rgb[i * 3 + 2]
+		rgba[i * 4 + 3] = 255 if differs else 0
+	return Image.create_from_data(labels_b.get_width(), labels_b.get_height(), false, Image.FORMAT_RGBA8, rgba)
+
+
 ## The group IDs that occur in a label map (fewer than 8 when the sidecar made fewer groups).
 static func used_groups(labels: Image) -> PackedInt32Array:
 	var seen := PackedByteArray()
@@ -940,25 +865,46 @@ func toggle_lens() -> void:
 	_set_view(view)
 
 
+## Pinned: the lens stays where it is on the result; unpinned: it follows the left hand (desktop: the mouse) again.
+func toggle_lens_pin() -> void:
+	lens_pinned = not lens_pinned
+	_result_material.set_shader_parameter("rim_color", SeeSawComparisonLens.COLOR_PINNED if lens_pinned else SeeSawComparisonLens.COLOR_HELD)
+	_set_view(view)
+
+
+## Inside the lens, B only where it groups differently from A (as the lens in the virtual room).
+func toggle_disagreement() -> void:
+	disagreement = not disagreement
+	_result_material.set_shader_parameter("disagreement", disagreement)
+	_set_view(view)
+
+
+func set_lens_radius(value: float) -> void:
+	lens_radius = clampf(value, 0.05, 0.45)
+	_update_lens()
+
+
 func toggle_camera_image() -> void:
 	show_camera = not show_camera
 	_live_material.set_shader_parameter("camera_alpha", 0.6 if show_camera else 0.0)
 	_refresh_details()
 	_set_source_text("Camera image %s%s" % ["shown: it should line up with the room" if show_camera else "hidden",
-		" (left thumbstick nudges it)" if show_camera and xr_active else ""])
+		" (right thumbstick nudges it)" if show_camera and xr_active else ""])
 
 
 func _update_lens() -> void:
 	_result_material.set_shader_parameter("lens_radius", lens_radius if lens_enabled and last_groups_b != null else 0.0)
 
 
-## Lens centre: where the right controller's ray meets the result window (desktop: the mouse ray).
+## Lens centre: where the left controller's ray meets the result window (desktop: the mouse ray).
 func _aim_lens() -> void:
+	if lens_pinned:
+		return
 	var from: Vector3
 	var direction: Vector3
-	if is_instance_valid(_right) and _right.get_has_tracking_data():
-		from = _right.global_position
-		direction = -_right.global_basis.z
+	if is_instance_valid(_left) and _left.get_has_tracking_data():
+		from = _left.global_position
+		direction = -_left.global_basis.z
 	elif not xr_active:
 		var camera := get_viewport().get_camera_3d()
 		if camera == null:
@@ -981,33 +927,25 @@ func _aim_lens() -> void:
 
 
 func _process(delta: float) -> void:
-	_follow_card(delta)
 	if view == PROBING:
-		_title.text = "PROBING  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
+		card.title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
 	if view == RESULT:
 		_aim_lens()
-	if is_instance_valid(_right) and _right.get_has_tracking_data() and view == RESULT:
+	# Left thumbstick left/right: lens size, as in the virtual room.
+	if is_instance_valid(_left) and _left.get_has_tracking_data() and view == RESULT:
+		var size := _left.get_vector2("primary").x
+		if absf(size) > 0.3:
+			set_lens_radius(lens_radius * exp(size * delta))
+	if is_instance_valid(_right) and _right.get_has_tracking_data():
 		var stick := _right.get_vector2("primary")
-		if absf(stick.y) > 0.3:
+		if show_camera:
+			if stick.length() > 0.3:
+				align_offset += stick * delta * 2.0 # degrees per second
+				_layout_window()
+				_set_source_text("Alignment correction: yaw %.1f°, pitch %.1f° (saved)" % [align_offset.x, align_offset.y])
+				_save_settings()
+		elif view == RESULT and absf(stick.y) > 0.3:
 			set_strength(strength + stick.y * delta)
-		if absf(stick.x) > 0.3:
-			lens_radius = clampf(lens_radius + stick.x * delta * 0.15, 0.05, 0.45)
-			_update_lens()
-	if not show_camera and is_instance_valid(_left) and _left.get_has_tracking_data():
-		# Left stick left/right: one step per push.
-		var push := _left.get_vector2("primary").x
-		if _stick_ready and absf(push) > 0.7:
-			_stick_ready = false
-			cycle_groups(1 if push > 0.0 else -1)
-		elif absf(push) < 0.3:
-			_stick_ready = true
-	if show_camera and is_instance_valid(_left) and _left.get_has_tracking_data():
-		var nudge := _left.get_vector2("primary")
-		if nudge.length() > 0.3:
-			align_offset += nudge * delta * 2.0 # degrees per second
-			_layout_window()
-			_set_source_text("Alignment correction: yaw %.1f°, pitch %.1f° (saved)" % [align_offset.x, align_offset.y])
-			_save_settings()
 
 
 func _on_button(action: String, side: String) -> void:
@@ -1015,20 +953,22 @@ func _on_button(action: String, side: String) -> void:
 		match action:
 			"trigger_click":
 				probe()
+			"grip_click":
+				cycle_groups(1)
 			"ax_button":
 				toggle_view()
 			"by_button":
 				toggle_follow()
-			"grip_click":
-				toggle_lens()
+			"primary_click":
+				toggle_camera_image()
 	else:
 		match action:
 			"trigger_click":
-				_toggle_flip()
+				toggle_lens()
 			"ax_button":
-				toggle_camera_image()
+				toggle_lens_pin()
 			"by_button":
-				next_camera()
+				toggle_disagreement()
 			"primary_click":
 				set_help(not help_on)
 			"menu_button":
@@ -1076,9 +1016,17 @@ func _unhandled_input(event: InputEvent) -> void:
 				_toggle_flip()
 			KEY_L:
 				toggle_lens()
+			KEY_F:
+				toggle_lens_pin()
+			KEY_B:
+				toggle_disagreement()
+			KEY_BRACKETLEFT:
+				set_lens_radius(lens_radius / 1.15)
+			KEY_BRACKETRIGHT:
+				set_lens_radius(lens_radius * 1.15)
 			KEY_K:
 				toggle_camera_image()
-			KEY_F:
+			KEY_P:
 				toggle_follow()
 			KEY_G:
 				cycle_groups(-1 if event.shift_pressed else 1)

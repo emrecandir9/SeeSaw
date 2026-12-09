@@ -22,7 +22,7 @@ The project runs on the PC and streams to the headset, so the editor's Play butt
 3. In Godot: **Debug → Customize Run Instances…**, put `--xr-mode on` in the main run arguments. This is stored in your local editor data, not in `project.godot` (Gloria's file), so it changes nothing for the team.
 4. Start the sidecar, open `scenes/UIPreview.tscn`, press **F6**, put the headset on.
 
-Headset controls: the right trigger captures (MainXR); the right thumbstick walks forward, back, left and right in the direction you look (MainXR, 1.5 m/s), stopping at walls and furniture and sliding along them; the left controller holds the lens: trigger on/off, **X** pin/unpick, **Y** disagreement mode, thumbstick up/down further/nearer, left/right smaller/bigger. The HUD sits at the lower left of your view.
+Headset controls: the right trigger captures (MainXR); the right thumbstick walks forward, back, left and right in the direction you look (MainXR, 1.5 m/s), stopping at walls and furniture and sliding along them; the left controller holds the lens: trigger on/off, **X** pin/unpick, **Y** disagreement mode, thumbstick up/down further/nearer, left/right smaller/bigger, thumbstick click help; the right grip steps the number of groups (auto, 2..8). The same controls and the same info card as the real world ([camera-probe.md](camera-probe.md)): the card sits below your line of sight, with the latency HUD to its right while help is on.
 
 Not yet verified on hardware: no one on the team has run any scene in a headset yet (G1/B2 notes say the same).
 

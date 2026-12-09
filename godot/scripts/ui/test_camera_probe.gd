@@ -43,6 +43,14 @@ func _run() -> void:
 	var dim: Color = SeeSawOverlay.PALETTE[3] * SeeSawCameraProbe.MIN_BRIGHTNESS
 	check(absf(colored.get_pixel(1, 0).r - dim.r) < 0.01 and absf(colored.get_pixel(1, 0).g - dim.g) < 0.01, "Group 3 at zero attention is dimmed")
 
+	# Disagreement: B group 0 matched to A group 0 agrees, B group 1 matched to A group 2 differs from A's 1.
+	var la := Image.create(2, 1, false, Image.FORMAT_L8)
+	la.set_pixel(1, 0, Color8(1, 0, 0))
+	var lb := Image.create(2, 1, false, Image.FORMAT_L8)
+	lb.set_pixel(1, 0, Color8(1, 0, 0))
+	var dis := SeeSawCameraProbe.disagreement_image(la, lb, SeeSawCameraProbe.colorize(lb, [1.0, 1.0, 0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
+	check(dis.get_pixel(0, 0).a < 0.01 and dis.get_pixel(1, 0).a > 0.99, "Disagreement shows B only where it differs from A")
+
 	var probe: SeeSawCameraProbe = load("res://scenes/CameraProbe.tscn").instantiate()
 	root.add_child(probe)
 	check(await _until(func() -> bool: return probe.source_ready), "A source is ready (camera or test image)")
@@ -65,9 +73,9 @@ func _run() -> void:
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
 	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
 	check(probe._result_window.visible and probe._result_window.get_parent() == probe, "The result is pinned where it was captured")
-	check(probe.last_groups_b != null and probe._lens_label.visible, "Model B fills the lens")
+	check(probe.last_groups_b != null and probe.card.lens_label.visible, "Model B fills the lens")
 	check(probe.last_group_count >= 2 and probe.last_group_count <= 8, "Auto made 2..8 groups: %d" % probe.last_group_count)
-	check(probe._bars.filter(func(bar: MeshInstance3D) -> bool: return bar.visible).size() == probe.last_group_count, "One bar per group used")
+	check(probe.card.bars.filter(func(bar: MeshInstance3D) -> bool: return bar.visible).size() == probe.last_group_count, "One bar per group used")
 	probe.cycle_groups(1)
 	check(probe.groups == 2 and probe.client.groups == 2, "Groups step from auto to 2")
 	probe.cycle_groups(-1)
@@ -80,7 +88,7 @@ func _run() -> void:
 	probe.toggle_follow()
 	check(probe._result_window.get_parent() == probe._head, "The result can follow the head")
 	probe.toggle_follow()
-	var bars: Array = probe._bars
+	var bars: Array = probe.card.bars
 	var tallest := 0
 	for group in range(8):
 		if bars[group].scale.y > bars[tallest].scale.y:
@@ -91,6 +99,18 @@ func _run() -> void:
 	check(probe.view == SeeSawCameraProbe.LIVE and not bars[0].visible, "Toggle goes back to live")
 	probe.toggle_view()
 	check(probe.view == SeeSawCameraProbe.RESULT, "Toggle shows the last result again")
+	# The lens works as in the virtual room: pin, disagreement mode, size.
+	probe.toggle_lens_pin()
+	check(probe.lens_pinned, "The lens can be pinned")
+	probe.toggle_lens_pin()
+	probe.toggle_disagreement()
+	check(probe.disagreement and "differ" in probe.card.lens_label.text, "Disagreement mode is shown on the card: " + probe.card.lens_label.text)
+	check(probe.last_disagreement != null and probe.last_disagreement.get_format() == Image.FORMAT_RGBA8, "Disagreement image is built")
+	probe.toggle_disagreement()
+	probe.set_lens_radius(9.0)
+	check(is_equal_approx(probe.lens_radius, 0.45), "Lens size is clamped")
+	probe.set_lens_radius(0.15)
+	check(probe.card.backend.text.begins_with("Backend:") and probe.card.backend_detail.text.begins_with("Last probe"), "The card shows the backend and the last probe: %s | %s" % [probe.card.backend.text, probe.card.backend_detail.text])
 	probe.set_strength(2.0)
 	check(is_equal_approx(probe.strength, 1.0), "Paint strength is clamped")
 	probe.set_strength(0.6)

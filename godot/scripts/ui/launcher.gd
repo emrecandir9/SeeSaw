@@ -16,7 +16,7 @@ const MODES: Array[Dictionary] = [
 	{"title": "Virtual room", "scene": ROOM_SCENE,
 		"detail": "Pick one of 4 rooms and probe it: groups\npainted on its surfaces, comparison lens"},
 	{"title": "Real world", "scene": "res://scenes/CameraProbe.tscn",
-		"detail": "Probe the Quest camera: live frame,\ngroups x attention panel, latency HUD"},
+		"detail": "Probe what the Quest camera sees:\ngroups painted on the room, comparison lens"},
 ]
 ## The rooms of the second page, in SeeSawSceneBuilder.NAMES order. Previews: scripts/ui/render_room_previews.gd.
 const ROOMS: Array[Dictionary] = [
@@ -54,6 +54,10 @@ var _head: Node3D
 var _hand: XRController3D
 var _beam: MeshInstance3D
 var _status: Label3D
+## The backend line: on its own plate above the title, large and colored (green ready, orange mock, red
+## not reachable), so it can be read at a glance.
+var backend_label: Label3D
+var _backend_plate: MeshInstance3D
 var _menu: Node3D
 var _placed := false
 const BACKEND_FILE := "user://seesaw_backend.txt"
@@ -130,7 +134,14 @@ func _build_menu() -> void:
 	add_child(_menu)
 	_status = _label("", 30, Vector3.ZERO, _menu)
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_status.text = "\nBackend: checking"
+	var plate := QuadMesh.new()
+	plate.size = Vector2(1.15, 0.075)
+	_backend_plate = MeshInstance3D.new()
+	_backend_plate.mesh = plate
+	_backend_plate.material_override = _unshaded(Color(0.08, 0.1, 0.14))
+	_menu.add_child(_backend_plate)
+	backend_label = _label("Backend: checking...", 34, Vector3.ZERO, _menu)
+	backend_label.modulate = Color(0.85, 0.88, 0.95)
 	var first := _next_page
 	_next_page = "home"
 	show_page(first)
@@ -181,9 +192,11 @@ func show_page(to_page: String) -> void:
 		_label("< Back", 36, back_at + Vector3(0, 0, 0.002)).modulate = Color(1, 1, 1)
 		bottom = -top - 0.04
 	_status.position = Vector3(0, bottom, 0)
-	var lines := _status.text.split("\n")
-	lines[0] = _hint()
-	_status.text = "\n".join(lines)
+	_status.text = _hint()
+	# The backend plate sits just above the page title.
+	var top := CARD.y * 0.5 + 0.12 if page == "home" else ROOM_CARD.y + 0.02 + 0.1
+	_backend_plate.position = Vector3(0, top + 0.12, -0.001)
+	backend_label.position = Vector3(0, top + 0.12, 0.001)
 
 
 func _hint() -> String:
@@ -339,15 +352,19 @@ func _check_backend(base: String = backend_endpoint()) -> void:
 	request.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 		request.queue_free()
 		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
-		var lines := _status.text.split("\n")
 		if parsed is Dictionary:
-			lines[1] = "Backend: %s, %s, models %s (%s)" % [parsed.get("mode", "?"), parsed.get("device", "?"), ", ".join(PackedStringArray(parsed.get("models", []))), base.get_slice("/", 2)]
+			var models := PackedStringArray()
+			for model: Variant in parsed.get("models", []):
+				models.append(SeeSawInfoCard.MODEL_NAMES.get(model, str(model)))
+			var mode := str(parsed.get("mode", "?"))
+			backend_label.text = "Backend ready: %s · %s · %s  (%s)" % [mode.to_upper(), parsed.get("device", "?"), ", ".join(models), SeeSawInfoCard.host(base)]
+			backend_label.modulate = SeeSawInfoCard.COLOR_MOCK if mode == "mock" else SeeSawInfoCard.COLOR_OK
 		elif base != fallback_endpoint() and not fallback_endpoint().is_empty():
 			_check_backend(fallback_endpoint())
 			return
 		else:
-			lines[1] = "Backend: not reachable at %s (start sidecar/server.py; on the Quest: adb reverse tcp:8765 tcp:8765)" % _health_url(base)
-		_status.text = "\n".join(lines))
+			backend_label.text = "Backend not reachable at %s: start sidecar/server.py on the PC" % SeeSawInfoCard.host(base)
+			backend_label.modulate = SeeSawInfoCard.COLOR_ERROR)
 	request.request(_health_url(base))
 
 
