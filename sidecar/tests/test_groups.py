@@ -1,6 +1,6 @@
 """Optional request field "groups": a fixed count from 2 to 8, or "auto" (chosen per image)."""
 
-import json
+import importlib.util
 
 import numpy as np
 import pytest
@@ -8,6 +8,10 @@ import pytest
 from contract import K, ContractError, parse_request
 from processing.grouping import cluster_groups
 from tests.helpers import metadata, png_bytes, rgb_image
+
+
+# K-means needs scikit-learn, which CI's light install leaves out (like the other clustering tests).
+needs_sklearn = pytest.mark.skipif(importlib.util.find_spec("sklearn") is None, reason="needs scikit-learn")
 
 
 def _parse(**overrides):
@@ -36,12 +40,14 @@ def _blobs(count: int, per: int = 30, dim: int = 16, seed: int = 0) -> np.ndarra
     return np.concatenate([c + rng.normal(size=(per, dim)) * 0.3 for c in centres]).astype(np.float32)
 
 
+@needs_sklearn
 def test_fixed_count_pads_centroids():
     labels, centroids, k = cluster_groups(_blobs(3), 3)
     assert k == 3 and set(np.unique(labels)) == {0, 1, 2}
     assert centroids.shape == (K, 16) and not centroids[3:].any()
 
 
+@needs_sklearn
 def test_auto_finds_the_number_of_clusters():
     for count in (2, 4, 6):
         labels, centroids, k = cluster_groups(_blobs(count, seed=count), "auto")
@@ -49,6 +55,7 @@ def test_auto_finds_the_number_of_clusters():
         assert labels.max() < count and centroids.shape == (K, 16)
 
 
+@needs_sklearn
 def test_auto_on_a_blank_image_does_not_fail():
     labels, _, k = cluster_groups(np.zeros((196, 16), dtype=np.float32), "auto")
     assert k == 2 and labels.shape == (196,)
