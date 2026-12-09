@@ -15,6 +15,7 @@ import torch
 
 from contract import GRID, IMAGE_SIZE, K, ContractError, ProbeRequest, build_result, ok_body, unavailable
 from processing.grouping import (
+    cluster_groups,
     cluster_patches,
     group_attention,
     order_centroids,
@@ -124,7 +125,7 @@ class RealBackend:
         encoder.synchronize()
         t1 = time.perf_counter()
 
-        raw_labels, centroids = cluster_patches(out.features, K)
+        raw_labels, centroids, _ = cluster_groups(out.features, req.groups, K)
         patch_labels = relabel_by_height(raw_labels.reshape(encoder.grid, encoder.grid), K)
         ordered = order_centroids(raw_labels, patch_labels, centroids)
         t2 = time.perf_counter()

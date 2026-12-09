@@ -15,6 +15,7 @@ from processing.grouping import encode_label_png, normalize_attention
 
 SCHEMA_VERSION = 1
 K = 8
+MIN_GROUPS = 2  # optional request field "groups": MIN_GROUPS..K or "auto"; results always carry K slots
 IMAGE_SIZE = 224
 PATCH = 14
 GRID = IMAGE_SIZE // PATCH  # 16
@@ -51,6 +52,7 @@ class ProbeRequest:
     match_against: dict[str, str | None]
     reset_history: bool
     image: np.ndarray  # (224, 224, 3) uint8, RGB
+    groups: int | str = K  # how many groups K-means makes: MIN_GROUPS..K, or "auto" (chosen per image)
 
 
 def parse_request(image_bytes: bytes, metadata_json: str) -> ProbeRequest:
@@ -102,12 +104,17 @@ def _parse_metadata(metadata_json: str) -> dict:
     if not isinstance(reset_history, bool):
         raise fail("reset_history must be true or false")
 
+    groups = meta.get("groups", K)
+    if groups != "auto" and (type(groups) is not int or not MIN_GROUPS <= groups <= K):
+        raise fail(f'groups must be an integer from {MIN_GROUPS} to {K}, or "auto"')
+
     return {
         "probe_id": probe_id,
         "session_id": session_id,
         "models": models,
         "match_against": match_against,
         "reset_history": reset_history,
+        "groups": groups,
     }
 
 

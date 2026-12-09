@@ -41,6 +41,7 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
 | `models` | list of unique model IDs | Model A `dino_vits16` (DINO v1 ViT-S/16); add model B `dinov2_vits14` (DINOv2 ViT-S/14) only while the lens is on |
 | `match_against` | object, optional | Model ID → `probe_id` of the last result the client **applied** for that model (non-empty string), or `null`. Keys for models not requested are ignored. Omitting it or sending `null` means no matching; any other non-object is rejected |
 | `reset_history` | bool, optional (default `false`) | Forget this session's history before processing |
+| `groups` | integer 2–8 or `"auto"`, optional (default `8`) | How many groups K-means makes. `"auto"`: the sidecar tries 2 to 8 and keeps the count with the best silhouette score (cosine) on the patch features. Results still have 8 attention values; unused group IDs are empty (attention 0, absent from the label map) |
 
 K is fixed at 8 in v1. The client keeps the capture's view/projection matrices and capture depth keyed by `probe_id`; they are not sent.
 
