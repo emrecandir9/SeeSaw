@@ -234,6 +234,7 @@ func _ready() -> void:
 	hud.bind_client(client)
 	hud.set_model_ids(MODEL_A, MODEL_B)
 	_build_hints()
+	SeeSawMenuButton.attach(_left, _right)
 	_layout_window()
 	_follow_card(0.0, true)
 	_refresh_details()
@@ -413,7 +414,7 @@ func _build_info() -> void:
 func _build_hints() -> void:
 	var texts := {
 		"right": "Trigger   probe\nA   show / hide result\nB   pin / follow head\nGrip   lens on / off\nStick   up/down paint, left/right lens",
-		"left": "Stick left/right   groups\nStick click   help on / off\nX   camera image\nY   other camera\nMenu   back to menu",
+		"left": "Touch < Menu with your right hand: back to the menu\nStick left/right   groups\nStick click   help on / off\nX   camera image\nY   other camera",
 	}
 	for hand: XRController3D in [_left, _right]:
 		if hand == null:

@@ -15,9 +15,11 @@ import torch
 
 from contract import GRID, IMAGE_SIZE, K, ContractError, ProbeRequest, build_result, ok_body, unavailable
 from processing.grouping import (
+    cluster_from,
     cluster_groups,
     cluster_patches,
     group_attention,
+    live_groups,
     order_centroids,
     pixel_labels,
     relabel_by_height,
@@ -125,7 +127,14 @@ class RealBackend:
         encoder.synchronize()
         t1 = time.perf_counter()
 
-        raw_labels, centroids, _ = cluster_groups(out.features, req.groups, K)
+        # E3: the last probe the client applied for this model (unknown ID = reset). Its groups seed this probe's
+        # K-means (warm start), so groups stay put from probe to probe; "auto" keeps the count it chose first.
+        wanted = req.match_against.get(encoder.model_id)
+        previous = self.history.get(req.session_id, encoder.model_id, wanted) if wanted else None
+        if previous is not None and (req.groups == "auto" or req.groups == live_groups(previous)) and live_groups(previous) >= 2:
+            raw_labels, centroids = cluster_from(out.features, previous, K)
+        else:
+            raw_labels, centroids, _ = cluster_groups(out.features, req.groups, K)
         patch_labels = relabel_by_height(raw_labels.reshape(encoder.grid, encoder.grid), K)
         ordered = order_centroids(raw_labels, patch_labels, centroids)
         t2 = time.perf_counter()
@@ -149,9 +158,7 @@ class RealBackend:
         timings["cluster"] = round((t2 - t1) * 1000, 2)
         timings["assign"] = round((t3 - t2) * 1000 - featup_ms, 2)
 
-        # E3: take over the IDs of the last probe the client applied; unknown ID = reset.
-        wanted = req.match_against.get(encoder.model_id)
-        previous = self.history.get(req.session_id, encoder.model_id, wanted) if wanted else None
+        # E3: take over the IDs of the last probe the client applied.
         matched_to = None
         if previous is not None:
             perm = match_groups(ordered, previous)
