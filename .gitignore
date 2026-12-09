@@ -34,5 +34,3 @@ Thumbs.db
 sidecar/comparison-out/
 build/
 
-# Demo scene props (fetched by tools/fetch_props.py; CREDITS.md stays)
-godot/assets/props/*/
