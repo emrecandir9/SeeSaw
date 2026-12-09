@@ -64,6 +64,11 @@ func _run() -> void:
 		"The square whole-sensor format is preferred")
 	var forward := -(SeeSawCameraProbe.camera_in_head("left").basis.z)
 	check(forward.z < -0.95, "The passthrough camera looks forward: %s" % forward)
+	# Android LENS_POSE_ROTATION rotates device (head) axes into camera axes (x right, y down, z forward): p' = R p.
+	for side: String in ["left", "right"]:
+		var q: Array = SeeSawCameraProbe.CALIBRATION[side].rotation
+		var optical_axis := Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized()) * -(SeeSawCameraProbe.camera_in_head(side).basis.z)
+		check(optical_axis.distance_to(Vector3(0, 0, 1)) < 0.001, "The %s camera's pose follows LENS_POSE_ROTATION (device -> camera): %s" % [side, optical_axis])
 	var camera := probe.source_name != "TEST IMAGE"
 	await RenderingServer.frame_post_draw
 	check(probe.view == SeeSawCameraProbe.LIVE, "Starts live")

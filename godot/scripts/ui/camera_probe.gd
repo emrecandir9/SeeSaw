@@ -400,8 +400,10 @@ static func camera_in_head(side: String, offset_degrees := Vector2.ZERO) -> Tran
 	var calibration: Dictionary = CALIBRATION[side]
 	var q: Array = calibration.rotation
 	var t: Array = calibration.translation
-	# Camera2 camera axes (x right, y down, z forward) -> Godot camera axes: a half turn about X.
-	var basis := Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized()) * Basis(Vector3.RIGHT, PI)
+	# LENS_POSE_ROTATION rotates head axes into camera axes (p_camera = R p_head), so the camera's orientation in
+	# the head is its inverse. Then Camera2 camera axes (x right, y down, z forward) -> Godot camera axes: a half
+	# turn about X.
+	var basis := Basis(Quaternion(q[0], q[1], q[2], q[3]).normalized().inverse()) * Basis(Vector3.RIGHT, PI)
 	basis = basis * Basis.from_euler(Vector3(deg_to_rad(offset_degrees.y), deg_to_rad(-offset_degrees.x), 0))
 	return Transform3D(basis, Vector3(t[0], t[1], t[2]))
 
