@@ -57,6 +57,8 @@ func _ready() -> void:
 		left.button_pressed.connect(func(action: String) -> void:
 			if action == "menu_button":
 				SeeSawLauncher.open(get_tree()))
+		# A visible way back: touch the < Menu button above the left controller with the right one.
+		SeeSawMenuButton.attach(left, main.get_node("XROrigin3D/RightHand"))
 	else:
 		lens.holder = head
 		lens.set_distance(1.3)

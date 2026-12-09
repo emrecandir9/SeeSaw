@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from contract import K, ContractError, parse_request
-from processing.grouping import cluster_groups
+from processing.grouping import cluster_from, cluster_groups, live_groups
 from tests.helpers import metadata, png_bytes, rgb_image
 
 
@@ -53,6 +53,17 @@ def test_auto_finds_the_number_of_clusters():
         labels, centroids, k = cluster_groups(_blobs(count, seed=count), "auto")
         assert k == count, f"{count} blobs gave {k} groups"
         assert labels.max() < count and centroids.shape == (K, 16)
+
+
+@needs_sklearn
+def test_warm_start_keeps_the_groups():
+    first = _blobs(4, seed=3)
+    labels, centroids, _ = cluster_groups(first, 4)
+    # The same scene again, slightly noisier: started from the first probe's groups, every point keeps its group.
+    again = first + np.random.default_rng(9).normal(size=first.shape).astype(np.float32) * 0.2
+    warm, warm_centroids = cluster_from(again, centroids)
+    assert (warm == labels).all()
+    assert warm_centroids.shape == (K, 16) and live_groups(warm_centroids) == 4
 
 
 @needs_sklearn
