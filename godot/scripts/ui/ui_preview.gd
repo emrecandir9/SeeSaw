@@ -37,9 +37,7 @@ func _ready() -> void:
 
 	client = ProbeClient.new()
 	client.allow_mock = true # the HUD labels every mock result as MOCK
-	var endpoint := OS.get_environment("SEESAW_ENDPOINT")
-	if not endpoint.is_empty():
-		client.endpoint = endpoint
+	client.endpoint = SeeSawLauncher.backend_endpoint()
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	main.capture_completed.connect(_on_capture)

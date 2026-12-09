@@ -97,6 +97,32 @@ def pixel_labels(pixels: np.ndarray, patch_labels: np.ndarray, ordered: np.ndarr
     return present[assign_nearest(pixels, ordered[present])].astype(np.uint8).reshape(shape)
 
 
+def cluster_groups(features: np.ndarray, groups: int | str, k_max: int = 8, seed: int = 0) -> tuple[np.ndarray, np.ndarray, int]:
+    """K-means with `groups` clusters, or with "auto" the count from 2 to k_max whose clustering has the best
+    silhouette score (cosine). Returns (labels (N,), centroids (k_max, D) with zero rows for unused IDs, count)."""
+    if groups == "auto":
+        from sklearn.metrics import silhouette_score
+
+        best = None
+        for k in range(2, k_max + 1):
+            labels, centroids = cluster_patches(features, k, seed)
+            if len(np.unique(labels)) < 2:
+                continue
+            score = silhouette_score(features, labels, metric="cosine")
+            if best is None or score > best[0]:
+                best = (score, labels, centroids, k)
+        if best is None:  # a blank image: nothing to separate
+            labels, centroids = cluster_patches(features, 2, seed)
+            best = (0.0, labels, centroids, 2)
+        _, labels, centroids, k = best
+    else:
+        k = int(groups)
+        labels, centroids = cluster_patches(features, k, seed)
+    padded = np.zeros((k_max, centroids.shape[1]), dtype=np.float32)
+    padded[: len(centroids)] = centroids
+    return labels, padded, k
+
+
 def cluster_patches(features: np.ndarray, k: int = 8, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """K-means on patch features. Returns (labels (N,), centroids (k, D))."""
     import warnings

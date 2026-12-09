@@ -6,6 +6,9 @@ signal state_changed(state: String, detail: String)
 @export var endpoint := "http://127.0.0.1:8765/probe"
 @export var timeout_seconds := 15.0 # Provisional until cold/warm lab measurements.
 @export var allow_mock := false
+## How many groups the sidecar makes: 2..8, or "auto" (it picks the count per image). 8 is the API default and
+## is not sent, so older sidecars see the same request as before.
+var groups: Variant = 8
 var state := "idle"
 var last_applied: Dictionary = {}
 var session_id := Crypto.new().generate_random_bytes(16).hex_encode()
@@ -36,6 +39,8 @@ func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array
 		matching[model] = last_applied.get(model)
 	var metadata := {"schema_version": 1, "probe_id": id, "session_id": session_id,
 		"models": models, "match_against": matching, "reset_history": false}
+	if not (groups is int and groups == 8):
+		metadata["groups"] = groups
 	# Duplicate values and Resources so moving/reusing the source cannot change a reply's context.
 	_pending = {"id": id, "models": models.duplicate(), "matching": matching,
 		"context": capture_context.duplicate_deep(Resource.DEEP_DUPLICATE_ALL),

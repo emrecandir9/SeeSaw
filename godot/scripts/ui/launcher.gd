@@ -32,6 +32,18 @@ var _beam: MeshInstance3D
 var _status: Label3D
 var _menu: Node3D
 var _placed := false
+const BACKEND_FILE := "user://seesaw_backend.txt"
+const DEFAULT_ENDPOINT := "http://127.0.0.1:8765/probe"
+
+
+## The sidecar's /probe URL for every mode: SEESAW_ENDPOINT, else the first line of user://seesaw_backend.txt
+## (on the Quest: `tools/quest.sh backend http://<PC address>:8765/probe`, for Wi-Fi without the cable), else
+## 127.0.0.1:8765, which the Quest reaches over USB through `adb reverse tcp:8765 tcp:8765`.
+static func backend_endpoint() -> String:
+	var endpoint := OS.get_environment("SEESAW_ENDPOINT")
+	if endpoint.is_empty() and FileAccess.file_exists(BACKEND_FILE):
+		endpoint = FileAccess.get_file_as_string(BACKEND_FILE).strip_edges().get_slice("\n", 0).strip_edges()
+	return endpoint if not endpoint.is_empty() else DEFAULT_ENDPOINT
 
 
 ## Returns to the start menu from any mode.
@@ -214,7 +226,4 @@ func _check_backend() -> void:
 
 
 static func _health_url() -> String:
-	var endpoint := OS.get_environment("SEESAW_ENDPOINT")
-	if endpoint.is_empty():
-		endpoint = "http://127.0.0.1:8765/probe"
-	return endpoint.trim_suffix("/probe") + "/health"
+	return backend_endpoint().trim_suffix("/probe") + "/health"

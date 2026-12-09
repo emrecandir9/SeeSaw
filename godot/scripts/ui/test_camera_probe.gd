@@ -46,9 +46,16 @@ func _run() -> void:
 	var probe: SeeSawCameraProbe = load("res://scenes/CameraProbe.tscn").instantiate()
 	root.add_child(probe)
 	check(await _until(func() -> bool: return probe.source_ready), "A source is ready (camera or test image)")
-	var board: Node3D = probe._board
-	var to_head: Vector3 = probe._head.global_position - board.global_position
-	check(board.global_basis.z.dot(to_head) > 0.0, "The panels face the user")
+	var window: MeshInstance3D = probe._window
+	var to_head: Vector3 = probe._head.global_position - window.global_position
+	check(window.get_parent() == probe._head, "The window follows the head")
+	check(window.global_basis.z.dot(to_head) > 0.0 and to_head.length() > 1.0, "The window faces the user, in front of the camera")
+	var placement := SeeSawCameraProbe.window_in_camera("left", Vector2i(1280, 1280), Vector4(0, 0, 1, 1), 1.5)
+	check(absf(placement.size.x - 1.5 * 1728.0 / 1157.836) < 0.01, "A full 1280 x 1280 frame spans the sensor's field of view: %s" % placement.size)
+	check(SeeSawCameraProbe._pick_format([{"width": 1280, "height": 960}, {"width": 1280, "height": 1280}, {"width": 1728, "height": 1728}]) == 1,
+		"The square whole-sensor format is preferred")
+	var forward := -(SeeSawCameraProbe.camera_in_head("left").basis.z)
+	check(forward.z < -0.95, "The passthrough camera looks forward: %s" % forward)
 	var camera := probe.source_name != "TEST IMAGE"
 	await RenderingServer.frame_post_draw
 	check(probe.view == SeeSawCameraProbe.LIVE, "Starts live")
@@ -57,6 +64,22 @@ func _run() -> void:
 	check(await probe.probe(), "Probe is sent")
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
 	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
+	check(probe._result_window.visible and probe._result_window.get_parent() == probe, "The result is pinned where it was captured")
+	check(probe.last_groups_b != null and probe._lens_label.visible, "Model B fills the lens")
+	check(probe.last_group_count >= 2 and probe.last_group_count <= 8, "Auto made 2..8 groups: %d" % probe.last_group_count)
+	check(probe._bars.filter(func(bar: MeshInstance3D) -> bool: return bar.visible).size() == probe.last_group_count, "One bar per group used")
+	probe.cycle_groups(1)
+	check(probe.groups == 2 and probe.client.groups == 2, "Groups step from auto to 2")
+	probe.cycle_groups(-1)
+	probe.cycle_groups(-1)
+	check(probe.groups == 8, "And back past auto to 8")
+	probe.cycle_groups(1)
+	var used_map := Image.create(3, 1, false, Image.FORMAT_L8)
+	used_map.set_pixel(1, 0, Color8(5, 0, 0))
+	check(SeeSawCameraProbe.used_groups(used_map) == PackedInt32Array([0, 5]), "Used groups are read from the label map")
+	probe.toggle_follow()
+	check(probe._result_window.get_parent() == probe._head, "The result can follow the head")
+	probe.toggle_follow()
 	var bars: Array = probe._bars
 	var tallest := 0
 	for group in range(8):
