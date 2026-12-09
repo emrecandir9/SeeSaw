@@ -11,21 +11,36 @@ extends Node3D
 ##
 ## The room is the one picked in the start menu (SeeSawLauncher.room), the test room by default.
 ##
+## The info card (SeeSawInfoCard, the same as in the real world) shows the state, the settings, the lens models,
+## the attention per group and the backend, below the line of sight.
+##
 ## Desktop: WASD move, hold right mouse to look, click or Space capture, L lens, F pin the lens,
-## B lens disagreement mode, mouse wheel lens distance, [ ] lens size, R reset, Backspace room picker,
-## M start menu; the < Rooms and < Menu buttons at the top right do the same.
-## Headset: right trigger captures; the left controller holds the lens (trigger toggles, X pins,
-## Y disagreement mode, thumbstick moves and resizes); its menu button returns to the room picker, and
+## B lens disagreement mode, mouse wheel lens distance, [ ] lens size, G groups, H help, R reset,
+## Backspace room picker, M start menu; the < Rooms and < Menu buttons at the top right do the same.
+## Headset, as in the real world: the left controller holds the lens (trigger toggles, X pins, Y disagreement
+## mode, thumbstick moves and resizes, thumbstick click help), the right one probes (trigger) and sets the
+## number of groups (grip); the right thumbstick walks. The left menu button returns to the room picker, and
 ## the < Rooms / < Menu buttons above it (touch them with the right controller) to the picker / start menu.
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dino_vits16"
+const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   only where the models disagree\nStick left/right   lens size\nStick up/down   lens distance\nStick click   help on / off\n< Rooms / < Menu: touch with your right hand"
+const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nStick   walk"
 
 var main: Node3D
 var demo: SeeSawDemoWorld
 var client
 var hud: SeeSawLatencyHUD
+var card: SeeSawInfoCard
 var lens: SeeSawComparisonLens
+var groups: Variant = "auto" # sent with each probe, as in the real world: "auto" or a fixed count 2..8
+var probing := false
+var last_group_count := 0
+var _used := PackedInt32Array()
+var _attention: Array = []
+var _problem := ""
+var _probe_started_usec := 0
+var _last_latency := 0.0
 var backend_models: Array = []
 var _health: HTTPRequest
 
@@ -46,27 +61,38 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels every mock result as MOCK
 	client.endpoint = SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
+	client.groups = groups
 	add_child(client)
 	client.result_ready.connect(_on_result)
+	client.state_changed.connect(_on_state)
 	main.capture_completed.connect(_on_capture)
 
 	var head: Node3D = main.get_node("XROrigin3D/XRCamera3D") if main.xr_active else main.get_node("DesktopHead")
-	hud = load("res://scenes/LatencyHUD.tscn").instantiate()
-	add_child(hud)
-	hud.follow = head
-	hud.bind_client(client)
+	card = SeeSawInfoCard.new()
+	add_child(card)
+	card.head = head
+	card.bind_client(client)
+	hud = card.hud
 	lens = load("res://scenes/ComparisonLens.tscn").instantiate()
 	add_child(lens)
 	lens.attach(demo.overlay, MODEL_A, "")
+	lens.toggled.connect(func(_on: bool) -> void: _refresh_card())
+	lens.disagreement_toggled.connect(func(_on: bool) -> void: _refresh_card())
 	if main.xr_active:
 		var left: XRController3D = main.get_node("XROrigin3D/LeftHand")
 		lens.holder = left
 		lens.bind_controller(left)
+		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
 		left.button_pressed.connect(func(action: String) -> void:
 			if action == "menu_button":
-				SeeSawLauncher.open(get_tree(), "rooms"))
+				SeeSawLauncher.open(get_tree(), "rooms")
+			elif action == "primary_click":
+				card.set_help(not card.help_on))
+		right.button_pressed.connect(func(action: String) -> void:
+			if action == "grip_click":
+				cycle_groups(1))
+		card.add_hints(left, LEFT_HINTS, right, RIGHT_HINTS)
 		# Visible ways back: touch < Rooms or < Menu above the left controller with the right one.
-		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
 		SeeSawMenuButton.attach(left, right, "< Rooms", "rooms", -0.05)
 		SeeSawMenuButton.attach(left, right, "< Menu", "home", 0.05)
 	else:
@@ -74,7 +100,9 @@ func _ready() -> void:
 		lens.set_distance(1.3)
 		lens.set_radius(0.4)
 		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Rooms", "page": "rooms"}, {"text": "< Menu", "page": "home"}])
-	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | R reset | Backspace rooms | M menu | backend %s" % [demo.scenario.capitalize(), client.endpoint]
+	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | G groups | H help | R reset | Backspace rooms | M menu" % demo.scenario.capitalize()
+	card.follow(0.0, true)
+	_refresh_card()
 	_fetch_models()
 
 
@@ -108,9 +136,13 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 	if (not parsed is Dictionary or not parsed.get("models") is Array) and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
 		_fetch_models(client.fallback_endpoint)
 		return
+	card.set_health(parsed if parsed is Dictionary and parsed.get("models") is Array else null, base)
 	if not parsed is Dictionary or not parsed.get("models") is Array:
 		hud.set_status("error", "Error: no sidecar at %s\nStart it in sidecar/, then capture to retry" % client.endpoint)
+		_problem = "The backend did not answer. Start server.py on the PC, then probe again."
+		_refresh_card()
 		return
+	_problem = ""
 	backend_models = parsed.models
 	var model_b := ""
 	for model: Variant in backend_models:
@@ -120,6 +152,7 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 	lens.set_model_ids(MODEL_A, model_b)
 	hud.set_model_ids(MODEL_A, model_b)
 	hud.set_status("ready", "Ready | %s backend, %s | trigger to probe" % [parsed.get("mode", "?"), parsed.get("device", "?")])
+	_refresh_card()
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
@@ -141,16 +174,99 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 	var reason: String = demo.overlay.apply_response(response, context)
 	if not reason.is_empty():
 		push_warning("Overlay refused probe %s: %s" % [probe_id, reason])
+	probing = false
+	_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
+	for item: Dictionary in response.get("results", []):
+		if item.get("model_id") == MODEL_A and item.get("labels") is Image:
+			_used = SeeSawCameraProbe.used_groups(item.labels)
+			_attention = item.get("attention_norm", [])
+			last_group_count = _used.size()
+	_problem = "" if reason.is_empty() else "The result could not be painted: %s" % reason
+	_refresh_card()
 	# Acknowledge only what is really on screen, so matching follows it (docs/api.md).
 	client.acknowledge(probe_id, reason.is_empty())
+
+
+## ProbeClient.state_changed: busy while a probe runs; a probe that ends without a result says why.
+func _on_state(state: String, detail: String) -> void:
+	if state == "requesting":
+		probing = true
+		_problem = ""
+		_probe_started_usec = Time.get_ticks_usec()
+	elif state == "idle" and probing and not detail.begins_with("Applied"):
+		probing = false
+		var lower := detail.to_lower()
+		_problem = "The backend did not answer. Is server.py running on the PC?" if ("transport" in lower or "connect" in lower or "time" in lower) else "The probe failed: %s" % detail
+	elif state == "idle":
+		probing = false
+	_refresh_card()
+
+
+## Steps through auto, 2, 3, ... 8 (direction +1) or back (-1); applies to the next probe.
+func cycle_groups(direction: int) -> void:
+	var choices := SeeSawCameraProbe.GROUP_CHOICES
+	groups = choices[posmod(choices.find(groups) + direction, choices.size())]
+	client.groups = groups
+	_refresh_card()
+
+
+## The info card, worded as in the real world.
+func _refresh_card() -> void:
+	var probe_key := "Pull the right trigger" if main.xr_active else "Click or press Space"
+	var has_result := last_group_count > 0 and demo.overlay.has_layer(SeeSawOverlay.SLOT_A)
+	if probing:
+		card.set_state("Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0), SeeSawInfoCard.COLOR_BUSY,
+			"The transformers are grouping this view.")
+	elif has_result:
+		var hint := "Each color is one group, brighter = more attention."
+		if lens.enabled:
+			hint += " Move the lens with your %s." % ("left hand" if main.xr_active else "mouse wheel")
+		else:
+			hint += " %s turns the lens on." % ("Left trigger" if main.xr_active else "L")
+		card.set_state("%d groups found" % last_group_count, SeeSawInfoCard.COLOR_OK, hint)
+	else:
+		card.set_state("Ready", SeeSawInfoCard.COLOR_TEXT, "%s to see how the transformer groups what you look at." % probe_key)
+	if not _problem.is_empty():
+		card.help.text = _problem
+		card.help.modulate = SeeSawInfoCard.COLOR_ERROR
+	var chips: Array[String] = ["groups %s" % str(groups), "lens %s%s" % ["on" if lens.enabled else "off", ", pinned" if lens.enabled and lens.pinned else ""]]
+	if lens.disagreement:
+		chips.append("only differences")
+	if has_result and _last_latency > 0.0:
+		chips.append("%.2f s" % _last_latency)
+	if not card.help_on:
+		chips.append("stick click: help" if main.xr_active else "H: help")
+	card.set_chips(chips)
+	if has_result:
+		card.show_bars(_attention, _used)
+	else:
+		card.hide_bars()
+	var names := SeeSawInfoCard.MODEL_NAMES
+	if lens.enabled and not lens.model_b.is_empty():
+		card.set_lens_text("Inside the lens: %s\nOutside: %s\n%s" % [names.get(lens.model_b, lens.model_b), names.get(MODEL_A, MODEL_A),
+			"Only where they differ" if lens.disagreement else ("Y" if main.xr_active else "B key") + ": only where they differ"])
+	else:
+		card.set_lens_text("")
+
+
+func _process(_delta: float) -> void:
+	if probing:
+		card.title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.keycode == KEY_R:
+	if event.keycode == KEY_G:
+		cycle_groups(-1 if event.shift_pressed else 1)
+	elif event.keycode == KEY_H:
+		card.set_help(not card.help_on)
+		_refresh_card()
+	elif event.keycode == KEY_R:
 		demo.overlay.reset()
 		client.reset_session()
+		last_group_count = 0
+		_refresh_card()
 	elif event.keycode == KEY_M:
 		SeeSawLauncher.open(get_tree())
 	elif event.keycode == KEY_BACKSPACE:

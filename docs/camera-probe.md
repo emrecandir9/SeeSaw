@@ -8,7 +8,7 @@ In **Real world**, one panel in front of you (in passthrough, so the room stays 
 
 - **LIVE**: the camera's centre square, exactly what will be sent.
 - **PROBING 0.4 s**: that frame, frozen, while the model runs.
-- **RESULT**: the same frame with its 8 groups painted on it, brighter where the model's attention is higher, and one bar per group to the right showing how attention is shared. The latency HUD sits under the bars.
+- **RESULT**: the same frame with its 8 groups painted on it, brighter where the model's attention is higher, and one bar per group on the info card showing how attention is shared. The latency HUD hangs to the right of the card while help is on.
 
 Groups are unsupervised clusters of the model's features (not object labels); the colors are the same as in the virtual room. Painting the groups on the real room itself (stage 2) is future work: it needs camera calibration, timestamp-matched poses and the room mesh.
 
@@ -33,7 +33,21 @@ Everything else is in the repository: the Meta OpenXR plugin (`godot/addons/godo
 3. In Godot, click the **Remote Deploy** button (Android icon, top right) and choose *SeeSaw Quest*. It builds, installs and starts the app (named *SeeSaw*) on the headset, on the menu.
 4. In the headset, allow the camera permission the first time (there may also be an eye-tracking prompt; it can be refused).
 
-Menu: point with the right controller, **trigger** chooses, **B** recentres. Real world: **right trigger** probes, **A** switches between live and the last result, **right thumbstick up/down** sets how strongly the groups are painted, **B** recentres the panel, **X** switches camera (left / right passthrough camera), **left trigger** flips the image if it shows upside down, **left menu button** back to the menu. Desktop: Space probes, Tab live / result, Up/Down paint strength, N camera, V flip, C recentre, M menu. Virtual room: as in [ui.md](ui.md#in-a-quest-3-over-link-no-android-export), plus the **left menu button** back to the menu.
+Menu: point with the right controller, **trigger** chooses, **B** recentres. The backend's state is on a plate above the title: green ready, orange mock, red not reachable.
+
+Both modes use the same controls and the same **info card** (`SeeSawInfoCard`, below the line of sight: state, settings, one hint, the lens models, the attention per group, and the backend with the last probe's times; with help on, the latency HUD hangs to its right). The **left hand holds the lens**, the **right hand probes**:
+
+| | Left controller (lens) | Right controller |
+| --- | --- | --- |
+| Trigger | lens on / off | probe |
+| X / A | pin the lens / pick it up | real world: show / hide the result |
+| Y / B | B only where the models disagree | real world: result pinned / follows the head |
+| Grip | | number of groups (auto, 2..8) |
+| Thumbstick | left/right lens size; virtual room: up/down lens distance | real world: up/down paint strength; virtual room: walk |
+| Thumbstick click | help on / off (controller labels, latency HUD) | real world: camera image in the window (alignment check; the right thumbstick then nudges it) |
+| Menu button / < Menu | start menu (virtual room: room picker) | |
+
+Desktop, both modes: Space or click probes, L lens, F pin lens, B disagreement, [ ] lens size, G groups, H help, M menu. Real world also: the mouse aims the lens, Tab live / result, P result pinned / follows, Up/Down paint strength, K camera image, N camera, V flip. Virtual room also: WASD, right mouse look, wheel lens distance, R reset, Backspace room picker.
 
 ### Quest on another computer (for example a MacBook), Godot and the sidecar on a remote GPU machine
 
