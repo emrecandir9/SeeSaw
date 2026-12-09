@@ -4,6 +4,9 @@ signal result_ready(probe_id: String, response: Dictionary, capture_context: Dic
 signal state_changed(state: String, detail: String)
 
 @export var endpoint := "http://127.0.0.1:8765/probe"
+## Tried with the same probe when endpoint cannot be connected to (for example the cable is unplugged and this
+## is the PC's Wi-Fi address). Every probe tries endpoint first.
+var fallback_endpoint := ""
 @export var timeout_seconds := 15.0 # Provisional until cold/warm lab measurements.
 @export var allow_mock := false
 ## How many groups the sidecar makes: 2..8, or "auto" (it picks the count per image). 8 is the API default and
@@ -51,6 +54,17 @@ func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array
 	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"image\"; filename=\"capture.png\"\r\nContent-Type: image/png\r\n\r\n" % boundary).to_utf8_buffer())
 	body.append_array(rgb_png)
 	body.append_array(("\r\n--%s--\r\n" % boundary).to_utf8_buffer())
+	var headers := PackedStringArray(["Content-Type: multipart/form-data; boundary=" + boundary])
+	if not mock_scenario.is_empty():
+		headers.append("X-Mock-Scenario: " + mock_scenario)
+	_pending["headers"] = headers
+	_pending["body"] = body
+	_set_state("requesting", id)
+	if not _send(endpoint):
+		return ""
+	return id
+
+func _send(url: String) -> bool:
 	_request = HTTPRequest.new()
 	_request.use_threads = true
 	_request.timeout = timeout_seconds
@@ -58,15 +72,11 @@ func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array
 	_request.max_redirects = 0
 	add_child(_request)
 	_request.request_completed.connect(_completed.bind(_generation))
-	_set_state("requesting", id)
-	var headers := PackedStringArray(["Content-Type: multipart/form-data; boundary=" + boundary])
-	if not mock_scenario.is_empty():
-		headers.append("X-Mock-Scenario: " + mock_scenario)
-	var error := _request.request_raw(endpoint, headers, HTTPClient.METHOD_POST, body)
+	var error := _request.request_raw(url, _pending.headers, HTTPClient.METHOD_POST, _pending.body)
 	if error != OK:
 		_fail("Could not start request: %s" % error)
-		return ""
-	return id
+		return false
+	return true
 
 func _process(_delta: float) -> void:
 	if state == "requesting" and Time.get_ticks_usec() >= _deadline_usec:
@@ -74,6 +84,12 @@ func _process(_delta: float) -> void:
 
 func _completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, generation: int) -> void:
 	if generation != _generation or state != "requesting":
+		return
+	if result in [HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR] and not fallback_endpoint.is_empty() and not _pending.has("retried"):
+		_pending["retried"] = true
+		_generation += 1
+		_dispose_request()
+		_send(fallback_endpoint)
 		return
 	if Time.get_ticks_usec() >= _deadline_usec or result != HTTPRequest.RESULT_SUCCESS or code != 200:
 		_fail("Request failed or expired (transport %d, HTTP %d)" % [result, code])

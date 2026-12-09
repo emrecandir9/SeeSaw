@@ -224,6 +224,7 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels mock results as MOCK
 	client.groups = groups
 	client.endpoint = endpoint if not endpoint.is_empty() and OS.get_environment("SEESAW_ENDPOINT").is_empty() else SeeSawLauncher.backend_endpoint()
+	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	client.state_changed.connect(_on_state)

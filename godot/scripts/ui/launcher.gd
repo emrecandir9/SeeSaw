@@ -70,6 +70,15 @@ static func backend_endpoint() -> String:
 	return endpoint if not endpoint.is_empty() else DEFAULT_ENDPOINT
 
 
+## Where probes go when backend_endpoint() does not answer: the second line of user://seesaw_backend.txt, for
+## example the PC's Wi-Fi address while the first line keeps the cable (127.0.0.1 through adb reverse).
+static func fallback_endpoint() -> String:
+	if not OS.get_environment("SEESAW_ENDPOINT").is_empty() or not FileAccess.file_exists(BACKEND_FILE):
+		return ""
+	var lines := FileAccess.get_file_as_string(BACKEND_FILE).strip_edges().split("\n")
+	return lines[1].strip_edges() if lines.size() > 1 else ""
+
+
 ## Returns to the start menu from any mode: page "home" (virtual room / real world) or "rooms" (the room picker).
 static func open(tree: SceneTree, to_page := "home") -> void:
 	_next_page = to_page
@@ -323,7 +332,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Shows whether the sidecar answers, and in which mode, before a mode is chosen.
-func _check_backend() -> void:
+func _check_backend(base: String = backend_endpoint()) -> void:
 	var request := HTTPRequest.new()
 	request.timeout = 3.0
 	add_child(request)
@@ -332,12 +341,15 @@ func _check_backend() -> void:
 		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
 		var lines := _status.text.split("\n")
 		if parsed is Dictionary:
-			lines[1] = "Backend: %s, %s, models %s" % [parsed.get("mode", "?"), parsed.get("device", "?"), ", ".join(PackedStringArray(parsed.get("models", [])))]
+			lines[1] = "Backend: %s, %s, models %s (%s)" % [parsed.get("mode", "?"), parsed.get("device", "?"), ", ".join(PackedStringArray(parsed.get("models", []))), base.get_slice("/", 2)]
+		elif base != fallback_endpoint() and not fallback_endpoint().is_empty():
+			_check_backend(fallback_endpoint())
+			return
 		else:
-			lines[1] = "Backend: not reachable at %s (start sidecar/server.py; on the Quest: adb reverse tcp:8765 tcp:8765)" % _health_url()
+			lines[1] = "Backend: not reachable at %s (start sidecar/server.py; on the Quest: adb reverse tcp:8765 tcp:8765)" % _health_url(base)
 		_status.text = "\n".join(lines))
-	request.request(_health_url())
+	request.request(_health_url(base))
 
 
-static func _health_url() -> String:
-	return backend_endpoint().trim_suffix("/probe") + "/health"
+static func _health_url(base: String) -> String:
+	return base.trim_suffix("/probe") + "/health"
