@@ -38,6 +38,7 @@ func _ready() -> void:
 	client = ProbeClient.new()
 	client.allow_mock = true # the HUD labels every mock result as MOCK
 	client.endpoint = SeeSawLauncher.backend_endpoint()
+	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	main.capture_completed.connect(_on_capture)
@@ -68,21 +69,24 @@ func _ready() -> void:
 
 
 ## Asks the sidecar which models it serves: model B is the first one that is not model A.
-func _fetch_models() -> void:
+func _fetch_models(base: String = client.endpoint) -> void:
 	if is_instance_valid(_health):
 		return
 	_health = HTTPRequest.new()
 	_health.timeout = 3.0
 	add_child(_health)
-	_health.request_completed.connect(_on_health)
-	if _health.request(client.endpoint.trim_suffix("/probe") + "/health") != OK:
-		_on_health(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray())
+	_health.request_completed.connect(_on_health.bind(base))
+	if _health.request(base.trim_suffix("/probe") + "/health") != OK:
+		_on_health(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray(), base)
 
 
-func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, base: String = client.endpoint) -> void:
 	_health.queue_free()
 	_health = null
 	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
+	if (not parsed is Dictionary or not parsed.get("models") is Array) and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
+		_fetch_models(client.fallback_endpoint)
+		return
 	if not parsed is Dictionary or not parsed.get("models") is Array:
 		hud.set_status("error", "Error: no sidecar at %s\nStart it in sidecar/, then capture to retry" % client.endpoint)
 		return

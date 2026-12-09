@@ -55,7 +55,9 @@ tools/quest.sh install                  # installs build/seesaw-quest.apk, conne
 
 or start the Godot editor with `ANDROID_ADB_SERVER_PORT=15037` and use **Remote Deploy** as above, then `tools/quest.sh connect`. Open the tunnel **before** starting the editor or the script: an adb that finds no server starts its own on that port and blocks the tunnel (the script checks for this). `tools/quest.sh logs` follows the app's log.
 
-Over Wi-Fi instead of USB: run the backend with `--host 0.0.0.0`, open `scenes/CameraProbe.tscn`, and set the root node's *Endpoint* to `http://<PC address>:8765/probe`. The PC firewall must allow port 8765. (The virtual room and the menu's backend check use 127.0.0.1:8765, so USB with `adb reverse` is the simple path.)
+Over Wi-Fi instead of USB: run the backend with `--host 0.0.0.0` (or, with the sidecar on a remote GPU machine, bind the ssh tunnel to the PC's Wi-Fi address: `-L <PC address>:8765:127.0.0.1:8765`), then `tools/quest.sh backend http://<PC address>:8765/probe`. The PC firewall must allow port 8765, and the Wi-Fi network must let devices reach each other.
+
+Cable first, Wi-Fi when it is unplugged: `tools/quest.sh backend usb http://<PC address>:8765/probe`. Every probe (and the menu's and virtual room's backend check) tries the cable address first and, when nothing answers there, sends the same request to the Wi-Fi address. After plugging the cable back in, run `tools/quest.sh connect` again: the headset drops `adb reverse` when it is unplugged.
 
 ## How it works
 
