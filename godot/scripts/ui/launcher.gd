@@ -1,29 +1,53 @@
 class_name SeeSawLauncher
 extends Node3D
-## Start menu (owner: Yernur): choose the virtual room or the real world. It is the first scene of the
-## SeeSaw Quest app and works on the desktop and over Link too. Every mode returns here with the left
-## controller's menu button or M (`SeeSawLauncher.open(get_tree())`).
+## Start menu (owner: Yernur): choose the virtual room or the real world; the virtual room then opens a second
+## page to pick one of the DemoWorld rooms, each shown with a preview picture. It is the first scene of the SeeSaw
+## Quest app and works on the desktop and over Link too. Every mode comes back here: `SeeSawLauncher.open(tree)`
+## opens the first page, `SeeSawLauncher.open(tree, "rooms")` the room picker.
 ##
 ## Headset: point at a card with the right controller and pull the trigger; B recentres the cards.
-## Desktop: click a card, or press 1 / 2.
+## Desktop: click a card, or press its number; Backspace or Esc goes back a page.
 
 signal selected(scene: String)
 
 const PATH := "res://scenes/Launcher.tscn"
+const ROOM_SCENE := "res://scenes/UIPreview.tscn"
 const MODES: Array[Dictionary] = [
-	{"title": "Virtual room", "scene": "res://scenes/UIPreview.tscn",
-		"detail": "Probe the demo room: groups painted on\nits surfaces, comparison lens, latency HUD"},
+	{"title": "Virtual room", "scene": ROOM_SCENE,
+		"detail": "Pick one of 4 rooms and probe it: groups\npainted on its surfaces, comparison lens"},
 	{"title": "Real world", "scene": "res://scenes/CameraProbe.tscn",
 		"detail": "Probe the Quest camera: live frame,\ngroups x attention panel, latency HUD"},
 ]
+## The rooms of the second page, in SeeSawSceneBuilder.NAMES order. Previews: scripts/ui/render_room_previews.gd.
+const ROOMS: Array[Dictionary] = [
+	{"scenario": "test_room", "title": "Test room", "detail": "Simple shapes, clear colours"},
+	{"scenario": "living_room", "title": "Living room", "detail": "Sofa, armchairs, shelves, TV"},
+	{"scenario": "saloon", "title": "Saloon", "detail": "Wooden bar, chairs, barrels"},
+	{"scenario": "street", "title": "Street", "detail": "Outdoor alley, pipes, barriers"},
+]
+const PREVIEWS := "res://assets/previews/%s.png"
 const CARD := Vector2(0.52, 0.34)
+const ROOM_CARD := Vector2(0.46, 0.34)
+const BACK_CARD := Vector2(0.2, 0.07)
 const COLOR_CARD := Color(0.12, 0.14, 0.19)
 const COLOR_HOVER := Color(0.2, 0.36, 0.55)
+const COLOR_BACK := Color(0.2, 0.22, 0.28)
+
+## The room the virtual room opens (a SeeSawSceneBuilder name); set by the room picker, kept between scenes.
+static var room := ""
+## The page the next launcher opens on ("home" or "rooms"), set by open().
+static var _next_page := "home"
 
 ## False keeps the scene (tests); true switches to the chosen mode.
 @export var change_scene := true
 
+## "home" (virtual room / real world) or "rooms" (the room picker).
+var page := "home"
+## The clickable quads of the current page, and what each one does.
 var cards: Array[MeshInstance3D] = []
+var _actions: Array[Callable] = []
+var _colors: Array[Color] = []
+var _page_root: Node3D
 var hovered := -1
 var xr_active := false
 var _head: Node3D
@@ -46,8 +70,9 @@ static func backend_endpoint() -> String:
 	return endpoint if not endpoint.is_empty() else DEFAULT_ENDPOINT
 
 
-## Returns to the start menu from any mode.
-static func open(tree: SceneTree) -> void:
+## Returns to the start menu from any mode: page "home" (virtual room / real world) or "rooms" (the room picker).
+static func open(tree: SceneTree, to_page := "home") -> void:
+	_next_page = to_page
 	tree.change_scene_to_file.call_deferred(PATH)
 
 
@@ -94,34 +119,110 @@ func _ready() -> void:
 func _build_menu() -> void:
 	_menu = Node3D.new()
 	add_child(_menu)
-	var title := _label("SeeSaw: probe a vision transformer", 40, Vector3(0, CARD.y * 0.5 + 0.12, 0))
-	title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	for index in range(MODES.size()):
-		var mode: Dictionary = MODES[index]
-		var quad := QuadMesh.new()
-		quad.size = CARD
-		var card := MeshInstance3D.new()
-		card.mesh = quad
-		card.material_override = _unshaded(COLOR_CARD)
-		card.position = Vector3((index - 0.5) * (CARD.x + 0.06), 0, 0)
-		_menu.add_child(card)
-		cards.append(card)
-		var heading := _label("%d  %s" % [index + 1, mode.title], 44, card.position + Vector3(0, 0.07, 0.002))
-		heading.modulate = Color(1, 1, 1)
-		_label(mode.detail, 30, card.position + Vector3(0, -0.06, 0.002))
-	_status = _label("", 30, Vector3(0, -CARD.y * 0.5 - 0.05, 0))
+	_status = _label("", 30, Vector3.ZERO, _menu)
 	_status.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_status.text = ("Point with the right controller, trigger to choose | B recentres" if xr_active else "Click a card or press 1 / 2") + "\nBackend: checking"
+	_status.text = "\nBackend: checking"
+	var first := _next_page
+	_next_page = "home"
+	show_page(first)
 
 
-func _label(text: String, size: int, at: Vector3) -> Label3D:
+## Replaces the cards with those of `to_page`: "home" or "rooms".
+func show_page(to_page: String) -> void:
+	page = to_page if to_page == "rooms" else "home"
+	if is_instance_valid(_page_root):
+		_menu.remove_child(_page_root)
+		_page_root.queue_free()
+	_page_root = Node3D.new()
+	_menu.add_child(_page_root)
+	cards.clear()
+	_actions.clear()
+	_colors.clear()
+	hovered = -1
+	var bottom: float
+	if page == "home":
+		var title := _label("SeeSaw: probe a vision transformer", 40, Vector3(0, CARD.y * 0.5 + 0.12, 0))
+		title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		for index in range(MODES.size()):
+			var mode: Dictionary = MODES[index]
+			var at := Vector3((index - 0.5) * (CARD.x + 0.06), 0, 0)
+			var action: Callable = show_page.bind("rooms") if mode.scene == ROOM_SCENE else _open_scene.bind(mode.scene)
+			_add_card(at, CARD, COLOR_CARD, action)
+			_label("%d  %s" % [index + 1, mode.title], 44, at + Vector3(0, 0.07, 0.002)).modulate = Color(1, 1, 1)
+			_label(mode.detail, 30, at + Vector3(0, -0.06, 0.002))
+		bottom = -CARD.y * 0.5 - 0.05
+	else:
+		var gap := 0.04
+		var top := ROOM_CARD.y + gap * 0.5
+		var title := _label("Choose a room", 44, Vector3(0, top + 0.1, 0))
+		title.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		for index in range(ROOMS.size()):
+			var info: Dictionary = ROOMS[index]
+			var at := Vector3((index % 2 - 0.5) * (ROOM_CARD.x + gap), (0.5 - index / 2) * (ROOM_CARD.y + gap), 0)
+			_add_card(at, ROOM_CARD, COLOR_CARD, choose_room.bind(info.scenario))
+			_add_preview(info.scenario, at + Vector3(0, 0.04, 0.002))
+			var name_label := _label("%d  %s" % [index + 1, info.title], 36, at + Vector3(-ROOM_CARD.x * 0.5 + 0.02, -0.115, 0.002))
+			name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			name_label.modulate = Color(1, 1, 1)
+			var detail := _label(info.detail, 26, at + Vector3(-ROOM_CARD.x * 0.5 + 0.02, -0.148, 0.002))
+			detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		# Back to the first page: top left, beside the title.
+		var back_at := Vector3(-ROOM_CARD.x - gap * 0.5 + BACK_CARD.x * 0.5, top + 0.1 + BACK_CARD.y * 0.5, 0)
+		_add_card(back_at, BACK_CARD, COLOR_BACK, show_page.bind("home"))
+		_label("< Back", 36, back_at + Vector3(0, 0, 0.002)).modulate = Color(1, 1, 1)
+		bottom = -top - 0.04
+	_status.position = Vector3(0, bottom, 0)
+	var lines := _status.text.split("\n")
+	lines[0] = _hint()
+	_status.text = "\n".join(lines)
+
+
+func _hint() -> String:
+	if page == "rooms":
+		return "Point with the right controller, trigger to choose | B recentres" if xr_active else "Click a room or press 1-4 | Backspace: back"
+	return "Point with the right controller, trigger to choose | B recentres" if xr_active else "Click a card or press 1 / 2"
+
+
+func _add_card(at: Vector3, size: Vector2, color: Color, action: Callable) -> MeshInstance3D:
+	var quad := QuadMesh.new()
+	quad.size = size
+	var card := MeshInstance3D.new()
+	card.mesh = quad
+	card.material_override = _unshaded(color)
+	card.position = at
+	_page_root.add_child(card)
+	cards.append(card)
+	_actions.append(action)
+	_colors.append(color)
+	return card
+
+
+## The room's preview picture, 16:9, or a placeholder when it has not been rendered.
+func _add_preview(scenario: String, at: Vector3) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(ROOM_CARD.x - 0.04, (ROOM_CARD.x - 0.04) * 9.0 / 16.0)
+	var picture := MeshInstance3D.new()
+	picture.mesh = quad
+	var material := _unshaded(Color(0.06, 0.07, 0.1))
+	var path := PREVIEWS % scenario
+	if ResourceLoader.exists(path):
+		material.albedo_color = Color(1, 1, 1)
+		material.albedo_texture = load(path)
+	else:
+		_label("no preview", 28, at + Vector3(0, 0, 0.002))
+	picture.material_override = material
+	picture.position = at
+	_page_root.add_child(picture)
+
+
+func _label(text: String, size: int, at: Vector3, parent: Node3D = null) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font_size = size
 	label.pixel_size = 0.0008
 	label.outline_size = 6
 	label.position = at
-	_menu.add_child(label)
+	(parent if parent != null else _page_root).add_child(label)
 	return label
 
 
@@ -153,7 +254,8 @@ func card_at(origin: Vector3, direction: Vector3) -> int:
 		if distance <= 0.0:
 			continue
 		var local := card.global_transform.affine_inverse() * (origin + direction * distance)
-		if absf(local.x) <= CARD.x * 0.5 and absf(local.y) <= CARD.y * 0.5:
+		var size := (card.mesh as QuadMesh).size
+		if absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5:
 			return index
 	return -1
 
@@ -163,13 +265,23 @@ func _set_hovered(index: int) -> void:
 		return
 	hovered = index
 	for i in range(cards.size()):
-		(cards[i].material_override as StandardMaterial3D).albedo_color = COLOR_HOVER if i == hovered else COLOR_CARD
+		(cards[i].material_override as StandardMaterial3D).albedo_color = COLOR_HOVER if i == hovered else _colors[i]
 
 
+## Does what card `index` of the current page does (rooms page: 0-3 are the rooms, 4 is Back).
 func select(index: int) -> void:
-	if index < 0 or index >= MODES.size():
+	if index < 0 or index >= _actions.size():
 		return
-	var scene: String = MODES[index].scene
+	_actions[index].call()
+
+
+## Opens the virtual room in `scenario` (a SeeSawSceneBuilder name).
+func choose_room(scenario: String) -> void:
+	room = scenario
+	_open_scene(ROOM_SCENE)
+
+
+func _open_scene(scene: String) -> void:
 	selected.emit(scene)
 	if change_scene:
 		get_tree().change_scene_to_file.call_deferred(scene)
@@ -202,10 +314,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventMouseButton:
 			select(hovered)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_1:
-			select(0)
-		elif event.keycode == KEY_2:
-			select(1)
+		var number: int = event.keycode - KEY_1
+		var choices := ROOMS.size() if page == "rooms" else MODES.size()
+		if number >= 0 and number < choices:
+			select(number)
+		elif page == "rooms" and (event.keycode == KEY_BACKSPACE or event.keycode == KEY_ESCAPE):
+			show_page("home")
 
 
 ## Shows whether the sidecar answers, and in which mode, before a mode is chosen.

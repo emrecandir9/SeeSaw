@@ -2,7 +2,7 @@
 
 Owner: Yernur. Binding plan: [v2, 25 November 2026](plan/SeeSaw_Implementation_Plan_v2.pdf), page 12 (Quest camera feed), page 11 (CAM row). Made a required feature on 2 Dec 2026 (it was optional in the plan).
 
-The app starts on a **menu with two modes**: **Virtual room** (the demo room: groups painted on its surfaces, comparison lens, HUD; `UIPreview.tscn`) and **Real world** (`CameraProbe.tscn`). Point at a card with the right controller and pull the trigger; the **left menu button** returns to the menu from either mode. The menu is the project's main scene, so on the desktop just press **Play** (F5): click a card or press 1 / 2, and **M** returns to the menu. Gloria's G1 capture harness is still there: open `scenes/MainXR.tscn` and press F6.
+The app starts on a **menu with two modes**: **Virtual room** (`UIPreview.tscn`: groups painted on the room's surfaces, comparison lens, HUD) and **Real world** (`CameraProbe.tscn`). **Virtual room** then opens a **room picker**: four cards with a preview picture and a name (Test room, Living room, Saloon, Street) and a **< Back** card. Point at a card with the right controller and pull the trigger. Inside a room, touch **< Rooms** or **< Menu** above the left controller with the right controller to go back to the picker or the first page (the left menu button also returns to the picker); the real world has **< Menu**. The menu is the project's main scene, so on the desktop just press **Play** (F5): click a card or press its number, Backspace goes back a page; in a room the **< Rooms** / **< Menu** buttons at the top right, Backspace and **M** do the same. The Living room, Saloon and Street need their CC0 props: run `python tools/fetch_props.py` once before building. The previews are `godot/assets/previews/*.png`; rerender them after changing a scene with `godot --path godot --script res://scripts/ui/render_room_previews.gd` (needs a window). Gloria's G1 capture harness is still there: open `scenes/MainXR.tscn` and press F6.
 
 In **Real world**, one panel in front of you (in passthrough, so the room stays visible) has three states:
 
@@ -66,7 +66,7 @@ Over Wi-Fi instead of USB: run the backend with `--host 0.0.0.0`, open `scenes/C
 | Crop | A 224 × 224 `SubViewport` draws the centre square of the frame through a shader (YCbCr → RGB when needed, the feed's own transform, optional flip). Those exact pixels are shown live and sent. |
 | Probe | The G2 `ProbeClient`, model A, unchanged `/probe` API. |
 | Display | One panel: a shader shows the live square, or the probed frame mixed with the groups (paint strength adjustable). Groups use the overlay's palette, darker where attention is lower (the overlay's 0.3 floor); bars show attention per group. A shown result is acknowledged as applied, so matching follows what is on screen. |
-| Menu | `Launcher.tscn` hit-tests the controller ray against the two cards (no physics), shows the backend's `/health`, and switches scene. Leaving the real world turns passthrough off again. |
+| Menu | `Launcher.tscn` hit-tests the controller ray against the cards of the current page (no physics), shows the backend's `/health`, and switches scene; the chosen room is kept in `SeeSawLauncher.room` for `UIPreview`, which starts at the room's start position. Leaving the real world turns passthrough off again. |
 | Desktop | Without a camera (desktop, Link, CI), a fixture photo is used instead, labeled **TEST IMAGE, not a camera**, so the loop can still be tested. |
 
 Project and export changes (reviewed with Gloria, who owns `project.godot` and the Android export):
@@ -81,7 +81,7 @@ python tools/test_ui_loop.py --godot <godot> --test camera [--shots DIR]
 godot --path godot --script res://scripts/ui/test_launcher.gd
 ```
 
-It starts the mock sidecar and runs `test_camera_probe.gd`: centre-crop and format choice, group colors and attention dimming, the panel facing the user, live → probing → result, the tallest bar on the group with the most attention, live/result toggle, paint strength clamped, the sent pixels equal to the image (not flipped), the HUD applied, matching history advanced. Point `SEESAW_ENDPOINT` at a real sidecar and run the script directly to check the real model. `test_launcher.gd`: the ray hits each card and nothing else, the cards face the user, keys choose, and a real round trip menu → Real world → M → menu → Virtual room → M → menu.
+It starts the mock sidecar and runs `test_camera_probe.gd`: centre-crop and format choice, group colors and attention dimming, the panel facing the user, live → probing → result, the tallest bar on the group with the most attention, live/result toggle, paint strength clamped, the sent pixels equal to the image (not flipped), the HUD applied, matching history advanced. Point `SEESAW_ENDPOINT` at a real sidecar and run the script directly to check the real model. `test_launcher.gd`: the ray hits each card and nothing else, the cards face the user, keys choose, the room picker shows four previews and a working Back card, and a real round trip menu → Real world → M → menu → Virtual room → Living room → Backspace → picker → M → menu.
 
 ## Evidence
 
