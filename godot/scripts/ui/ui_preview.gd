@@ -9,10 +9,14 @@ extends Node3D
 ## http://127.0.0.1:8765/probe unless SEESAW_ENDPOINT says otherwise. In a headset, run the same scene
 ## with --xr-mode on (see docs/ui.md).
 ##
+## The room is the one picked in the start menu (SeeSawLauncher.room), the test room by default.
+##
 ## Desktop: WASD move, hold right mouse to look, click or Space capture, L lens, F pin the lens,
-## B lens disagreement mode, mouse wheel lens distance, [ ] lens size, R reset, M start menu.
+## B lens disagreement mode, mouse wheel lens distance, [ ] lens size, R reset, Backspace room picker,
+## M start menu; the < Rooms and < Menu buttons at the top right do the same.
 ## Headset: right trigger captures; the left controller holds the lens (trigger toggles, X pins,
-## Y disagreement mode, thumbstick moves and resizes); its menu button returns to the start menu.
+## Y disagreement mode, thumbstick moves and resizes); its menu button returns to the room picker, and
+## the < Rooms / < Menu buttons above it (touch them with the right controller) to the picker / start menu.
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dino_vits16"
@@ -31,7 +35,10 @@ func _ready() -> void:
 	main.calibration_enabled = false
 	add_child(main)
 	demo = load("res://scenes/DemoWorld.tscn").instantiate()
+	if SeeSawSceneBuilder.NAMES.has(SeeSawLauncher.room):
+		demo.scenario = SeeSawLauncher.room
 	main.get_node("WorldSlot").add_child(demo)
+	_go_to_start()
 	demo.attach_capture_rig(main.get_node("CaptureRig"))
 	demo.attach_aim_source(main)
 
@@ -57,15 +64,29 @@ func _ready() -> void:
 		lens.bind_controller(left)
 		left.button_pressed.connect(func(action: String) -> void:
 			if action == "menu_button":
-				SeeSawLauncher.open(get_tree()))
-		# A visible way back: touch the < Menu button above the left controller with the right one.
-		SeeSawMenuButton.attach(left, main.get_node("XROrigin3D/RightHand"))
+				SeeSawLauncher.open(get_tree(), "rooms"))
+		# Visible ways back: touch < Rooms or < Menu above the left controller with the right one.
+		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
+		SeeSawMenuButton.attach(left, right, "< Rooms", "rooms", -0.05)
+		SeeSawMenuButton.attach(left, right, "< Menu", "home", 0.05)
 	else:
 		lens.holder = head
 		lens.set_distance(1.3)
 		lens.set_radius(0.4)
-	main.get_node("Debug/Instructions").text = "Virtual room | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | R reset | M menu | backend " + client.endpoint
+		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Rooms", "page": "rooms"}, {"text": "< Menu", "page": "home"}])
+	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | R reset | Backspace rooms | M menu | backend %s" % [demo.scenario.capitalize(), client.endpoint]
 	_fetch_models()
+
+
+## Puts the user at the room's start position, facing its start direction.
+func _go_to_start() -> void:
+	var facing := Basis(Vector3.UP, deg_to_rad(demo.start_yaw_deg))
+	if main.xr_active:
+		main.get_node("XROrigin3D").global_transform = Transform3D(facing, Vector3(demo.start_position.x, 0.0, demo.start_position.z))
+		return
+	var head: Camera3D = main.get_node("DesktopHead")
+	head.global_transform = Transform3D(facing, demo.start_position)
+	main.set("_pitch", 0.0)
 
 
 ## Asks the sidecar which models it serves: model B is the first one that is not model A.
@@ -132,3 +153,5 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		client.reset_session()
 	elif event.keycode == KEY_M:
 		SeeSawLauncher.open(get_tree())
+	elif event.keycode == KEY_BACKSPACE:
+		SeeSawLauncher.open(get_tree(), "rooms")

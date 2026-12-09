@@ -14,7 +14,7 @@ Open `godot/project.godot` in Godot 4.7.2, open `scenes/DemoWorldViewer.tscn` an
 | --- | --- |
 | `godot/scenes/DemoWorld.tscn`, `scripts/overlay/demo_world.gd` | The environment. `scenario` selects the primitive test room (default) or one of the three prop scenes below. Child nodes `Overlay` and `CaptureDepth`. |
 | `scripts/overlay/scene_builder.gd`, `scene_props.gd` | The three evaluation scenes and the loader that places real CC0 props with collision on the real mesh. |
-| `tools/fetch_props.py` | Downloads the props (Poly Haven, CC0) into `godot/assets/props/`. |
+| `tools/fetch_props.py` | Downloads the props (Poly Haven, CC0) into `godot/assets/props/` (they are also committed). |
 | `godot/scripts/overlay/capture_depth_provider.gd` (`SeeSawCaptureDepth`) | Same-frame capture depth, the interface Gloria documented in [g1-capture.md](g1-capture.md). |
 | `godot/scripts/overlay/overlay_controller.gd` (`SeeSawOverlay`) | Applies a response to the surfaces, aimed-group highlight, reset. |
 | `godot/shaders/seesaw_overlay.gdshader` | The overlay (`material_overlay`). |
@@ -33,7 +33,7 @@ The plan asks for scenes like the paper's Fig. 1 (a modern living room, a saloon
 | `saloon` | Bar with stools and stock, barrels, card and round tables with chairs, chandeliers | 49 | 201 k | roof posts, bar, tables |
 | `street` | Brick alley: road barriers, shutters, pipes, hydrant, payphone, trash cans, lamp post, neon signs, open sky | 73 | 360 k | road barriers, lamp post, hydrant |
 
-- **Fetch the props once**: `python tools/fetch_props.py` (about 115 MB at 1k textures; `--dry-run` prints the size). They are not committed: 115 MB would live in the repository history forever. Then open the project once in the editor (or run `godot --headless --path godot --import`) so Godot imports them. Without the props a scene still builds, with the missing ones listed in a warning and in `DemoWorld.missing_props`.
+- **The props are committed** (about 115 MB at 1k textures), so the rooms are furnished right after cloning and in every APK. `python tools/fetch_props.py` downloads them again (`--resolution 2k` for sharper textures, `--dry-run` prints the size); then open the project once in the editor (or run `godot --headless --path godot --import`) so Godot imports them. Without the props a scene still builds, with the missing ones listed in a warning and in `DemoWorld.missing_props`.
 - **Choose a scene**: `scenario` on `DemoWorld`, `demo.set_scenario("saloon")` at run time (clears the overlay), the environment variable `SEESAW_SCENE=saloon` (only while `scenario` is left at its default, so tests that ask for a scene by name are never overridden), or **N** in the viewer. Each scene has a `start_position` and `start_yaw_deg` for the viewer or the assembly to use.
 - **Add another scene** (for example a CC-BY Sketchfab model of the paper): put its meshes under `demo.geometry`, add collision, and call `demo.overlay.register_surfaces(node)`. Alpha-tested leaves are painted and depth-tested as opaque surfaces (the depth pass is opaque); glass is a surface too.
 - Glass-like props (picture glass, lantern glass) are blended in the base render but opaque in the depth pass. They hold the overlay like any surface.

@@ -235,7 +235,10 @@ func _ready() -> void:
 	hud.bind_client(client)
 	hud.set_model_ids(MODEL_A, MODEL_B)
 	_build_hints()
-	SeeSawMenuButton.attach(_left, _right)
+	if xr_active:
+		SeeSawMenuButton.attach(_left, _right)
+	else:
+		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Menu", "page": "home"}])
 	_layout_window()
 	_follow_card(0.0, true)
 	_refresh_details()
