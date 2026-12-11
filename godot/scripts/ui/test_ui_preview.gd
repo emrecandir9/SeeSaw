@@ -176,6 +176,14 @@ func _run() -> void:
 	check(preview.hud.probes_shown == probes_at_tab and preview.client.state == "idle", "And does not probe")
 	preview.card.set_hovered_tab("")
 	check(await _probe(), "Away from the tabs the trigger probes again")
+	# In the rooms the right hand also draws the orange aiming beam, which runs on to the room behind the card.
+	# Over a card tab it hides, so only the short line to the tab shows, as in the real world.
+	var tab_centre: Vector3 = preview.card.tab_position("Menu")
+	var in_front: Vector3 = tab_centre + preview.card.global_basis.z * 0.4
+	preview.point_with(in_front, (tab_centre - in_front).normalized())
+	check(preview.card.hovered_tab == "Menu" and preview.main.aim_beam_hidden, "Pointing at a tab hides the room's aiming beam")
+	preview.point_with(in_front, Vector3.UP)
+	check(preview.card.hovered_tab == "" and not preview.main.aim_beam_hidden, "Pointing away shows the beam again")
 	preview._on_left_button("menu_button")
 	check(preview.help.is_open, "☰ opens help, it does not navigate")
 	preview._on_left_button("menu_button")

@@ -32,6 +32,7 @@ var _pitch := 0.0
 var _left_marker: MeshInstance3D
 var _right_marker: MeshInstance3D
 var _aim_beam: MeshInstance3D
+var aim_beam_hidden := false # set by the room UI while the right ray points at a card tab
 var _last_tracking := ""
 var _xr_evidence := false
 var _g2
@@ -291,7 +292,7 @@ func _update_xr_diagnostics() -> void:
 		_right_marker.visible = head_ok and right_ok
 
 	if is_instance_valid(_aim_beam):
-		_aim_beam.visible = head_ok and right_ok
+		_aim_beam.visible = head_ok and right_ok and not aim_beam_hidden
 		var distance := 3.0
 		if not aim_hit.is_empty():
 			var p: Array = aim_hit["position"]

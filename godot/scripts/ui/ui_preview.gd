@@ -372,9 +372,15 @@ func _refresh_card() -> void:
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(_right_hand) and _right_hand.get_has_tracking_data():
-		card.point_at(_right_hand.global_position, -_right_hand.global_basis.z)
+		point_with(_right_hand.global_position, -_right_hand.global_basis.z)
 	if probing:
 		card.title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
+
+
+## The right controller ray over the card: highlights the tab it points at, with the short line to it. The
+## room's own aiming beam (to the surface behind) hides meanwhile, so one line shows, as in the real world.
+func point_with(origin: Vector3, direction: Vector3) -> void:
+	main.aim_beam_hidden = not card.point_at(origin, direction).is_empty()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
