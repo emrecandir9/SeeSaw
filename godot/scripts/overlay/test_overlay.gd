@@ -68,7 +68,7 @@ func _run() -> void:
 	check(overlay.apply_labels(&"a", labels, attention, context, "p1", "dino_vits16") == "", "Valid layer must apply")
 
 	await _test_colors_and_orientation(labels)
-	await _test_smooth_edges_and_outline()
+	await _test_boundary_lines()
 	await _test_capture_excludes_overlay()
 	await _test_attention()
 	await _test_aim_highlight(labels)
@@ -91,6 +91,9 @@ func _test_colors_and_orientation(labels: Image) -> void:
 	var first_bad := ""
 	for y in range(12, 212):
 		for x in range(12, 212):
+			# Group boundaries carry a thin dark line (checked in _test_boundary_lines): skip 3 px around them.
+			if absi(x - 56) <= 3 or absi(x - 112) <= 3 or absi(x - 168) <= 3 or absi(y - 112) <= 3:
+				continue
 			total += 1
 			var expected := SeeSawOverlay.PALETTE[int(labels.get_pixel(x, y).r * 255.0 + 0.5)]
 			if _close(image.get_pixel(x, y), expected, 0.03):
@@ -107,17 +110,26 @@ func _test_colors_and_orientation(labels: Image) -> void:
 	check(_close(image.get_pixel(30, 200), SeeSawOverlay.PALETTE[4], 0.03), "Bottom-left block must be group 4")
 
 
-# Smooth group edges: magnified, the border between two groups blends over about one texel instead of a hard
-# step. Outline: where the capture's view ends, a thin light line marks the last probe's frame.
-func _test_smooth_edges_and_outline() -> void:
-	var zoomed := await _render(CAPTURE_POSE, 0xFFFFF, 6.0)
-	_save(zoomed, "overlay_smooth_edges")
-	var between := 0
-	for x in range(80, 145):
-		var pixel := zoomed.get_pixel(x, 50)
-		if not _close(pixel, SeeSawOverlay.PALETTE[1], 0.03) and not _close(pixel, SeeSawOverlay.PALETTE[2], 0.03):
-			between += 1
-	check(between >= 2, "Magnified, the border of groups 1 and 2 blends (%d in-between pixels)" % between)
+# Group boundaries: a crisp fill with a thin dark line on the border, the same few screen pixels wide however
+# close the surface is (no soft blended band). Outline: where the capture's view ends, a thin light line.
+func _test_boundary_lines() -> void:
+	for zoom: float in [1.0, 6.0]:
+		var image := await _render(CAPTURE_POSE, 0xFFFFF, zoom)
+		_save(image, "overlay_boundary_lines_x%d" % int(zoom))
+		var dark := 0
+		var blended := 0
+		var darkest := 1.0
+		for x in range(80, 145):
+			var pixel := image.get_pixel(x, 50)
+			if _close(pixel, SeeSawOverlay.PALETTE[1], 0.03) or _close(pixel, SeeSawOverlay.PALETTE[2], 0.03):
+				continue
+			darkest = minf(darkest, pixel.get_luminance())
+			if pixel.get_luminance() < minf(SeeSawOverlay.PALETTE[1].get_luminance(), SeeSawOverlay.PALETTE[2].get_luminance()) - 0.12:
+				dark += 1
+			else:
+				blended += 1
+		check(dark >= 1 and dark <= 4, "Zoom %d: the border of groups 1 and 2 has a thin dark line (%d dark pixels, darkest %.2f)" % [zoom, dark, darkest])
+		check(blended <= 3, "Zoom %d: no soft blended band beside the line (%d in-between pixels)" % [zoom, blended])
 	var same := await _render(CAPTURE_POSE)
 	var rim := same.get_pixel(0, 100)
 	check(rim.get_luminance() > GREY.get_luminance() + 0.12, "A light outline marks the capture's edge: %s" % rim)

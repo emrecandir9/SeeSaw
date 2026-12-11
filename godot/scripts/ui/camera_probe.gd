@@ -102,11 +102,20 @@ const WINDOW_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D camera_tex : source_color, filter_linear;
-uniform sampler2D groups_a : source_color, filter_linear; // linear: smooth group edges
-uniform sampler2D groups_b : source_color, filter_linear;
-// B only where it disagrees with A (alpha 0 where they agree), for the lens's disagreement mode.
-uniform sampler2D groups_bd : source_color, filter_linear;
+// Each model's label map and one color per group (palette color dimmed by attention; B's in the color of
+// the A group it was matched to). Lines on group borders come from the label maps (seesaw_groups.gdshaderinc).
+uniform sampler2D labels_a : filter_nearest, repeat_disable;
+uniform sampler2D labels_b : filter_nearest, repeat_disable;
+uniform vec4 colors_a[8] : source_color;
+uniform vec4 colors_b[8] : source_color;
+// b_to_a[i] = the A group that B group i was matched to; the lens's disagreement mode paints B only where
+// its matched group differs from A's, with a bright outline around those parts.
+uniform int b_to_a[8];
 uniform bool disagreement = false;
+uniform vec4 line_color : source_color = vec4(0.04, 0.04, 0.06, 0.78);
+uniform float line_px = 2.0;
+uniform vec4 disagree_color : source_color = vec4(1.0, 1.0, 1.0, 0.95);
+uniform float disagree_px = 3.0;
 uniform vec4 rim_color : source_color = vec4(1.0);
 uniform float camera_alpha = 0.0;
 uniform bool has_result = false;
@@ -119,6 +128,13 @@ uniform float border = 0.003;
 // Where B agrees with A inside the lens (disagreement mode): a faint white instead of nothing.
 uniform float agree_tint = 0.10;
 
+#include "res://shaders/seesaw_groups.gdshaderinc"
+
+float texels_per_pixel(sampler2D labels, vec2 uv) {
+	vec2 fw = fwidth(uv * vec2(textureSize(labels, 0)));
+	return max(max(fw.x, fw.y), 1e-4);
+}
+
 void fragment() {
 	vec2 uv = UV;
 	vec3 color = vec3(0.0);
@@ -127,20 +143,29 @@ void fragment() {
 		color = texture(camera_tex, uv).rgb;
 		alpha = camera_alpha;
 	}
+	// Derivatives outside any branch, so they are defined on every GPU.
+	float tpp_a = texels_per_pixel(labels_a, uv);
+	float tpp_b = texels_per_pixel(labels_b, uv);
 	if (has_result) {
 		float d = distance(uv, lens_center);
 		bool lens = has_b && lens_radius > 0.0;
-		vec4 groups = vec4(texture(groups_a, uv).rgb, 1.0);
+		LayerSample sa = sample_labels(labels_a, uv, tpp_a);
+		float px_a = sa.margin * 0.5 / tpp_a;
+		vec4 groups = with_line(vec4(colors_a[sa.g1].rgb, strength), line_color, sa.g2 != sa.g1 ? line_cover(px_a, line_px) : 0.0);
 		if (lens && d < lens_radius) {
-			groups = disagreement ? texture(groups_bd, uv) : vec4(texture(groups_b, uv).rgb, 1.0);
+			LayerSample sb = sample_labels(labels_b, uv, tpp_b);
+			float px_b = sb.margin * 0.5 / tpp_b;
+			float line_b = sb.g2 != sb.g1 ? line_cover(px_b, line_px) : 0.0;
+			if (disagreement) {
+				bool differs = b_to_a[sb.g1] != sa.g1;
+				groups = differs ? with_line(vec4(colors_b[sb.g1].rgb, strength), line_color, line_b) : vec4(vec3(1.0), agree_tint);
+				groups = with_line(groups, disagree_color, disagreement_outline(sa, sb, px_a, px_b, differs, b_to_a, disagree_px));
+			} else {
+				groups = with_line(vec4(colors_b[sb.g1].rgb, strength), line_color, line_b);
+			}
 		}
-		float paint = strength * groups.a;
-		if (lens && d < lens_radius && disagreement && groups.a < 0.01) {
-			groups.rgb = vec3(1.0);
-			paint = agree_tint;
-		}
-		color = alpha > 0.0 ? mix(color, groups.rgb, paint) : groups.rgb;
-		alpha = max(alpha, paint);
+		color = alpha > 0.0 ? mix(color, groups.rgb, groups.a) : groups.rgb;
+		alpha = max(alpha, groups.a);
 		if (lens && abs(d - lens_radius) < 0.0035) {
 			color = rim_color.rgb;
 			alpha = 1.0;
@@ -170,7 +195,6 @@ var lens_enabled := false # model B runs only while the lens is on
 var lens_radius := 0.15
 var lens_pinned := false
 var disagreement := false
-var last_disagreement: Image
 var groups: Variant = "auto" # sent with each probe: "auto" (the sidecar picks 2..8 per view) or a fixed count
 var last_group_count := 0
 var _stick_ready := true
@@ -839,7 +863,7 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 	_used = used_groups(a.labels)
 	last_group_count = _used.size()
 	last_groups = colorize(a.labels, last_attention)
-	_result_material.set_shader_parameter("groups_a", ImageTexture.create_from_image(last_groups))
+	set_window_groups(_result_material, "a", a.labels, group_colors(last_attention))
 	_shown_input = last_input
 	_shown_groups = _sent_groups
 	_shown_labels_a = a.labels
@@ -860,9 +884,8 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 func _apply_b(labels_a: Image, b: Dictionary) -> void:
 	last_alignment = SeeSawOverlay.align_groups(labels_a, b.labels)
 	last_groups_b = colorize(b.labels, b.attention_norm, last_alignment.b_to_a)
-	_result_material.set_shader_parameter("groups_b", ImageTexture.create_from_image(last_groups_b))
-	last_disagreement = disagreement_image(labels_a, b.labels, last_groups_b, last_alignment.b_to_a)
-	_result_material.set_shader_parameter("groups_bd", ImageTexture.create_from_image(last_disagreement))
+	set_window_groups(_result_material, "b", b.labels, group_colors(b.attention_norm, last_alignment.b_to_a))
+	_result_material.set_shader_parameter("b_to_a", last_alignment.b_to_a)
 
 
 func _after_result() -> void:
@@ -908,10 +931,7 @@ func _friendly_error(detail: String) -> String:
 ## to the palette entry it is drawn with (model B's groups take the colors of the A groups they overlap most).
 static func colorize(labels: Image, attention_norm: Array, to_color: PackedInt32Array = PackedInt32Array()) -> Image:
 	var lut := PackedByteArray()
-	for group in range(SeeSawOverlay.GROUPS):
-		var weight := lerpf(MIN_BRIGHTNESS, 1.0, clampf(float(attention_norm[group]), 0.0, 1.0))
-		var palette_index := to_color[group] if group < to_color.size() and to_color[group] >= 0 else group
-		var color: Color = SeeSawOverlay.PALETTE[palette_index] * weight
+	for color in group_colors(attention_norm, to_color):
 		lut.append_array([color.r8, color.g8, color.b8])
 	var groups := labels.get_data()
 	var rgb := PackedByteArray()
@@ -924,23 +944,22 @@ static func colorize(labels: Image, attention_norm: Array, to_color: PackedInt32
 	return Image.create_from_data(labels.get_width(), labels.get_height(), false, Image.FORMAT_RGB8, rgb)
 
 
-## Model B's colors only where its grouping disagrees with A's (B group matched to another A group), transparent
-## where they agree: the lens's disagreement mode, as in the virtual room.
-static func disagreement_image(labels_a: Image, labels_b: Image, colored_b: Image, b_to_a: PackedInt32Array) -> Image:
-	var a := labels_a.get_data()
-	var b := labels_b.get_data()
-	var rgb := colored_b.get_data()
-	var rgba := PackedByteArray()
-	rgba.resize(b.size() * 4)
-	for i in range(mini(a.size(), b.size())):
-		var group := mini(b[i], SeeSawOverlay.GROUPS - 1)
-		var matched := b_to_a[group] if group < b_to_a.size() else -1
-		var differs := matched != a[i]
-		rgba[i * 4] = rgb[i * 3]
-		rgba[i * 4 + 1] = rgb[i * 3 + 1]
-		rgba[i * 4 + 2] = rgb[i * 3 + 2]
-		rgba[i * 4 + 3] = 255 if differs else 0
-	return Image.create_from_data(labels_b.get_width(), labels_b.get_height(), false, Image.FORMAT_RGBA8, rgba)
+## One color per group: palette color (group g, or to_color[g]) dimmed by the group's attention.
+static func group_colors(attention_norm: Array, to_color: PackedInt32Array = PackedInt32Array()) -> PackedColorArray:
+	var colors := PackedColorArray()
+	for group in range(SeeSawOverlay.GROUPS):
+		var weight := lerpf(MIN_BRIGHTNESS, 1.0, clampf(float(attention_norm[group]), 0.0, 1.0))
+		var palette_index := to_color[group] if group < to_color.size() and to_color[group] >= 0 else group
+		var color: Color = SeeSawOverlay.PALETTE[palette_index] * weight
+		color.a = 1.0
+		colors.append(color)
+	return colors
+
+
+## The result window's group layer `slot` ("a" or "b"): the label map (border lines) and one color per group.
+static func set_window_groups(material: ShaderMaterial, slot: String, labels: Image, colors: PackedColorArray) -> void:
+	material.set_shader_parameter("labels_" + slot, ImageTexture.create_from_image(labels))
+	material.set_shader_parameter("colors_" + slot, colors)
 
 
 ## The group IDs that occur in a label map (fewer than 8 when the sidecar made fewer groups).

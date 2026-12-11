@@ -285,6 +285,14 @@ func _test_disagreement_mode() -> void:
 	print("disagreement shares: differing %.2f, agreeing left %.2f, agreeing right %.2f, outside A %.2f" % [disagree, agree_left, agree_right, outside_a])
 	check(disagree > 0.9, "Where B differs from A the lens must paint B in the matched A color")
 	check(agree_left > 0.9 and agree_right > 0.9, "Where B agrees with A the lens shows only the faint tint (%.2f, %.2f)" % [agree_left, agree_right])
+	# A bright outline around the disagreeing region: its right edge (A changes, x = 112) and its bottom edge
+	# (B changes, y = 100), a few pixels wide.
+	var right_edge := _bright_run(image, Vector2i(100, 80), Vector2i(1, 0), 25)
+	var bottom_edge := _bright_run(image, Vector2i(88, 88), Vector2i(0, 1), 25)
+	check(right_edge >= 2 and right_edge <= 5, "The disagreeing region's edge against agreeing A is outlined (%d bright pixels)" % right_edge)
+	check(bottom_edge >= 2 and bottom_edge <= 5, "The disagreeing region's edge against agreeing B is outlined (%d bright pixels)" % bottom_edge)
+	check(_bright_run(image, Vector2i(80, 125), Vector2i(1, 0), 20) == 0, "Inside the agreeing part there is no outline")
+	check(_bright_run(image, Vector2i(100, 125), Vector2i(1, 0), 25) == 0, "Where A and B change group at the same place and agree on both sides, no outline")
 	check(bare < 0.1, "The agreeing part is not fully clear (%.2f bare)" % bare)
 	check(outside_a > 0.9, "Outside the lens model A must be unchanged")
 	# Mode off: the lens shows B in its own colors again.
@@ -295,6 +303,16 @@ func _test_disagreement_mode() -> void:
 
 
 # --- helpers -----------------------------------------------------------------------------------
+
+## Near-white pixels along a line of `steps` pixels from `start` in `step` direction.
+func _bright_run(image: Image, start: Vector2i, step: Vector2i, steps: int) -> int:
+	var count := 0
+	for i in range(steps):
+		var at := start + step * i
+		if image.get_pixel(at.x, at.y).get_luminance() > 0.85:
+			count += 1
+	return count
+
 
 func _box_share(image: Image, box: Rect2i, color: Color, tolerance := 0.03) -> float:
 	var hits := 0

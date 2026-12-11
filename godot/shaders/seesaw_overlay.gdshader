@@ -16,8 +16,11 @@
 //   1. transform its world position with the SAVED capture view/projection (never the live camera),
 //   2. reject it if it lies outside the capture frustum (soft feathered edge),
 //   3. reject it if the capture camera could not see it (capture depth map + slope-scaled bias),
-//   4. read the group ID (0..7) from the nearest-sampled label map,
-//   5. paint a discrete palette color, scaled by the group's attention, and highlight the aimed group.
+//   4. read the group IDs (0..7) of the four label texels around it and pick the one with the largest
+//      bilinear weight: a crisp fill whose borders run smoothly instead of along the texel grid,
+//   5. paint a discrete palette color, scaled by the group's attention, and highlight the aimed group,
+//   6. draw a thin dark line on group borders (a few screen pixels wide at any distance) and, in the lens's
+//      disagreement mode, a bright outline around the parts where the two models disagree.
 //
 // Conventions (docs/overlay.md): the capture image and label map have a top-left origin, x right,
 // y down. Godot samples textures with uv (0,0) at the first row, so uv = (ndc.x * .5 + .5, .5 - ndc.y * .5).
@@ -46,6 +49,12 @@ uniform float brightness_gamma : hint_range(1.0, 3.0) = 1.0;
 // The last probe's frame: a thin light line where model A's capture view ends (layer A only).
 uniform float outline_alpha : hint_range(0.0, 1.0) = 0.45;
 uniform float outline_width : hint_range(0.0, 0.05) = 0.006;
+// Group borders: a thin dark line, width in screen pixels (the same at any distance).
+uniform vec4 line_color : source_color = vec4(0.04, 0.04, 0.06, 0.78);
+uniform float line_px : hint_range(0.0, 8.0) = 2.0;
+// Disagreement mode: a bright outline around the parts where B differs from A, width in screen pixels.
+uniform vec4 disagree_color : source_color = vec4(1.0, 1.0, 1.0, 0.95);
+uniform float disagree_px : hint_range(0.0, 10.0) = 3.0;
 
 group_uniforms occlusion;
 uniform float depth_bias = 0.02;        // metres, constant part
@@ -87,6 +96,8 @@ uniform int b_to_a[8];
 
 const int IDENTITY[8] = {0, 1, 2, 3, 4, 5, 6, 7};
 
+#include "res://shaders/seesaw_groups.gdshaderinc"
+
 varying vec3 v_world;
 varying vec3 v_world_normal;
 
@@ -123,56 +134,46 @@ vec2 capture_uv(vec3 world, vec3 world_normal, sampler2D capture_depth, mat4 cap
 	return uv;
 }
 
-int read_group(sampler2D labels, vec2 uv) {
-	return clamp(int(texture(labels, uv).r * 255.0 + 0.5), 0, 7);
-}
-
-vec3 group_color(int group, float attention[8], int color_of[8]) {
-	float brightness = pow(mix(min_brightness, 1.0, clamp(attention[group], 0.0, 1.0)), brightness_gamma);
-	return palette[color_of[group]].rgb * brightness;
-}
-
-// Smooth group edges: the colors of the four label texels around `uv`, blended bilinearly. The labels stay
-// filter_nearest (group IDs must not be interpolated); only the colors are.
-vec3 group_color_smooth(sampler2D labels, vec2 uv, float attention[8], int color_of[8]) {
-	ivec2 size = textureSize(labels, 0);
-	vec2 p = uv * vec2(size) - 0.5;
-	ivec2 i0 = ivec2(floor(p));
-	vec2 f = fract(p);
-	ivec2 hi = size - 1;
-	int g00 = clamp(int(texelFetch(labels, clamp(i0, ivec2(0), hi), 0).r * 255.0 + 0.5), 0, 7);
-	int g10 = clamp(int(texelFetch(labels, clamp(i0 + ivec2(1, 0), ivec2(0), hi), 0).r * 255.0 + 0.5), 0, 7);
-	int g01 = clamp(int(texelFetch(labels, clamp(i0 + ivec2(0, 1), ivec2(0), hi), 0).r * 255.0 + 0.5), 0, 7);
-	int g11 = clamp(int(texelFetch(labels, clamp(i0 + ivec2(1, 1), ivec2(0), hi), 0).r * 255.0 + 0.5), 0, 7);
-	vec3 top = mix(group_color(g00, attention, color_of), group_color(g10, attention, color_of), f.x);
-	vec3 bottom = mix(group_color(g01, attention, color_of), group_color(g11, attention, color_of), f.x);
-	return mix(top, bottom, f.y);
-}
-
-// Returns vec4(rgb as ALBEDO, alpha). alpha == 0 means "this layer does not paint here".
-// Group g is painted in palette[color_of[g]]; `outline` draws the capture frame's edge line.
-vec4 paint_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capture_depth,
-		mat4 cap_view, mat4 cap_proj, vec3 cap_pos, float attention[8], int aim_group, int color_of[8], bool outline) {
+// One layer at one fragment (steps 1-4): the label map's groups where the capture saw `world`; ok == false
+// where it did not. `tpp` = label texels per screen pixel (texels_per_pixel).
+LayerSample sample_layer(vec3 world, vec3 world_normal, sampler2D labels, sampler2D capture_depth,
+		mat4 cap_view, mat4 cap_proj, vec3 cap_pos, float tpp) {
 	vec2 uv = capture_uv(world, world_normal, capture_depth, cap_view, cap_proj, cap_pos);
 	if (uv.x < 0.0) {
-		return vec4(0.0);
+		LayerSample none;
+		none.ok = false;
+		none.g1 = 0;
+		none.g2 = 0;
+		none.margin = 1.0;
+		none.edge = 0.0;
+		return none;
 	}
-	int group = read_group(labels, uv); // the nearest texel decides the aim highlight
-	float edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-	float edge_fade = feather > 0.0 ? smoothstep(0.0, feather, edge) : 1.0;
+	return sample_labels(labels, uv, tpp);
+}
 
-	vec3 color = group_color_smooth(labels, uv, attention, color_of);
+// How many label texels one screen pixel spans here (from the capture projection, without occlusion tests).
+float texels_per_pixel(vec3 world, mat4 cap_view, mat4 cap_proj, sampler2D labels) {
+	vec4 clip = cap_proj * cap_view * vec4(world, 1.0);
+	vec2 t = (clip.xy / clip.w) * vec2(0.5, -0.5) * vec2(textureSize(labels, 0));
+	vec2 fw = fwidth(t);
+	return max(max(fw.x, fw.y), 1e-4);
+}
+
+// Soft fade towards the capture frame's edge.
+float edge_fade(LayerSample s) {
+	return feather > 0.0 ? smoothstep(0.0, feather, s.edge) : 1.0;
+}
+
+// The fill of a layer: vec4(rgb as ALBEDO, alpha). Group g is painted in palette[color_of[g]].
+vec4 layer_fill(LayerSample s, float attention[8], int aim_group, int color_of[8]) {
+	float brightness = pow(mix(min_brightness, 1.0, clamp(attention[s.g1], 0.0, 1.0)), brightness_gamma);
+	vec3 color = palette[color_of[s.g1]].rgb * brightness;
 	float alpha = overlay_alpha;
-	if (group == aim_group) {
+	if (s.g1 == aim_group) {
 		color = mix(color, vec3(1.0), highlight_mix);
 		alpha = min(1.0, alpha + highlight_alpha_boost);
 	}
-	alpha *= edge_fade;
-	if (outline && edge < outline_width) {
-		color = mix(color, vec3(1.0), outline_alpha);
-		alpha = max(alpha, outline_alpha);
-	}
-	return vec4(color, alpha);
+	return vec4(color, alpha * edge_fade(s));
 }
 
 // True if the lens plane lies between `eye` and `world` and the crossing point is inside the disc.
@@ -197,23 +198,53 @@ void fragment() {
 	if (!FRONT_FACING) {
 		n = -n;
 	}
+	LayerSample sa;
+	sa.ok = false;
+	sa.g1 = 0;
+	sa.g2 = 0;
+	sa.margin = 1.0;
+	sa.edge = 0.0;
+	LayerSample sb = sa;
+	// Derivatives are taken here, outside any per-pixel branch, so they are defined on every GPU.
+	float tpp_a = texels_per_pixel(v_world, cap_view_a, cap_proj_a, labels_a);
+	float tpp_b = texels_per_pixel(v_world, cap_view_b, cap_proj_b, labels_b);
+	if (valid_a) {
+		sa = sample_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, tpp_a);
+	}
+	if (valid_b) {
+		sb = sample_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, tpp_b);
+	}
+	// Distance to each layer's nearest group border in screen pixels: texels from the border / texels per pixel.
+	float px_a = sa.margin * 0.5 / tpp_a;
+	float px_b = sb.margin * 0.5 / tpp_b;
+	float border_a = sa.g2 != sa.g1 ? line_cover(px_a, line_px) * edge_fade(sa) : 0.0;
+	float border_b = sb.g2 != sb.g1 ? line_cover(px_b, line_px) * edge_fade(sb) : 0.0;
+
 	vec4 p = vec4(0.0);
 	if (lens_enabled && inside_lens(v_world, CAMERA_POSITION_WORLD)) {
 		// Inside the lens only model B is shown; if B has no result yet, nothing is painted there.
 		if (valid_b && disagreement_mode && valid_a) {
-			vec2 uv_a = capture_uv(v_world, n, depth_a, cap_view_a, cap_proj_a, cap_pos_a);
-			vec2 uv_b = capture_uv(v_world, n, depth_b, cap_view_b, cap_proj_b, cap_pos_b);
-			bool agree = uv_a.x >= 0.0 && uv_b.x >= 0.0 && b_to_a[read_group(labels_b, uv_b)] == read_group(labels_a, uv_a);
-			if (!agree) {
-				p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, b_to_a, false);
-			} else if (uv_a.x >= 0.0) {
-				p = vec4(vec3(1.0), agree_tint);
+			if (sb.ok) {
+				bool differs = !sa.ok || b_to_a[sb.g1] != sa.g1;
+				if (differs) {
+					p = with_line(layer_fill(sb, attention_b, aim_group_b, b_to_a), line_color, border_b);
+				} else {
+					p = vec4(vec3(1.0), agree_tint);
+				}
+				if (sa.ok) {
+					float outline = disagreement_outline(sa, sb, px_a, px_b, differs, b_to_a, disagree_px);
+					p = with_line(p, disagree_color, outline * edge_fade(sb));
+				}
 			}
-		} else if (valid_b) {
-			p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, IDENTITY, false);
+		} else if (valid_b && sb.ok) {
+			p = with_line(layer_fill(sb, attention_b, aim_group_b, IDENTITY), line_color, border_b);
 		}
-	} else if (valid_a) {
-		p = paint_layer(v_world, n, labels_a, depth_a, cap_view_a, cap_proj_a, cap_pos_a, attention_a, aim_group_a, IDENTITY, true);
+	} else if (valid_a && sa.ok) {
+		p = with_line(layer_fill(sa, attention_a, aim_group_a, IDENTITY), line_color, border_a);
+		if (sa.edge < outline_width) {
+			p.rgb = mix(p.rgb, vec3(1.0), outline_alpha);
+			p.a = max(p.a, outline_alpha);
+		}
 	}
 	if (p.a < 0.003) {
 		discard;

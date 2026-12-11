@@ -45,13 +45,9 @@ func _run() -> void:
 	var dim: Color = SeeSawOverlay.PALETTE[3] * SeeSawCameraProbe.MIN_BRIGHTNESS
 	check(absf(colored.get_pixel(1, 0).r - dim.r) < 0.01 and absf(colored.get_pixel(1, 0).g - dim.g) < 0.01, "Group 3 at zero attention is dimmed")
 
-	# Disagreement: B group 0 matched to A group 0 agrees, B group 1 matched to A group 2 differs from A's 1.
-	var la := Image.create(2, 1, false, Image.FORMAT_L8)
-	la.set_pixel(1, 0, Color8(1, 0, 0))
-	var lb := Image.create(2, 1, false, Image.FORMAT_L8)
-	lb.set_pixel(1, 0, Color8(1, 0, 0))
-	var dis := SeeSawCameraProbe.disagreement_image(la, lb, SeeSawCameraProbe.colorize(lb, [1.0, 1.0, 0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
-	check(dis.get_pixel(0, 0).a < 0.01 and dis.get_pixel(1, 0).a > 0.99, "Disagreement shows B only where it differs from A")
+	# B's colors follow the A group each B group was matched to (the window's disagreement mode: test_window_lines.gd).
+	var matched_colors := SeeSawCameraProbe.group_colors([1.0, 1.0, 0, 0, 0, 0, 0, 0], PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
+	check(matched_colors[1].is_equal_approx(SeeSawOverlay.PALETTE[2]) and matched_colors[0].is_equal_approx(SeeSawOverlay.PALETTE[0]), "B group 1 matched to A group 2 takes A's color")
 
 	# D: the start menu's /health answer is reused at once, no check during scene load.
 	SeeSawSession.reset()
@@ -147,7 +143,7 @@ func _run() -> void:
 	probe.toggle_lens_pin()
 	probe.toggle_disagreement()
 	check(probe.disagreement and "differ" in probe.card.lens_label.text, "Disagreement mode is shown on the card: " + probe.card.lens_label.text)
-	check(probe.last_disagreement != null and probe.last_disagreement.get_format() == Image.FORMAT_RGBA8, "Disagreement image is built")
+	check(probe._result_material.get_shader_parameter("b_to_a") == probe.last_alignment.b_to_a, "The window has the B-to-A matching for the disagreement outline")
 	probe.toggle_disagreement()
 	probe.set_lens_radius(9.0)
 	check(is_equal_approx(probe.lens_radius, 0.45), "Lens size is clamped")
