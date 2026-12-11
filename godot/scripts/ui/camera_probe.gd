@@ -1121,7 +1121,7 @@ func _process(delta: float) -> void:
 		if absf(size) > 0.3:
 			set_lens_radius(lens_radius * exp(size * delta))
 	if is_instance_valid(_right) and _right.get_has_tracking_data():
-		card.point_at(_right.global_position, -_right.global_basis.z)
+		card.point_at(_right.global_position, -_right.global_basis.z, delta)
 		var stick := _right.get_vector2("primary")
 		if show_camera:
 			if stick.length() > 0.3:

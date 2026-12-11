@@ -13,16 +13,18 @@ extends Node3D
 ##
 ## Every visual is on render layer 2, which the virtual room's capture camera (cull mask 1) does not see.
 
-const SIZE := Vector2(0.65, 0.262)
+const SIZE := Vector2(0.58, 0.24) # width; the height is nominal: the card fits its content (card_size)
 const PAD := 0.026
 const DISTANCE := 0.85
 const DROP := -0.27
 const TILT_DEGREES := 18.0
-const COLUMN := 0.41 # x of the right column (lens models, attention bars)
-const BAR_WIDTH := 0.016
-const BAR_HEIGHT := 0.05
-const BAR_BASELINE := -0.106
-const RULE_Y := -0.132 # the divider between what the probe shows and where it comes from
+const COLUMN := 0.33 # x of the right column (lens models, attention bars); the left column ends 2 cm before it
+const BAR_WIDTH := 0.02
+const BAR_GAP := 0.004
+const BAR_HEIGHT := 0.065
+const BAR_BASELINE := -0.12 # below the lens models' three lines
+const ROW_GAP := 0.006 # between stacked rows
+const BOTTOM_GAP := 0.012 # below the last row
 const LAYER := 2
 const COLOR_TEXT := Color(0.92, 0.95, 1.0)
 const COLOR_DIM := Color(0.72, 0.76, 0.84)
@@ -33,6 +35,11 @@ const COLOR_MOCK := Color(1.0, 0.65, 0.25)
 const MODEL_NAMES := {"dino_vits16": "DINO v1", "dinov2_vits14": "DINOv2"}
 const TAB_SIZE := Vector2(0.12, 0.045)
 const TAB_GAP := 0.012
+# Pointing: a fresh hit counts this far past a tab's edge; a hovered tab stays hovered while the ray is within
+# TAB_HOLD_MARGIN of it, and for HOVER_GRACE seconds after it slips off (pulling the trigger moves the hand).
+const TAB_HIT_MARGIN := 0.015
+const TAB_HOLD_MARGIN := 0.03
+const HOVER_GRACE := 0.3
 const COLOR_TAB := Color(0.12, 0.13, 0.19, 0.92)
 const COLOR_TAB_HOVER := Color(0.33, 0.24, 0.58, 0.97) # the menu's dark purple accent
 const SHADER := """
@@ -84,11 +91,26 @@ func set_tabs(names: Array) -> void:
 		_pointer.visible = false
 		_pointer.layers = LAYER
 		add_child(_pointer)
+		_dot = MeshInstance3D.new()
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.006
+		sphere.height = 0.012
+		_dot.mesh = sphere
+		_dot.material_override = _unshaded(Color(1, 1, 1))
+		_dot.top_level = true
+		_dot.visible = false
+		_dot.layers = LAYER
+		add_child(_dot)
 
 
-## The divider's height on the card (card-local y).
+## The divider's height on the card (card-local y): below the left column and the bars, whichever is lower.
 func rule_y() -> float:
-	return RULE_Y
+	return _rule.position.y
+
+
+## The card's current size in metres: SIZE.x wide, as tall as its content.
+func card_size() -> Vector2:
+	return _size
 
 
 func tab_names() -> Array[String]:
@@ -106,34 +128,66 @@ func tab_position(tab_name: String) -> Vector3:
 	return Vector3.ZERO
 
 
-## The tab a ray hits in the card's current transform, or "".
-func tab_at(origin: Vector3, direction: Vector3) -> String:
+## The tab a ray hits in the card's current transform (up to `margin` past its edge), or "".
+func tab_at(origin: Vector3, direction: Vector3, margin := TAB_HIT_MARGIN) -> String:
 	var hit := _plane_hit(origin, direction)
 	if hit.is_empty():
 		return ""
 	for tab in _tabs:
-		var local: Vector3 = (tab.panel as Node3D).position
-		if absf(hit.local.x - local.x) <= TAB_SIZE.x * 0.5 and absf(hit.local.y - local.y) <= TAB_SIZE.y * 0.5:
+		if _near_tab(tab, hit.local, margin):
 			return tab.name
 	return ""
 
 
-## Right controller ray, every frame: highlights the tab it points at and draws a short line to it; returns
-## the tab name or "" (then no line). The mode presses the tab with the trigger instead of probing.
-func point_at(origin: Vector3, direction: Vector3) -> String:
+## Right controller ray, every frame (`delta` = frame time): highlights the tab it points at, holding the hover
+## through small slips (TAB_HOLD_MARGIN, HOVER_GRACE), and while the ray meets the card or a tab draws a line to
+## that point with a dot at its end; returns the hovered tab or "". The mode presses the tab with the trigger
+## instead of probing. While pointed at, the card holds still (follow).
+func point_at(origin: Vector3, direction: Vector3, delta := 0.0) -> String:
+	var hit := _plane_hit(origin, direction)
 	var tab_name := tab_at(origin, direction)
+	if not tab_name.is_empty():
+		_grace_left = HOVER_GRACE
+	elif not hovered_tab.is_empty():
+		var held := _tab_named(hovered_tab)
+		if not hit.is_empty() and not held.is_empty() and _near_tab(held, hit.local, TAB_HOLD_MARGIN):
+			tab_name = hovered_tab
+			_grace_left = HOVER_GRACE
+		else:
+			_grace_left -= delta
+			if _grace_left > 0.0:
+				tab_name = hovered_tab
 	set_hovered_tab(tab_name)
+	pointing = not hit.is_empty() and (_on_card(hit.local) or not tab_at(origin, direction, TAB_HOLD_MARGIN).is_empty())
 	if _pointer != null:
-		_pointer.visible = not tab_name.is_empty()
-		if _pointer.visible:
-			var hit: Vector3 = _plane_hit(origin, direction).world
-			var length := origin.distance_to(hit)
-			_pointer.global_transform = Transform3D(Basis.looking_at(hit - origin, Vector3.UP).scaled(Vector3(1, 1, length)), (origin + hit) * 0.5)
+		_pointer.visible = pointing
+		_dot.visible = pointing
+		if pointing:
+			var at: Vector3 = hit.world
+			var length := origin.distance_to(at)
+			_pointer.global_transform = Transform3D(Basis.looking_at(at - origin, Vector3.UP).scaled(Vector3(1, 1, length)), (origin + at) * 0.5)
+			_dot.global_position = at
 	return tab_name
 
 
 func pointer_visible() -> bool:
 	return _pointer != null and _pointer.visible
+
+
+func _tab_named(tab_name: String) -> Dictionary:
+	for tab in _tabs:
+		if tab.name == tab_name:
+			return tab
+	return {}
+
+
+func _near_tab(tab: Dictionary, local: Vector3, margin: float) -> bool:
+	var centre: Vector3 = (tab.panel as Node3D).position
+	return absf(local.x - centre.x) <= TAB_SIZE.x * 0.5 + margin and absf(local.y - centre.y) <= TAB_SIZE.y * 0.5 + margin
+
+
+func _on_card(local: Vector3) -> bool:
+	return local.x >= -PAD and local.x <= _size.x - PAD and local.y <= PAD and local.y >= -(_size.y - PAD)
 
 
 func set_hovered_tab(tab_name: String) -> void:
@@ -202,47 +256,50 @@ var details_on := false
 var hovered_tab := ""
 var _tabs: Array[Dictionary] = [] # {name, panel}
 var _pointer: MeshInstance3D
+var _dot: MeshInstance3D # where the pointer meets the card
+var _grace_left := 0.0
+## True while the right controller ray meets the card or a tab (point_at): the card holds still.
+var pointing := false
+var _size := SIZE
+var _background: MeshInstance3D
+var _rule: MeshInstance3D
 var _health := "" # what /health said: mode, device, models
 var _endpoint := ""
 
 
 func _init() -> void:
 	name = "InfoCard"
-	var background := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = SIZE
-	background.mesh = quad
+	_background = MeshInstance3D.new()
+	_background.mesh = QuadMesh.new()
 	var shader := Shader.new()
 	shader.code = SHADER
 	var material := ShaderMaterial.new()
 	material.shader = shader
-	material.set_shader_parameter("size", SIZE)
 	material.render_priority = 3
-	background.material_override = material
-	background.position = Vector3(SIZE.x * 0.5 - PAD, -SIZE.y * 0.5 + PAD, -0.001)
-	background.layers = LAYER
-	add_child(background)
+	_background.material_override = material
+	_background.layers = LAYER
+	add_child(_background)
 	title = _label(30, Vector3(0, 0, 0), COLUMN - 0.02)
-	chips = _label(16, Vector3(0, -0.036, 0), COLUMN - 0.02, COLOR_DIM)
-	help = _label(18, Vector3(0, -0.062, 0), COLUMN - 0.02)
+	chips = _label(16, Vector3.ZERO, COLUMN - 0.02, COLOR_DIM)
+	help = _label(18, Vector3.ZERO, COLUMN - 0.02)
 	lens_label = _label(15, Vector3(COLUMN, 0, 0), SIZE.x - 2.0 * PAD - COLUMN)
 	lens_label.visible = false
-	bars_caption = _label(13, Vector3(COLUMN, BAR_BASELINE - 0.004, 0), SIZE.x - 2.0 * PAD - COLUMN, COLOR_DIM)
+	bars_caption = _label(16, Vector3(COLUMN, BAR_BASELINE - 0.004, 0), SIZE.x - 2.0 * PAD - COLUMN, COLOR_DIM)
 	bars_caption.text = "attention per group"
 	bars_caption.visible = false
 	# A thin line between what the probe shows and where it comes from.
-	var rule := MeshInstance3D.new()
+	_rule = MeshInstance3D.new()
 	var line := QuadMesh.new()
 	line.size = Vector2(SIZE.x - 2.0 * PAD, 0.0015)
-	rule.mesh = line
-	rule.material_override = _unshaded(Color(1, 1, 1, 0.18))
-	rule.position = Vector3(line.size.x * 0.5, RULE_Y, 0)
-	rule.layers = LAYER
-	add_child(rule)
-	backend = _label(18, Vector3(0, RULE_Y - 0.008, 0), SIZE.x - 2.0 * PAD)
+	_rule.mesh = line
+	_rule.material_override = _unshaded(Color(1, 1, 1, 0.18))
+	_rule.position = Vector3(line.size.x * 0.5, 0, 0)
+	_rule.layers = LAYER
+	add_child(_rule)
+	backend = _label(18, Vector3.ZERO, SIZE.x - 2.0 * PAD)
 	backend.text = "Backend: checking"
-	backend_detail = _label(15, Vector3(0, RULE_Y - 0.032, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
-	details = _label(14, Vector3(0, RULE_Y - 0.054, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
+	backend_detail = _label(15, Vector3.ZERO, SIZE.x - 2.0 * PAD, COLOR_DIM)
+	details = _label(14, Vector3.ZERO, SIZE.x - 2.0 * PAD, COLOR_DIM)
 	for group in range(SeeSawOverlay.GROUPS):
 		var bar := MeshInstance3D.new()
 		var box := QuadMesh.new()
@@ -258,10 +315,44 @@ func _init() -> void:
 	hud.visible = false
 
 
+## Stacks the rows from their real text heights (a hint or a chip line may wrap) and fits the card around them:
+## left column (title, chips, hint) beside the right column (lens models, bars), the divider below both, then
+## the backend rows; the card ends BOTTOM_GAP below the last row that has text.
+func _layout() -> void:
+	chips.position.y = _bottom(title, 0.0) - ROW_GAP
+	help.position.y = _bottom(chips, chips.position.y) - ROW_GAP
+	var above := minf(_bottom(help, help.position.y), _bottom(lens_label, 0.0) if lens_label.visible else 0.0)
+	if bars_caption.visible:
+		above = minf(above, _bottom(bars_caption, bars_caption.position.y))
+	_rule.position.y = above - ROW_GAP - 0.002
+	var y := _rule.position.y - ROW_GAP - 0.002
+	var lowest := y
+	for row: Label3D in [backend, backend_detail, details]:
+		row.position.y = y
+		if not row.text.is_empty():
+			lowest = _bottom(row, y)
+			y = lowest - ROW_GAP * 0.5
+	var height := PAD - (lowest - BOTTOM_GAP)
+	if not is_equal_approx(height, _size.y):
+		_size = Vector2(SIZE.x, height)
+		(_background.mesh as QuadMesh).size = _size
+		(_background.material_override as ShaderMaterial).set_shader_parameter("size", _size)
+		_background.position = Vector3(_size.x * 0.5 - PAD, -_size.y * 0.5 + PAD, -0.001)
+
+
+## The lowest point of a label's text (card-local y), or `fallback` when it has none.
+func _bottom(label: Label3D, fallback: float) -> float:
+	if label.text.is_empty():
+		return fallback
+	return label.position.y + label.get_aabb().position.y
+
+
 func _ready() -> void:
 	for node in hud.find_children("*", "VisualInstance3D", true, false):
 		(node as VisualInstance3D).layers = LAYER
 	set_details(details_on)
+	_size = Vector2.ZERO
+	_layout()
 
 
 func _label(size: int, at: Vector3, width: float, color := COLOR_TEXT) -> Label3D:
@@ -320,7 +411,7 @@ func show_bars(attention: Array, used: PackedInt32Array) -> void:
 		bar.visible = group in used
 		var height := maxf(0.004, BAR_HEIGHT * clampf(float(attention[group]) if group < attention.size() else 0.0, 0.0, 1.0))
 		bar.scale = Vector3(1, height, 1)
-		bar.position = Vector3(COLUMN + group * (BAR_WIDTH + 0.004) + BAR_WIDTH * 0.5, BAR_BASELINE + height * 0.5, 0)
+		bar.position = Vector3(COLUMN + group * (BAR_WIDTH + BAR_GAP) + BAR_WIDTH * 0.5, BAR_BASELINE + height * 0.5, 0)
 	bars_caption.visible = not used.is_empty()
 
 
@@ -430,6 +521,8 @@ func follow(delta: float, snap := false) -> void:
 	var target := Transform3D(basis, centre + basis * Vector3(-SIZE.x * 0.5 + PAD, SIZE.y * 0.5 - PAD, 0))
 	if snap:
 		global_transform = target
+	elif pointing or not hovered_tab.is_empty():
+		return # hold still under the pointer
 	else:
 		var weight := 1.0 - exp(-3.0 * delta)
 		var current := global_transform
@@ -437,6 +530,7 @@ func follow(delta: float, snap := false) -> void:
 
 
 func _process(delta: float) -> void:
+	_layout()
 	follow(delta)
 	if hud.visible:
 		# Above the card's top edge, left-aligned with it; the HUD grows down from its origin.

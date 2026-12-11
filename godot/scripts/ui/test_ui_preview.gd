@@ -182,7 +182,11 @@ func _run() -> void:
 	var in_front: Vector3 = tab_centre + preview.card.global_basis.z * 0.4
 	preview.point_with(in_front, (tab_centre - in_front).normalized())
 	check(preview.card.hovered_tab == "Menu" and preview.main.aim_beam_hidden, "Pointing at a tab hides the room's aiming beam")
-	preview.point_with(in_front, Vector3.UP)
+	var card_size: Vector2 = preview.card.card_size()
+	var card_body: Vector3 = preview.card.global_transform * Vector3(card_size.x * 0.5 - SeeSawInfoCard.PAD, -card_size.y * 0.5 + SeeSawInfoCard.PAD, 0)
+	preview.point_with(in_front, (card_body - in_front).normalized(), 1.0)
+	check(preview.card.hovered_tab == "" and preview.main.aim_beam_hidden, "Pointing at the card body also hides the beam (the pointer shows instead)")
+	preview.point_with(in_front, Vector3.UP, 1.0)
 	check(preview.card.hovered_tab == "" and not preview.main.aim_beam_hidden, "Pointing away shows the beam again")
 	preview._on_left_button("menu_button")
 	check(preview.help.is_open, "☰ opens help, it does not navigate")
