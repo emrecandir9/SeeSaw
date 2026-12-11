@@ -39,7 +39,12 @@ var _attention: Array = []
 var _problem := ""
 var _probe_started_usec := 0
 var backend_models: Array = []
+## Card tabs: the right trigger on a pointed tab opens that page; false keeps the scene (tests).
+var navigate := true
+var last_tab := ""
 var help: SeeSawHelpPanel
+var _right_hand: XRController3D
+var _suppress_next_capture := false # the trigger pressed a card tab: MainXR's capture for it is not sent
 var entry_hint: SeeSawEntryHint
 var _head: Node3D
 var _backend_check: SeeSawBackendCheck
@@ -98,12 +103,10 @@ func _ready() -> void:
 		lens.bind_controller(left)
 		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
 		left.button_pressed.connect(_on_left_button)
-		right.button_pressed.connect(func(action: String) -> void:
-			if action == "grip_click":
-				cycle_groups(1))
-		# Visible ways back: touch < Rooms or < Menu above the left controller with the right one.
-		SeeSawMenuButton.attach(left, right, "< Rooms", "rooms", -0.05)
-		SeeSawMenuButton.attach(left, right, "< Menu", "home", 0.05)
+		_right_hand = right
+		right.button_pressed.connect(_on_right_button)
+		# Ways back: tabs on the card, picked by pointing with the right controller.
+		card.set_tabs(["Rooms", "Menu"])
 	else:
 		lens.holder = head
 		lens.set_distance(1.3)
@@ -116,6 +119,7 @@ func _ready() -> void:
 		lens.set_distance(SeeSawSession.lens_distance)
 	lens.set_disagreement(SeeSawSession.disagreement)
 	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | G groups | H help | R reset | Backspace rooms | M menu" % demo.scenario.capitalize()
+	card.tab_pressed.connect(_on_tab_pressed)
 	card.follow(0.0, true)
 	_refresh_card()
 	# The start menu's /health answer, if recent, so the room knows its backend at once; a quiet re-check
@@ -134,6 +138,22 @@ func _on_left_button(action: String) -> void:
 		toggle_help()
 	elif action == "primary_click":
 		card.set_details(not card.details_on)
+
+
+## Right controller (MainXR captures on the trigger itself): a pointed card tab takes the trigger.
+func _on_right_button(action: String) -> void:
+	if action == "trigger_click" and card.press_hovered():
+		_suppress_next_capture = true
+	elif action == "grip_click":
+		cycle_groups(1)
+
+
+func _on_tab_pressed(tab_name: String) -> void:
+	last_tab = tab_name
+	if is_instance_valid(_right_hand):
+		_right_hand.trigger_haptic_pulse("haptic", 0.0, 0.6, 0.08, 0.0)
+	if navigate:
+		SeeSawLauncher.open(get_tree(), "rooms" if tab_name == "Rooms" else "home")
 
 
 ## Opens or closes the help panel in front of the user; the first-entry hint goes away.
@@ -191,6 +211,9 @@ func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
+	if _suppress_next_capture:
+		_suppress_next_capture = false
+		return
 	if help.is_open:
 		return # reading help: the trigger does not probe
 	entry_hint.dismiss()
@@ -342,6 +365,8 @@ func _refresh_card() -> void:
 
 
 func _process(_delta: float) -> void:
+	if is_instance_valid(_right_hand) and _right_hand.get_has_tracking_data():
+		card.point_at(_right_hand.global_position, -_right_hand.global_basis.z)
 	if probing:
 		card.title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
 

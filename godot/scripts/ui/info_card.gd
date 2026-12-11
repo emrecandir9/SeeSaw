@@ -30,6 +30,10 @@ const COLOR_OK := Color(0.55, 0.95, 0.6)
 const COLOR_ERROR := Color(1.0, 0.55, 0.5)
 const COLOR_MOCK := Color(1.0, 0.65, 0.25)
 const MODEL_NAMES := {"dino_vits16": "DINO v1", "dinov2_vits14": "DINOv2"}
+const TAB_SIZE := Vector2(0.12, 0.045)
+const TAB_GAP := 0.012
+const COLOR_TAB := Color(0.12, 0.13, 0.19, 0.92)
+const COLOR_TAB_HOVER := Color(0.33, 0.24, 0.58, 0.97) # the menu's dark purple accent
 const SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
@@ -44,6 +48,115 @@ void fragment() {
 	ALPHA = color.a * (1.0 - smoothstep(-0.002, 0.0, d));
 }
 """
+
+## Navigation tabs on the card's top edge, right end, in the order given (the last one rightmost). They are
+## children of the card, so they move and tilt with it and never cover it.
+func set_tabs(names: Array) -> void:
+	for tab in _tabs:
+		tab.panel.queue_free()
+	_tabs.clear()
+	var x := SIZE.x - PAD - 0.01 - TAB_SIZE.x * 0.5 - (names.size() - 1) * (TAB_SIZE.x + TAB_GAP)
+	for tab_name in names:
+		var panel := rounded_panel(TAB_SIZE, COLOR_TAB, 0.018, 3)
+		panel.name = tab_name + "Tab"
+		panel.position = Vector3(x, PAD + TAB_GAP + TAB_SIZE.y * 0.5, -0.001)
+		add_child(panel)
+		var label := Label3D.new()
+		label.text = tab_name
+		label.font_size = 22
+		label.pixel_size = 0.0008
+		label.outline_size = 0
+		label.position = Vector3(0, 0, 0.002)
+		label.no_depth_test = true
+		label.render_priority = 4
+		label.layers = LAYER
+		panel.add_child(label)
+		_tabs.append({"name": tab_name, "panel": panel})
+		x += TAB_SIZE.x + TAB_GAP
+	if _pointer == null:
+		_pointer = MeshInstance3D.new()
+		var beam := BoxMesh.new()
+		beam.size = Vector3(0.003, 0.003, 1.0)
+		_pointer.mesh = beam
+		_pointer.material_override = _unshaded(Color(0.85, 0.82, 1.0, 0.9))
+		_pointer.top_level = true
+		_pointer.visible = false
+		_pointer.layers = LAYER
+		add_child(_pointer)
+
+
+func tab_names() -> Array[String]:
+	var names: Array[String] = []
+	for tab in _tabs:
+		names.append(tab.name)
+	return names
+
+
+## A tab's centre in world space.
+func tab_position(tab_name: String) -> Vector3:
+	for tab in _tabs:
+		if tab.name == tab_name:
+			return (tab.panel as Node3D).global_position
+	return Vector3.ZERO
+
+
+## The tab a ray hits in the card's current transform, or "".
+func tab_at(origin: Vector3, direction: Vector3) -> String:
+	var hit := _plane_hit(origin, direction)
+	if hit.is_empty():
+		return ""
+	for tab in _tabs:
+		var local: Vector3 = (tab.panel as Node3D).position
+		if absf(hit.local.x - local.x) <= TAB_SIZE.x * 0.5 and absf(hit.local.y - local.y) <= TAB_SIZE.y * 0.5:
+			return tab.name
+	return ""
+
+
+## Right controller ray, every frame: highlights the tab it points at and draws a short line to it; returns
+## the tab name or "" (then no line). The mode presses the tab with the trigger instead of probing.
+func point_at(origin: Vector3, direction: Vector3) -> String:
+	var tab_name := tab_at(origin, direction)
+	set_hovered_tab(tab_name)
+	if _pointer != null:
+		_pointer.visible = not tab_name.is_empty()
+		if _pointer.visible:
+			var hit: Vector3 = _plane_hit(origin, direction).world
+			var length := origin.distance_to(hit)
+			_pointer.global_transform = Transform3D(Basis.looking_at(hit - origin, Vector3.UP).scaled(Vector3(1, 1, length)), (origin + hit) * 0.5)
+	return tab_name
+
+
+func pointer_visible() -> bool:
+	return _pointer != null and _pointer.visible
+
+
+func set_hovered_tab(tab_name: String) -> void:
+	hovered_tab = tab_name
+	for tab in _tabs:
+		(tab.panel as MeshInstance3D).material_override.set_shader_parameter("color", COLOR_TAB_HOVER if tab.name == tab_name else COLOR_TAB)
+
+
+## Presses the hovered tab (emits tab_pressed); false if none is hovered.
+func press_hovered() -> bool:
+	if hovered_tab.is_empty():
+		return false
+	tab_pressed.emit(hovered_tab)
+	return true
+
+
+## Where a ray meets the card plane: {"world", "local"}, or {} when it points away or along it.
+func _plane_hit(origin: Vector3, direction: Vector3) -> Dictionary:
+	var to_local := global_transform.affine_inverse()
+	var local_origin := to_local * origin
+	var local_direction := to_local.basis * direction
+	if absf(local_direction.z) < 0.0001:
+		return {}
+	var t := -local_origin.z / local_direction.z
+	if t <= 0.0:
+		return {}
+	var local := local_origin + local_direction * t
+	return {"world": global_transform * local, "local": local}
+
 
 ## A dark rounded panel (the card's look) of `size` metres, centred on its node, on layer 2.
 static func rounded_panel(size: Vector2, color := Color(0.05, 0.06, 0.09, 0.82), corner := 0.025, priority := 3) -> MeshInstance3D:
@@ -64,6 +177,9 @@ static func rounded_panel(size: Vector2, color := Color(0.05, 0.06, 0.09, 0.82),
 	return panel
 
 
+## Emitted when the right controller presses a tab ("Rooms", "Menu").
+signal tab_pressed(name: String)
+
 ## The card follows this node (the head camera).
 var head: Node3D
 var title: Label3D
@@ -77,6 +193,9 @@ var details: Label3D
 var bars: Array[MeshInstance3D] = []
 var hud: SeeSawLatencyHUD
 var details_on := false
+var hovered_tab := ""
+var _tabs: Array[Dictionary] = [] # {name, panel}
+var _pointer: MeshInstance3D
 var _health := "" # what /health said: mode, device, models
 var _endpoint := ""
 

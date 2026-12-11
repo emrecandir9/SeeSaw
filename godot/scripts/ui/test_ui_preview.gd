@@ -159,6 +159,25 @@ func _run() -> void:
 	preview._unhandled_key_input(h_key)
 	check(not preview.help.is_open, "H closes it")
 
+	# C: the right trigger on a card tab presses it and does not probe.
+	preview.navigate = false
+	var tabs_pressed: Array[String] = []
+	preview.card.tab_pressed.connect(func(name: String) -> void: tabs_pressed.append(name))
+	preview.card.set_tabs(["Rooms", "Menu"])
+	preview.card.set_hovered_tab("Menu")
+	var probes_at_tab: int = preview.hud.probes_shown
+	preview._on_right_button("trigger_click")
+	preview.main.get_node("CaptureRig").request_capture(head_node.global_transform, preview.main.aim_hit) # MainXR's capture for the same press
+	for _i in range(60):
+		await process_frame
+	check(tabs_pressed == ["Menu"] and preview.last_tab == "Menu", "The trigger presses the pointed tab: %s" % [tabs_pressed])
+	check(preview.hud.probes_shown == probes_at_tab and preview.client.state == "idle", "And does not probe")
+	preview.card.set_hovered_tab("")
+	check(await _probe(), "Away from the tabs the trigger probes again")
+	preview._on_left_button("menu_button")
+	check(preview.help.is_open, "☰ opens help, it does not navigate")
+	preview._on_left_button("menu_button")
+
 	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
 	preview.backend_models = []
 	preview._on_backend_checked(false, {}, preview.client.endpoint)

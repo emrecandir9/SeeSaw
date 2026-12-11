@@ -213,6 +213,20 @@ func _run() -> void:
 	probe._on_button("menu_button", "left")
 	check(not probe.help.is_open, "☰ closes help")
 
+	# C: the right trigger on a card tab presses it and does not probe.
+	probe.navigate = false
+	var tabs_pressed: Array[String] = []
+	probe.card.tab_pressed.connect(func(name: String) -> void: tabs_pressed.append(name))
+	probe.card.set_tabs(["Menu"])
+	probe.card.set_hovered_tab("Menu")
+	var probes_at_tab: int = probe.hud.probes_shown
+	probe._on_button("trigger_click", "right")
+	for _i in range(30):
+		await process_frame
+	check(tabs_pressed == ["Menu"] and probe.last_tab == "Menu", "The trigger presses the pointed tab: %s" % [tabs_pressed])
+	check(probe.hud.probes_shown == probes_at_tab and probe.client.state == "idle", "And does not probe")
+	probe.card.set_hovered_tab("")
+
 	# D: a failed check is cleared by the next successful probe.
 	probe._on_backend_checked(false, {}, probe.client.endpoint)
 	check(not probe.backend_ok and "not reachable" in probe.card.backend.text and "cable" in probe.card.backend.text, "Failure names the addresses: " + probe.card.backend.text)

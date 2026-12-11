@@ -1,0 +1,56 @@
+extends SceneTree
+## Card tabs: "Rooms" / "Menu" sit on the card's top edge without covering it, a ray picks them in the card's
+## current transform (also after the card moved), pointing highlights the tab and shows a pointer line, and
+## pressing emits tab_pressed. Runs headless. Exits nonzero on failure.
+##   godot --headless --path godot --script res://scripts/ui/test_card_tabs.gd
+
+var errors := 0
+
+
+func check(condition: bool, description: String) -> void:
+	if not condition:
+		errors += 1
+		push_error("FAIL: " + description)
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var card := SeeSawInfoCard.new()
+	card.set_process(false) # no head: keep it where the test puts it
+	holder.add_child(card)
+	card.position = Vector3(-0.3, 1.2, -0.8)
+	card.set_tabs(["Rooms", "Menu"])
+	await process_frame
+	check(card.tab_names() == ["Rooms", "Menu"], "Two tabs: %s" % [card.tab_names()])
+	var eye := card.global_transform * Vector3(0.35, 0.0, 1.0)
+	for name: String in ["Rooms", "Menu"]:
+		var at := card.tab_position(name)
+		check(card.tab_at(eye, (at - eye).normalized()) == name, "A ray at %s hits it" % name)
+		check(card.to_local(at).y > SeeSawInfoCard.PAD, "%s sits above the card's top edge" % name)
+	check(card.tab_at(eye, (card.global_transform * Vector3(0.3, -0.15, 0) - eye).normalized()) == "", "A ray at the card body hits no tab")
+	check(card.tab_at(eye, Vector3.UP) == "", "A ray away hits nothing")
+	check(card.to_local(card.tab_position("Menu")).x > card.to_local(card.tab_position("Rooms")).x, "Menu is the rightmost tab")
+
+	holder.rotate_y(deg_to_rad(30.0))
+	await process_frame
+	var moved_eye := card.global_transform * Vector3(0.35, 0.0, 1.0)
+	var menu_at := card.tab_position("Menu")
+	check(card.tab_at(moved_eye, (menu_at - moved_eye).normalized()) == "Menu", "Tab hit follows the card")
+
+	var pressed: Array[String] = []
+	card.tab_pressed.connect(func(name: String) -> void: pressed.append(name))
+	check(card.point_at(moved_eye, (menu_at - moved_eye).normalized()) == "Menu", "Pointing hovers Menu")
+	check(card.hovered_tab == "Menu" and card.pointer_visible(), "Hover shows the pointer line")
+	check(card.press_hovered() and pressed == ["Menu"], "Pressing the hovered tab emits it")
+	check(card.point_at(moved_eye, Vector3.UP) == "" and card.hovered_tab == "" and not card.pointer_visible(), "Pointing away clears the hover and the line")
+	check(not card.press_hovered() and pressed.size() == 1, "Nothing to press without a hover")
+	for node in card.find_children("*", "VisualInstance3D", true, false):
+		if (node as VisualInstance3D).layers != 2:
+			check(false, "Every card visual is on layer 2: %s" % node.name)
+	print("Card tab checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
+	quit(1 if errors else 0)

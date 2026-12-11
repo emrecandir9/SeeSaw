@@ -193,6 +193,9 @@ var _result_material: ShaderMaterial
 var _pending_transform := Transform3D()
 var card: SeeSawInfoCard
 var _problem := ""
+## Card tabs: the right trigger on a pointed tab opens that page; false keeps the scene (tests).
+var navigate := true
+var last_tab := ""
 var help: SeeSawHelpPanel
 var entry_hint: SeeSawEntryHint
 var _used: PackedInt32Array
@@ -247,10 +250,11 @@ func _ready() -> void:
 	if SeeSawSession.hint_due("real"):
 		entry_hint.show_for(_head)
 	if xr_active:
-		SeeSawMenuButton.attach(_left, _right)
+		card.set_tabs(["Menu"]) # the way back: a tab on the card, picked by pointing with the right controller
 	else:
 		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Menu", "page": "home"}])
 	_layout_window()
+	card.tab_pressed.connect(_on_tab_pressed)
 	card.follow(0.0, true)
 	_refresh_details()
 	_set_view(LIVE)
@@ -418,6 +422,14 @@ func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void
 
 
 ## ☰ (desktop H): the help panel in front of the user; the first-entry hint goes away.
+func _on_tab_pressed(tab_name: String) -> void:
+	last_tab = tab_name
+	if is_instance_valid(_right):
+		_right.trigger_haptic_pulse("haptic", 0.0, 0.6, 0.08, 0.0)
+	if navigate:
+		SeeSawLauncher.open(get_tree())
+
+
 func toggle_help() -> void:
 	entry_hint.dismiss()
 	help.toggle(_head)
@@ -1078,6 +1090,7 @@ func _process(delta: float) -> void:
 		if absf(size) > 0.3:
 			set_lens_radius(lens_radius * exp(size * delta))
 	if is_instance_valid(_right) and _right.get_has_tracking_data():
+		card.point_at(_right.global_position, -_right.global_basis.z)
 		var stick := _right.get_vector2("primary")
 		if show_camera:
 			if stick.length() > 0.3:
@@ -1093,7 +1106,8 @@ func _on_button(action: String, side: String) -> void:
 	if side == "right":
 		match action:
 			"trigger_click":
-				probe()
+				if not card.press_hovered(): # a pointed card tab takes the trigger
+					probe()
 			"grip_click":
 				cycle_groups(1)
 			"ax_button":
