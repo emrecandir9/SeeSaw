@@ -55,10 +55,21 @@ func _run() -> void:
 
 	# D: the start menu's /health answer is reused at once, no check during scene load.
 	SeeSawSession.reset()
+	SeeSawSession.window_lens_radius = 0.9 # stored too large: clamped to this mode's range
+	SeeSawSession.groups = 5               # chosen in a virtual room: the real world starts with it
 	SeeSawSession.remember_health({"status": "ok", "mode": "mock", "device": "cpu", "models": ["dino_vits16", "dinov2_vits14"]}, "http://127.0.0.1:8765/probe")
 	var probe: SeeSawCameraProbe = load("res://scenes/CameraProbe.tscn").instantiate()
 	root.add_child(probe)
 	check(probe.backend_ok and probe.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + probe.card.backend.text)
+	check(not probe.lens_enabled, "Real-world lens starts off")
+	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A], "Lens off: only model A is asked for")
+	check(is_equal_approx(probe.lens_radius, 0.45), "Stored lens size is clamped to the real world's range: %s" % probe.lens_radius)
+	check(probe.groups == 5 and probe.client.groups == 5, "Groups carried from the last mode: %s" % [probe.groups])
+	probe.groups = "auto"
+	probe.client.groups = "auto"
+	var answered: Array = []
+	probe.client.result_ready.connect(func(_id: String, response: Dictionary, _context: Dictionary) -> void:
+		answered.append(response.results.map(func(item: Dictionary) -> String: return item.model_id)))
 	check(await _until(func() -> bool: return probe.source_ready), "A source is ready (camera or test image)")
 	var window: MeshInstance3D = probe._window
 	var to_head: Vector3 = probe._head.global_position - window.global_position
@@ -84,7 +95,25 @@ func _run() -> void:
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
 	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
 	check(probe._result_window.visible and probe._result_window.get_parent() == probe, "The result is pinned where it was captured")
-	check(probe.last_groups_b != null and probe.card.lens_label.visible, "Model B fills the lens")
+	check(answered == [["dino_vits16"]] and probe.last_groups_b == null, "Lens off: model A only: %s" % [answered])
+	check(not probe.window_lens_label.visible, "No lens label while the lens is off")
+	# A: the lens on fills B for the picture on screen (same image, B only).
+	var input_before: Image = probe.last_input
+	probe.toggle_lens()
+	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A, SeeSawCameraProbe.MODEL_B], "Lens on: A and B for the next probe")
+	check(await _until(func() -> bool: return probe.last_groups_b != null and probe.client.state == "idle"), "Lens on: B arrives")
+	check(answered.size() == 2 and answered[1] == ["dinov2_vits14"], "One B-only fill: %s" % [answered])
+	check(probe.last_input == input_before and probe.view == SeeSawCameraProbe.RESULT, "The fill reuses the picture on screen and keeps the result view")
+	check(probe.card.lens_label.visible, "Model B fills the lens")
+	check(probe.window_lens_label.visible and probe.window_lens_label.text.begins_with("Inside: DINOv2"), "Lens label on the window: " + probe.window_lens_label.text)
+	check(probe.window_lens_label.layers == 2, "Lens label only on layer 2")
+	# Off and on again: B is kept, nothing fetched.
+	probe.toggle_lens()
+	check(not probe.window_lens_label.visible, "Lens off hides its label")
+	probe.toggle_lens()
+	for _i in range(20):
+		await process_frame
+	check(answered.size() == 2 and probe.last_groups_b != null, "Lens off and on again reuses B: %s" % [answered])
 	check(probe.last_group_count >= 2 and probe.last_group_count <= 8, "Auto made 2..8 groups: %d" % probe.last_group_count)
 	check(probe.card.bars.filter(func(bar: MeshInstance3D) -> bool: return bar.visible).size() == probe.last_group_count, "One bar per group used")
 	probe.cycle_groups(1)
@@ -129,6 +158,20 @@ func _run() -> void:
 	check(probe.last_input != null and probe.last_input.get_size() == Vector2i(224, 224) and probe.last_input.get_format() == Image.FORMAT_RGB8, "Probe input is 224 x 224 RGB")
 	check(probe.last_groups != null and probe.last_groups.get_size() == Vector2i(224, 224), "Groups image is shown")
 	check(probe.client.last_applied.has(SeeSawCameraProbe.MODEL_A), "A shown result advances matching history")
+	# Lens on during a probe's flight: the probe asks A and B (lens on), so no fill follows.
+	var flight_before := answered.size()
+	probe.toggle_lens()
+	check(await probe.probe(), "Probe with the lens off")
+	probe.toggle_lens()
+	check(await _until(func() -> bool: return answered.size() >= flight_before + 2 and probe.client.state == "idle"), "A, then one fill, arrive")
+	check(answered.slice(flight_before) == [["dino_vits16"], ["dinov2_vits14"]], "A-only, then one B-only fill: %s" % [answered.slice(flight_before)])
+	# A newer A-only result drops the old B.
+	probe.toggle_lens()
+	check(await probe.probe(), "Probe with the lens off again")
+	check(await _until(func() -> bool: return probe.client.state == "idle" and probe.view == SeeSawCameraProbe.RESULT), "Its result arrives")
+	check(probe.last_groups_b == null, "A newer A-only result drops the old B")
+	probe.toggle_lens()
+	check(await _until(func() -> bool: return probe.last_groups_b != null and probe.client.state == "idle"), "And the lens fills again")
 	# D: a failed check is cleared by the next successful probe.
 	probe._on_backend_checked(false, {}, probe.client.endpoint)
 	check(not probe.backend_ok and "not reachable" in probe.card.backend.text and "cable" in probe.card.backend.text, "Failure names the addresses: " + probe.card.backend.text)

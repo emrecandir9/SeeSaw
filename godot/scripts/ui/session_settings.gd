@@ -9,6 +9,7 @@ extends RefCounted
 static var groups: Variant = "auto"   # "auto" or a fixed count 2..8, as sent with each probe
 static var lens_radius := -1.0        # -1 = the mode's own default
 static var lens_distance := -1.0      # -1 = the mode's own default
+static var window_lens_radius := -1.0 # the real world's lens, in window units (not metres): kept apart
 static var disagreement := false
 static var paint_strength := 0.6
 
@@ -46,6 +47,7 @@ static func reset() -> void:
 	groups = "auto"
 	lens_radius = -1.0
 	lens_distance = -1.0
+	window_lens_radius = -1.0
 	disagreement = false
 	paint_strength = 0.6
 	_hints_shown = {}

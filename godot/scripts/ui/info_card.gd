@@ -45,6 +45,25 @@ void fragment() {
 }
 """
 
+## A dark rounded panel (the card's look) of `size` metres, centred on its node, on layer 2.
+static func rounded_panel(size: Vector2, color := Color(0.05, 0.06, 0.09, 0.82), corner := 0.025, priority := 3) -> MeshInstance3D:
+	var panel := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	panel.mesh = quad
+	var shader := Shader.new()
+	shader.code = SHADER
+	var material := ShaderMaterial.new()
+	material.shader = shader
+	material.set_shader_parameter("size", size)
+	material.set_shader_parameter("radius", corner)
+	material.set_shader_parameter("color", color)
+	material.render_priority = priority
+	panel.material_override = material
+	panel.layers = LAYER
+	return panel
+
+
 ## The card follows this node (the head camera).
 var head: Node3D
 var title: Label3D

@@ -160,7 +160,7 @@ var source_name := ""
 var source_ready := false
 var view := LIVE
 var strength := 0.6
-var lens_enabled := true
+var lens_enabled := false # model B runs only while the lens is on
 var lens_radius := 0.15
 var lens_pinned := false
 var disagreement := false
@@ -201,6 +201,14 @@ var _left: XRController3D
 var _probe_started_usec := 0
 var _boundary_timer: Timer
 var backend_ok := false
+var window_lens_label: Label3D # the lens's models, above the lens circle on the result window
+var _window_lens_pill: MeshInstance3D
+var _shown_input: Image        # the picture model A shows now: the lens fills B for it
+var _shown_groups: Variant = "auto"
+var _shown_labels_a: Image
+var _sent_groups: Variant = "auto"
+var _filling := false
+var _fill_after_flight := false
 var _backend_check: SeeSawBackendCheck
 
 
@@ -214,6 +222,9 @@ func _ready() -> void:
 	card.head = _head
 	client = ProbeClient.new()
 	client.allow_mock = true # the HUD labels mock results as MOCK
+	groups = SeeSawSession.groups
+	disagreement = SeeSawSession.disagreement
+	lens_radius = SeeSawSession.clamped(SeeSawSession.window_lens_radius, 0.05, 0.45, lens_radius)
 	client.groups = groups
 	client.endpoint = endpoint if not endpoint.is_empty() and OS.get_environment("SEESAW_ENDPOINT").is_empty() else SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
@@ -364,6 +375,20 @@ func _build_windows() -> void:
 	_result_window.material_override = _result_material
 	_result_window.visible = false
 	add_child(_result_window)
+	_result_material.set_shader_parameter("disagreement", disagreement)
+	_window_lens_pill = SeeSawInfoCard.rounded_panel(Vector2(0.3, 0.1), Color(0.05, 0.06, 0.09, 0.85), 0.02, 4)
+	_window_lens_pill.visible = false
+	_result_window.add_child(_window_lens_pill)
+	window_lens_label = Label3D.new()
+	window_lens_label.font_size = 28
+	window_lens_label.pixel_size = 0.0011
+	window_lens_label.outline_size = 0
+	window_lens_label.no_depth_test = true
+	window_lens_label.render_priority = 5
+	window_lens_label.layers = SeeSawInfoCard.LAYER
+	window_lens_label.modulate = SeeSawComparisonLens.COLOR_HELD
+	window_lens_label.visible = false
+	_result_window.add_child(window_lens_label)
 
 
 ## What each button does, written next to the controllers (with help on). The left hand is the same in the
@@ -462,12 +487,14 @@ func _set_view(value: String) -> void:
 		PROBING:
 			headline = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
 			color = SeeSawInfoCard.COLOR_BUSY
-			hint = "%s and %s are grouping this view." % [MODEL_NAMES[MODEL_A], MODEL_NAMES[MODEL_B]]
+			hint = ("%s and %s are grouping this view." % [MODEL_NAMES[MODEL_A], MODEL_NAMES[MODEL_B]]) if lens_enabled else "%s is grouping this view." % MODEL_NAMES[MODEL_A]
 		RESULT:
 			headline = "%d groups found" % last_group_count
 			color = SeeSawInfoCard.COLOR_OK
 			hint = "Each color is one group, brighter = more attention."
-			if last_groups_b != null and lens_enabled:
+			if _filling:
+				hint = "Filling the lens with %s…" % MODEL_NAMES[MODEL_B]
+			elif last_groups_b != null and lens_enabled:
 				hint += " Aim the lens with your %s." % ("left hand" if xr_active else "mouse")
 	if not _problem.is_empty():
 		card.set_state(headline, color, _problem, SeeSawInfoCard.COLOR_ERROR)
@@ -479,6 +506,7 @@ func _set_view(value: String) -> void:
 	else:
 		card.hide_bars()
 	card.set_lens_text(lens_text() if view == RESULT and last_groups_b != null and lens_enabled else "")
+	_place_lens_label()
 	view_changed.emit(view)
 
 
@@ -710,12 +738,12 @@ func probe() -> bool:
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 	# Where the camera was looking at this moment: the result is painted there.
 	_pending_transform = _window.global_transform
-	var models: Array[String] = [MODEL_A, MODEL_B]
-	var id: String = client.submit(image.save_png_to_buffer(), {"captured_usec": Time.get_ticks_usec(), "source": source_name}, models)
+	var id: String = client.submit(image.save_png_to_buffer(), {"captured_usec": Time.get_ticks_usec(), "source": source_name}, requested_models())
 	if id.is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
 		return false
 	last_input = image
+	_sent_groups = groups
 	# The frozen frame under the groups: on the desktop (nothing to see through), or with the camera image on.
 	_result_material.set_shader_parameter("camera_tex", ImageTexture.create_from_image(image))
 	_result_material.set_shader_parameter("camera_alpha", 1.0 if not xr_active else (0.6 if show_camera else 0.0))
@@ -724,10 +752,53 @@ func probe() -> bool:
 	return true
 
 
+## Models for the next probe: model B only while the lens is on, as in the virtual room.
+func requested_models() -> Array[String]:
+	var models: Array[String] = [MODEL_A]
+	if lens_enabled:
+		models.append(MODEL_B)
+	return models
+
+
+## Lens switched on: asks model B alone for the picture model A shows (no new capture), so the lens fills
+## at once and disagreement works. Nothing to do if B is already there; waits for a probe in flight.
+func fill_lens() -> bool:
+	if not lens_enabled:
+		return false
+	if client.state != "idle":
+		_fill_after_flight = true
+		return false
+	if _shown_input == null or last_groups_b != null:
+		return false
+	var chosen: Variant = client.groups
+	client.groups = _shown_groups # the same grouping as the A result on screen
+	_filling = true
+	var models: Array[String] = [MODEL_B]
+	var id: String = client.submit(_shown_input.save_png_to_buffer(), {"captured_usec": Time.get_ticks_usec(), "source": source_name, "fill": true}, models)
+	client.groups = chosen
+	if id.is_empty():
+		_filling = false
+		return false
+	_set_view(view)
+	return true
+
+
 func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) -> void:
 	var results := {}
 	for result: Dictionary in response.results:
 		results[result.model_id] = result
+	if _filling:
+		_filling = false
+		if results.has(MODEL_B) and _shown_labels_a != null:
+			_apply_b(_shown_labels_a, results[MODEL_B])
+			_result_material.set_shader_parameter("has_b", true)
+			_update_lens()
+			_set_view(view)
+			client.acknowledge(probe_id, true)
+		else:
+			client.acknowledge(probe_id, false)
+		_after_result()
+		return
 	if not results.has(MODEL_A):
 		client.acknowledge(probe_id, false)
 		hud.set_status("error", "Error: no %s result" % MODEL_A)
@@ -741,14 +812,12 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 	last_group_count = _used.size()
 	last_groups = colorize(a.labels, last_attention)
 	_result_material.set_shader_parameter("groups_a", ImageTexture.create_from_image(last_groups))
-	last_groups_b = null
+	_shown_input = last_input
+	_shown_groups = _sent_groups
+	_shown_labels_a = a.labels
+	last_groups_b = null # a B from an older capture is dropped
 	if results.has(MODEL_B):
-		var b: Dictionary = results[MODEL_B]
-		last_alignment = SeeSawOverlay.align_groups(a.labels, b.labels)
-		last_groups_b = colorize(b.labels, b.attention_norm, last_alignment.b_to_a)
-		_result_material.set_shader_parameter("groups_b", ImageTexture.create_from_image(last_groups_b))
-		last_disagreement = disagreement_image(a.labels, b.labels, last_groups_b, last_alignment.b_to_a)
-		_result_material.set_shader_parameter("groups_bd", ImageTexture.create_from_image(last_disagreement))
+		_apply_b(a.labels, results[MODEL_B])
 	_result_material.set_shader_parameter("has_result", true)
 	_result_material.set_shader_parameter("has_b", last_groups_b != null)
 	_update_lens()
@@ -757,6 +826,22 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 	_problem = ""
 	_set_view(RESULT)
 	client.acknowledge(probe_id, true) # shown = applied
+	_after_result()
+
+
+## Model B's groups, colored like the A groups they overlap, for the lens and the disagreement mode.
+func _apply_b(labels_a: Image, b: Dictionary) -> void:
+	last_alignment = SeeSawOverlay.align_groups(labels_a, b.labels)
+	last_groups_b = colorize(b.labels, b.attention_norm, last_alignment.b_to_a)
+	_result_material.set_shader_parameter("groups_b", ImageTexture.create_from_image(last_groups_b))
+	last_disagreement = disagreement_image(labels_a, b.labels, last_groups_b, last_alignment.b_to_a)
+	_result_material.set_shader_parameter("groups_bd", ImageTexture.create_from_image(last_disagreement))
+
+
+func _after_result() -> void:
+	if _fill_after_flight:
+		_fill_after_flight = false
+		fill_lens()
 
 
 ## The result window: where the capture was taken (pinned), or following the head.
@@ -773,7 +858,11 @@ func _place_result() -> void:
 
 ## A probe that ends without a result: back to live, the HUD says why.
 func _on_state(state: String, detail: String) -> void:
-	if state == "idle" and view == PROBING and not detail.begins_with("Applied"):
+	if state == "idle" and _filling and not detail.begins_with("Applied"):
+		_filling = false
+		_problem = "The lens could not be filled: %s" % _friendly_error(detail)
+		_set_view(view)
+	elif state == "idle" and view == PROBING and not detail.begins_with("Applied"):
 		_problem = _friendly_error(detail)
 		_set_view(LIVE)
 
@@ -845,6 +934,7 @@ func cycle_groups(direction: int) -> void:
 	var index := GROUP_CHOICES.find(groups)
 	groups = GROUP_CHOICES[posmod(index + direction, GROUP_CHOICES.size())]
 	client.groups = groups
+	SeeSawSession.groups = groups
 	_set_view(view)
 
 
@@ -875,6 +965,8 @@ func toggle_lens() -> void:
 	lens_enabled = not lens_enabled
 	_update_lens()
 	_set_view(view)
+	if lens_enabled:
+		fill_lens()
 
 
 ## Pinned: the lens stays where it is on the result; unpinned: it follows the left hand (desktop: the mouse) again.
@@ -887,12 +979,14 @@ func toggle_lens_pin() -> void:
 ## Inside the lens, B only where it groups differently from A (as the lens in the virtual room).
 func toggle_disagreement() -> void:
 	disagreement = not disagreement
+	SeeSawSession.disagreement = disagreement
 	_result_material.set_shader_parameter("disagreement", disagreement)
 	_set_view(view)
 
 
 func set_lens_radius(value: float) -> void:
 	lens_radius = clampf(value, 0.05, 0.45)
+	SeeSawSession.window_lens_radius = lens_radius
 	_update_lens()
 
 
@@ -906,6 +1000,34 @@ func toggle_camera_image() -> void:
 
 func _update_lens() -> void:
 	_result_material.set_shader_parameter("lens_radius", lens_radius if lens_enabled and last_groups_b != null else 0.0)
+	_place_lens_label()
+
+
+## The lens's models above its circle on the result window, on a dark pill, as in the virtual room.
+func _place_lens_label() -> void:
+	if window_lens_label == null:
+		return
+	var shown := lens_enabled and view == RESULT and _result_window.visible
+	window_lens_label.visible = shown
+	_window_lens_pill.visible = shown
+	if not shown:
+		return
+	var lines := PackedStringArray(["Inside: %s" % MODEL_NAMES[MODEL_B], "Outside: %s" % MODEL_NAMES[MODEL_A]])
+	if _filling or last_groups_b == null:
+		lines.append("Filling the lens…")
+	elif disagreement:
+		lines.append("Only where they differ (%d%% agree)" % roundi(float(last_alignment.get("agreement", 0.0)) * 100.0))
+	if lens_pinned:
+		lines.append("pinned")
+	window_lens_label.text = "\n".join(lines)
+	var size := (_result_window.mesh as QuadMesh).size
+	var center: Vector2 = _result_material.get_shader_parameter("lens_center")
+	var top := Vector3((center.x - 0.5) * size.x, (0.5 - center.y + lens_radius) * size.y + 0.05, 0.004)
+	window_lens_label.position = top
+	var text_size := window_lens_label.get_aabb().size
+	_window_lens_pill.position = top + Vector3(0, 0, -0.001)
+	(_window_lens_pill.mesh as QuadMesh).size = Vector2(text_size.x + 0.04, text_size.y + 0.03)
+	_window_lens_pill.material_override.set_shader_parameter("size", Vector2(text_size.x + 0.04, text_size.y + 0.03))
 
 
 ## Lens centre: where the left controller's ray meets the result window (desktop: the mouse ray).
@@ -936,6 +1058,7 @@ func _aim_lens() -> void:
 	var hit := local_from + local_direction * t
 	var size := (_result_window.mesh as QuadMesh).size
 	_result_material.set_shader_parameter("lens_center", Vector2(hit.x / size.x + 0.5, 0.5 - hit.y / size.y))
+	_place_lens_label()
 
 
 func _process(delta: float) -> void:
