@@ -38,6 +38,11 @@ func _key(target: Node, keycode: Key) -> void:
 func _run() -> void:
 	for mode: Dictionary in SeeSawLauncher.MODES:
 		check(ResourceLoader.exists(mode.scene), "Mode scene exists: " + mode.scene)
+	# Upload format: the third line of the backend file (tools/quest.sh backend <url> [fallback] [png|jpeg]).
+	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe\njpeg\n") == "jpeg", "Third line jpeg picks JPEG")
+	check(SeeSawLauncher.upload_format_from("http://a/probe\n\npng") == "png", "Third line png picks PNG")
+	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe") == "png", "No third line keeps PNG")
+	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe\nwebp") == "png", "Unknown formats keep PNG")
 
 	var menu: SeeSawLauncher = load(SeeSawLauncher.PATH).instantiate()
 	menu.change_scene = false

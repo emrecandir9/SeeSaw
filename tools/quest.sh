@@ -7,7 +7,7 @@
 #   ssh -N -R 15037:127.0.0.1:5037 -L 8765:127.0.0.1:8765 -L 6007:127.0.0.1:6007 <you>@<this machine>
 # and set SEESAW_ADB_PORT=15037 here (that forwarded port reaches its adb server).
 #
-# Usage: tools/quest.sh check | connect | install [apk] | logs | backend <url|usb> [fallback url]
+# Usage: tools/quest.sh check | connect | install [apk] | logs | backend <url|usb> [fallback url|-] [png|jpeg]
 #   check    the headset is visible to adb
 #   connect  the app on the headset reaches the sidecar here (adb reverse for port 8765)
 #   install  installs the APK (default build/seesaw-quest.apk), connects and starts the app
@@ -16,6 +16,8 @@
 #            the sidecar with --host 0.0.0.0 on a machine the headset can reach), or usb (127.0.0.1 through
 #            adb reverse, the default). An optional second URL is tried when the first cannot be reached, so
 #            `backend usb http://192.168.1.20:8765/probe` uses the cable while it is in and Wi-Fi otherwise.
+#            An optional third word picks the upload format: png (default) or jpeg (smaller, for slow Wi-Fi);
+#            `backend usb - jpeg` keeps the cable and sends JPEG.
 #            Takes effect the next time a mode opens.
 set -euo pipefail
 
@@ -73,20 +75,26 @@ case "${1:-}" in
 		check >/dev/null
 		target="${2:-}"
 		fallback="${3:-}"
+		[[ "$fallback" == "-" ]] && fallback=""
+		format="${4:-}"
 		url='^https?://[A-Za-z0-9.:_/-]+$'
-		if [[ -n "$fallback" && ! "$fallback" =~ $url ]]; then
-			echo "Usage: tools/quest.sh backend <http://<address>:8765/probe | usb> [http://<address>:8765/probe]" >&2
+		if [[ -n "$format" && "$format" != "png" && "$format" != "jpeg" ]]; then
+			echo "Usage: tools/quest.sh backend <http://<address>:8765/probe | usb> [http://<address>:8765/probe | -] [png | jpeg]" >&2
 			exit 2
 		fi
-		if [[ "$target" == "usb" && -z "$fallback" ]]; then
+		if [[ -n "$fallback" && ! "$fallback" =~ $url ]]; then
+			echo "Usage: tools/quest.sh backend <http://<address>:8765/probe | usb> [http://<address>:8765/probe | -] [png | jpeg]" >&2
+			exit 2
+		fi
+		if [[ "$target" == "usb" && -z "$fallback" && -z "$format" ]]; then
 			"$ADB" shell "run-as $PACKAGE rm -f files/seesaw_backend.txt"
 			echo "The app uses the cable again (127.0.0.1:8765 through adb reverse)."
 		elif [[ "$target" == "usb" || "$target" =~ $url ]]; then
 			[[ "$target" == "usb" ]] && target="http://127.0.0.1:8765/probe"
-			"$ADB" shell "run-as $PACKAGE sh -c 'mkdir -p files && printf \"%s\n%s\n\" $target $fallback > files/seesaw_backend.txt'"
-			echo "The app sends probes to $target${fallback:+, or to $fallback when that cannot be reached} (reopen the mode, or restart the app)."
+			"$ADB" shell "run-as $PACKAGE sh -c 'mkdir -p files && printf \"%s\n%s\n%s\n\" $target \"$fallback\" $format > files/seesaw_backend.txt'"
+			echo "The app sends probes to $target${fallback:+, or to $fallback when that cannot be reached}${format:+, as $format} (reopen the mode, or restart the app)."
 		else
-			echo "Usage: tools/quest.sh backend <http://<address>:8765/probe | usb> [http://<address>:8765/probe]" >&2
+			echo "Usage: tools/quest.sh backend <http://<address>:8765/probe | usb> [http://<address>:8765/probe | -] [png | jpeg]" >&2
 			exit 2
 		fi
 		;;

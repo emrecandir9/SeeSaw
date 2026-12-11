@@ -245,6 +245,7 @@ func _ready() -> void:
 	client.groups = groups
 	client.endpoint = endpoint if not endpoint.is_empty() and OS.get_environment("SEESAW_ENDPOINT").is_empty() else SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
+	client.upload_format = SeeSawLauncher.upload_format()
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	client.state_changed.connect(_on_state)
@@ -763,7 +764,7 @@ func probe() -> bool:
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 	# Where the camera was looking at this moment: the result is painted there.
 	_pending_transform = _window.global_transform
-	var id: String = client.submit(image.save_png_to_buffer(), {"captured_usec": Time.get_ticks_usec(), "source": source_name}, requested_models())
+	var id: String = client.submit_image(image, {"captured_usec": Time.get_ticks_usec(), "source": source_name}, requested_models())
 	if id.is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
 		return false
@@ -800,7 +801,7 @@ func fill_lens() -> bool:
 	client.groups = _shown_groups # the same grouping as the A result on screen
 	_filling = true
 	var models: Array[String] = [MODEL_B]
-	var id: String = client.submit(_shown_input.save_png_to_buffer(), {"captured_usec": Time.get_ticks_usec(), "source": source_name, "fill": true}, models)
+	var id: String = client.submit_image(_shown_input, {"captured_usec": Time.get_ticks_usec(), "source": source_name, "fill": true}, models)
 	client.groups = chosen
 	if id.is_empty():
 		_filling = false

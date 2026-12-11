@@ -49,7 +49,7 @@ var entry_hint: SeeSawEntryHint
 var _head: Node3D
 var _backend_check: SeeSawBackendCheck
 var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
-var _sent_capture := {}    # the capture of the probe in flight: {png, context, groups}
+var _sent_capture := {}    # the capture of the probe in flight: {rgb, context, groups}
 var _last_capture := {}    # the capture model A shows now: the lens fills B for it
 var _filling := false      # a B-only request for the lens is in flight
 var _fill_after_flight := false
@@ -71,6 +71,7 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels every mock result as MOCK
 	client.endpoint = SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
+	client.upload_format = SeeSawLauncher.upload_format()
 	groups = SeeSawSession.groups
 	client.groups = groups
 	add_child(client)
@@ -231,10 +232,10 @@ func _on_capture(snapshot: CaptureSnapshot) -> void:
 		"camera_transform": snapshot.camera_transform, "view": snapshot.view, "projection": snapshot.projection,
 		"depth": snapshot.depth, "depth_available": snapshot.projection_ready(), "aim_hit": snapshot.aim_hit,
 	}
-	if client.submit(snapshot.rgb_png, context, lens.requested_models()).is_empty():
+	if client.submit_image(snapshot.rgb, context, lens.requested_models()).is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
 		return
-	_sent_capture = {"png": snapshot.rgb_png, "context": context, "groups": groups}
+	_sent_capture = {"rgb": snapshot.rgb, "context": context, "groups": groups}
 
 
 ## Lens switched on: asks model B alone for the capture model A shows, so A and B come from one picture
@@ -254,7 +255,7 @@ func fill_lens() -> bool:
 	client.groups = _last_capture.groups # the same grouping as the A result on screen
 	_filling = true
 	var models: Array[String] = [lens.model_b]
-	var id: String = client.submit(_last_capture.png, _last_capture.context, models)
+	var id: String = client.submit_image(_last_capture.rgb, _last_capture.context, models)
 	client.groups = chosen
 	if id.is_empty():
 		_filling = false

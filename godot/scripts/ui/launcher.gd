@@ -83,6 +83,18 @@ static func fallback_endpoint() -> String:
 	return lines[1].strip_edges() if lines.size() > 1 else ""
 
 
+## How the modes upload the capture: the third line of user://seesaw_backend.txt ("png" or "jpeg"), else PNG.
+static func upload_format() -> String:
+	if not FileAccess.file_exists(BACKEND_FILE):
+		return "png"
+	return upload_format_from(FileAccess.get_file_as_string(BACKEND_FILE))
+
+
+static func upload_format_from(text: String) -> String:
+	var lines := text.strip_edges().split("\n")
+	return "jpeg" if lines.size() > 2 and lines[2].strip_edges() == "jpeg" else "png"
+
+
 ## Returns to the start menu from any mode: page "home" (virtual room / real world) or "rooms" (the room picker).
 static func open(tree: SceneTree, to_page := "home") -> void:
 	_next_page = to_page

@@ -7,7 +7,17 @@ var captured_usec: int
 var camera_transform: Transform3D
 var view: Transform3D
 var projection: Projection
-var rgb_png: PackedByteArray
+## The 224 x 224 RGB8 capture; the probe client encodes it as PNG or JPEG.
+var rgb: Image
+## The capture as PNG, encoded on first use (older callers and the capture bridge).
+var rgb_png: PackedByteArray:
+	get:
+		if _png.is_empty() and rgb != null:
+			_png = rgb.save_png_to_buffer()
+		return _png
+	set(value):
+		_png = value
+var _png: PackedByteArray
 var depth: Image
 var aim_hit: Dictionary
 
