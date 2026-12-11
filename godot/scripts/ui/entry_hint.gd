@@ -5,6 +5,7 @@ extends Node3D
 ## is pressed (dismiss). Render layer 2 only.
 
 const TEXT := "Press ☰ on the left controller for help"
+const DESKTOP_TEXT := "Press H for help"
 const DISTANCE := 1.0
 const FADE := 0.4
 
@@ -35,8 +36,9 @@ func text() -> String:
 	return _label.text
 
 
-## Shows the hint in front of `head` for `seconds`, then fades it out.
-func show_for(head: Node3D, seconds := 5.0) -> void:
+## Shows the hint in front of `head` for `seconds`, then fades it out. `xr` false names the desktop's H key.
+func show_for(head: Node3D, seconds := 5.0, xr := true) -> void:
+	_label.text = TEXT if xr else DESKTOP_TEXT
 	var forward := -head.global_basis.z
 	forward.y = 0.0
 	forward = forward.normalized() if forward.length() > 0.01 else Vector3.FORWARD

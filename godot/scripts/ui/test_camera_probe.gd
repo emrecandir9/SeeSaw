@@ -62,7 +62,7 @@ func _run() -> void:
 	root.add_child(probe)
 	check(probe.backend_ok and probe.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + probe.card.backend.text)
 	check(not probe.lens_enabled, "Real-world lens starts off")
-	check(probe.entry_hint.visible and probe.entry_hint.text().contains("☰"), "First entry shows the help hint")
+	check(probe.entry_hint.visible and probe.entry_hint.text() == SeeSawEntryHint.DESKTOP_TEXT, "First entry shows the help hint (desktop: the H key)")
 	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A], "Lens off: only model A is asked for")
 	check(is_equal_approx(probe.lens_radius, 0.45), "Stored lens size is clamped to the real world's range: %s" % probe.lens_radius)
 	check(probe.groups == 5 and probe.client.groups == 5, "Groups carried from the last mode: %s" % [probe.groups])

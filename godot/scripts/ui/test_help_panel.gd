@@ -83,6 +83,10 @@ func _run() -> void:
 	hint.dismiss()
 	await create_timer(0.6).timeout
 	check(not hint.visible, "Dismiss hides it")
+	# On the desktop there is no controller: the hint names the H key, like the card's help chip.
+	hint.show_for(head, 0.2, false)
+	check(hint.text() == "Press H for help", "Desktop hint names the H key: %s" % hint.text())
+	hint.dismiss()
 
 	print("Help panel checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	quit(1 if errors else 0)

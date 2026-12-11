@@ -33,21 +33,29 @@ Everything else is in the repository: the Meta OpenXR plugin (`godot/addons/godo
 3. In Godot, click the **Remote Deploy** button (Android icon, top right) and choose *SeeSaw Quest*. It builds, installs and starts the app (named *SeeSaw*) on the headset, on the menu.
 4. In the headset, allow the camera permission the first time (there may also be an eye-tracking prompt; it can be refused).
 
-Menu: point with the right controller, **trigger** chooses, **B** recentres. The backend's state is on a plate above the title: green ready, orange mock, red not reachable.
+Menu: point with the right controller, **trigger** chooses, **B** recenters. The backend's state is a pill under the subtitle: a green dot when ready (orange for the mock), red with the addresses tried when not reachable.
 
-Both modes use the same controls and the same **info card** (`SeeSawInfoCard`, below the line of sight: state, settings, one hint, the lens models, the attention per group, and the backend with the last probe's times; with help on, the latency HUD hangs to its right). The **left hand holds the lens**, the **right hand probes**:
+Both modes use the same controls and the same **info card** (`SeeSawInfoCard`, below the line of sight: state, settings, one hint, the lens models, the attention per group, and the backend; the timings panel opens above it). The card's top edge carries the navigation tabs: **Rooms** and **Menu** in the virtual room, **Menu** in the real world; point at one with the right controller and pull the trigger. The **left hand holds the lens**, the **right hand probes**. The comparison lens (model B, DINOv2) starts **off** in both modes, so a probe asks model A alone; turning it on fills it for the picture on screen. Settings (groups, lens size and distance, disagreement mode, paint strength) carry over between rooms and modes.
 
-| | Left controller (lens) | Right controller |
+| | Virtual room | Real world |
 | --- | --- | --- |
-| Trigger | lens on / off | probe |
-| X / A | pin the lens / pick it up | real world: show / hide the result |
-| Y / B | B only where the models disagree | real world: result pinned / follows the head |
-| Grip | | number of groups (auto, 2..8) |
-| Thumbstick | left/right lens size; virtual room: up/down lens distance | real world: up/down paint strength; virtual room: walk |
-| Thumbstick click | help on / off (controller labels, latency HUD) | real world: camera image in the window (alignment check; the right thumbstick then nudges it) |
-| Menu button / < Menu | start menu (virtual room: room picker) | |
+| Left trigger | lens on/off | lens on/off |
+| Left X | pin / pick up lens | pin / pick up lens |
+| Left Y | only where models differ | only where models differ |
+| Left stick ←→ | lens size | lens size |
+| Left stick ↑↓ | lens distance | (none) |
+| Left stick click | timings on/off | timings on/off |
+| Left ☰ | help | help |
+| Right trigger | probe; presses a card tab when pointed at it | same |
+| Right grip | number of groups | number of groups |
+| Right stick | walk | ↑↓ paint strength (10–100 %) |
+| Right stick click | (none) | camera image |
+| Right A | (none) | show / hide result |
+| Right B | (none) | pinned / follows you |
 
-Desktop, both modes: Space or click probes, L lens, F pin lens, B disagreement, [ ] lens size, G groups, H help, M menu. Real world also: the mouse aims the lens, Tab live / result, P result pinned / follows, Up/Down paint strength, K camera image, N camera, V flip. Virtual room also: WASD, right mouse look, wheel lens distance, R reset, Backspace room picker.
+**Help:** ☰ on the left controller opens a panel 1 m ahead with every control, left hand and right hand side by side and grouped (lens, panels, probe, moving or the result window, card buttons); ☰ again closes it. Probing waits while it is open. The first time each mode opens in an app session, a hint at eye level points to ☰ and fades after 5 s.
+
+Desktop, both modes: Space or click probes, L lens, F pin lens, B disagreement, [ ] lens size, G groups, H help, T timings, M menu. Real world also: the mouse aims the lens, Tab live / result, P result pinned / follows, Up/Down paint strength, K camera image, N camera, V flip. Virtual room also: WASD, right mouse look, wheel lens distance, R reset, Backspace room picker.
 
 ### Quest on another computer (for example a MacBook), Godot and the sidecar on a remote GPU machine
 
@@ -97,7 +105,7 @@ python tools/test_ui_loop.py --godot <godot> --test camera [--shots DIR]
 godot --path godot --script res://scripts/ui/test_launcher.gd
 ```
 
-It starts the mock sidecar and runs `test_camera_probe.gd`: centre-crop and format choice, group colors and attention dimming, the panel facing the user, live → probing → result, the tallest bar on the group with the most attention, live/result toggle, paint strength clamped, the sent pixels equal to the image (not flipped), the HUD applied, matching history advanced. Point `SEESAW_ENDPOINT` at a real sidecar and run the script directly to check the real model. `test_launcher.gd`: the ray hits each card and nothing else, the cards face the user, keys choose, the room picker shows four previews and a working Back card, and a real round trip menu → Real world → M → menu → Virtual room → Living room → Backspace → picker → M → menu.
+It starts the mock sidecar and runs `test_camera_probe.gd`: centre-crop and format choice, group colors and attention dimming, the panel facing the user, live → probing → result, the tallest bar on the group with the most attention, live/result toggle, paint strength clamped, the sent pixels equal to the image (not flipped), the HUD applied, matching history advanced. Point `SEESAW_ENDPOINT` at a real sidecar and run the script directly to check the real model. `test_launcher.gd`: the ray hits each card and nothing else, the cards face the user, keys choose, the copy (subtitle, the real world's window, US spelling), hover as an outline plus a 1 cm lift with the fill unchanged, the backend pill, the upload format read from the backend file, the room picker shows four previews and a working Back card, and a real round trip menu → Real world → M → menu → Virtual room → Living room → Backspace → picker → M → menu.
 
 ## Evidence
 

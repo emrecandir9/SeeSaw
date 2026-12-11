@@ -93,7 +93,8 @@ func toggle(head: Node3D) -> void:
 
 
 func _build() -> void:
-	add_child(SeeSawInfoCard.rounded_panel(SIZE, Color(0.05, 0.06, 0.09, 0.94), 0.03, 6))
+	# Nearly opaque: the info card behind it must not show through.
+	add_child(SeeSawInfoCard.rounded_panel(SIZE, Color(0.05, 0.06, 0.09, 0.985), 0.03, 6))
 	var left := -SIZE.x * 0.5 + PAD
 	var top := SIZE.y * 0.5 - PAD
 	_text("Help", 40, Vector3(left, top, 0), COLOR_HEADER, 12)

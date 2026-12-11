@@ -130,7 +130,7 @@ func _ready() -> void:
 		_on_backend_checked(true, cached.parsed, cached.endpoint)
 	get_tree().create_timer(1.0).timeout.connect(_fetch_models)
 	if SeeSawSession.hint_due("virtual"):
-		entry_hint.show_for(head)
+		entry_hint.show_for(head, 5.0, main.xr_active)
 
 
 ## Left controller: ☰ help, stick click timings (the lens handles its own buttons).

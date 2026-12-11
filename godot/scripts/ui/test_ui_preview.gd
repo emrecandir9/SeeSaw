@@ -53,7 +53,7 @@ func _run() -> void:
 	preview = load("res://scenes/UIPreview.tscn").instantiate()
 	root.add_child(preview)
 	check(not preview.backend_models.is_empty() and preview.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + preview.card.backend.text)
-	check(preview.entry_hint.visible and preview.entry_hint.text().contains("☰"), "First entry shows the help hint")
+	check(preview.entry_hint.visible and preview.entry_hint.text() == SeeSawEntryHint.DESKTOP_TEXT, "First entry shows the help hint (desktop: the H key)")
 	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
 		"Depth calibrated and backend models fetched")
 	var answered: Array = [] # model IDs of each result, in order
@@ -135,10 +135,12 @@ func _run() -> void:
 	check(preview.card.hud.position.y > SeeSawInfoCard.PAD, "Timings sit above the card's top edge: %s" % preview.card.hud.position)
 	preview._unhandled_key_input(t_key)
 	check(not preview.card.hud.visible, "T hides them again")
+	await _shot("preview_card_tabs.png")
 
 	# B: ☰ opens help; while it is open the trigger does not probe, grip still changes groups.
 	preview._on_left_button("menu_button")
 	check(preview.help.is_open and preview.help.mode == "virtual", "☰ opens the virtual room's help")
+	await _shot("preview_help.png")
 	var probes_before: int = preview.hud.probes_shown
 	var head_node: Camera3D = preview.main.get_node("DesktopHead")
 	preview.main.get_node("CaptureRig").request_capture(head_node.global_transform, preview.main.aim_hit)

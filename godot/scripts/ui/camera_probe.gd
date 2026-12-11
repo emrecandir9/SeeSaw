@@ -258,7 +258,7 @@ func _ready() -> void:
 		_on_backend_checked(true, cached.parsed, cached.endpoint)
 	get_tree().create_timer(1.0).timeout.connect(_check_backend)
 	if SeeSawSession.hint_due("real"):
-		entry_hint.show_for(_head)
+		entry_hint.show_for(_head, 5.0, xr_active)
 	if xr_active:
 		card.set_tabs(["Menu"]) # the way back: a tab on the card, picked by pointing with the right controller
 	else:
