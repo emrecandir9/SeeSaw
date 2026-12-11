@@ -16,8 +16,8 @@
 #            the sidecar with --host 0.0.0.0 on a machine the headset can reach), or usb (127.0.0.1 through
 #            adb reverse, the default). An optional second URL is tried when the first cannot be reached, so
 #            `backend usb http://192.168.1.20:8765/probe` uses the cable while it is in and Wi-Fi otherwise.
-#            An optional third word picks the upload format: png (default) or jpeg (smaller, for slow Wi-Fi);
-#            `backend usb - jpeg` keeps the cable and sends JPEG.
+#            An optional third word picks the upload format: jpeg (default: smaller and faster) or png
+#            (lossless); `backend usb - png` keeps the cable and sends PNG.
 #            Takes effect the next time a mode opens.
 #   pull-logs copies the app's Godot log files (user://logs, one per run) to dir (default reports/logs),
 #            with a `seesaw probe=` line per probe: format, bytes and client/server time.

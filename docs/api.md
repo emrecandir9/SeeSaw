@@ -19,7 +19,7 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
 
 | Part | Content |
 | --- | --- |
-| `image` | PNG or JPEG, exactly 224 × 224, RGB or RGBA (alpha is dropped). The capture camera's view, top row first. JPEG (quality 95) is smaller to upload; PNG stays valid for every client. |
+| `image` | PNG or JPEG, exactly 224 × 224, RGB or RGBA (alpha is dropped). The capture camera's view, top row first. JPEG (quality 95) is about 4× smaller to upload and is the Quest app's default; PNG stays valid for every client. |
 | `metadata` | JSON string, fields below |
 
 ```json

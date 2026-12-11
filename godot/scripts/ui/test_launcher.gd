@@ -96,8 +96,9 @@ func _run() -> void:
 	# Upload format: the third line of the backend file (tools/quest.sh backend <url> [fallback] [png|jpeg]).
 	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe\njpeg\n") == "jpeg", "Third line jpeg picks JPEG")
 	check(SeeSawLauncher.upload_format_from("http://a/probe\n\npng") == "png", "Third line png picks PNG")
-	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe") == "png", "No third line keeps PNG")
-	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe\nwebp") == "png", "Unknown formats keep PNG")
+	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe") == "jpeg", "No third line: JPEG, the default (faster, groups unchanged within jitter)")
+	check(SeeSawLauncher.upload_format_from("http://a/probe\nhttp://b/probe\nwebp") == "jpeg", "Unknown formats: the JPEG default")
+	check(SeeSawLauncher.upload_format_from("") == "jpeg", "No backend file text: the JPEG default")
 
 	var menu: SeeSawLauncher = load(SeeSawLauncher.PATH).instantiate()
 	menu.change_scene = false

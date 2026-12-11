@@ -119,16 +119,18 @@ static func fallback_endpoint() -> String:
 	return lines[1].strip_edges() if lines.size() > 1 else ""
 
 
-## How the modes upload the capture: the third line of user://seesaw_backend.txt ("png" or "jpeg"), else PNG.
+## How the modes upload the capture: the third line of user://seesaw_backend.txt ("png" or "jpeg"), else JPEG.
+## JPEG is the default since the headset run of 11 Dec 2026: press to result 143 ms vs 199 ms for PNG (upload
+## 15 vs 61 KB, encode 1 vs 35 ms), and it moves fewer pixels between groups (1–5 %) than a 2-pixel head shift.
 static func upload_format() -> String:
 	if not FileAccess.file_exists(BACKEND_FILE):
-		return "png"
+		return "jpeg"
 	return upload_format_from(FileAccess.get_file_as_string(BACKEND_FILE))
 
 
 static func upload_format_from(text: String) -> String:
 	var lines := text.strip_edges().split("\n")
-	return "jpeg" if lines.size() > 2 and lines[2].strip_edges() == "jpeg" else "png"
+	return "png" if lines.size() > 2 and lines[2].strip_edges() == "png" else "jpeg"
 
 
 ## Returns to the start menu from any mode: page "home" (virtual room / real world) or "rooms" (the room picker).
