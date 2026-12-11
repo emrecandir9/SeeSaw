@@ -130,9 +130,10 @@ uniform float agree_tint = 0.10;
 
 #include "res://shaders/seesaw_groups.gdshaderinc"
 
-float texels_per_pixel(sampler2D labels, vec2 uv) {
-	vec2 fw = fwidth(uv * vec2(textureSize(labels, 0)));
-	return max(max(fw.x, fw.y), 1e-4);
+// (d texel / d screen x, d texel / d screen y) of a label map over the window.
+vec4 texel_jacobian(sampler2D labels, vec2 uv) {
+	vec2 t = uv * vec2(textureSize(labels, 0));
+	return vec4(dFdx(t), dFdy(t));
 }
 
 void fragment() {
@@ -144,22 +145,22 @@ void fragment() {
 		alpha = camera_alpha;
 	}
 	// Derivatives outside any branch, so they are defined on every GPU.
-	float tpp_a = texels_per_pixel(labels_a, uv);
-	float tpp_b = texels_per_pixel(labels_b, uv);
+	vec4 jac_a = texel_jacobian(labels_a, uv);
+	vec4 jac_b = texel_jacobian(labels_b, uv);
 	if (has_result) {
 		float d = distance(uv, lens_center);
 		bool lens = has_b && lens_radius > 0.0;
-		LayerSample sa = sample_labels(labels_a, uv, tpp_a);
-		float px_a = sa.margin * 0.5 / tpp_a;
+		LayerSample sa = sample_labels(labels_a, uv);
+		float px_a = border_distance_px(sa, jac_a);
 		vec4 groups = with_line(vec4(colors_a[sa.g1].rgb, strength), line_color, sa.g2 != sa.g1 ? line_cover(px_a, line_px) : 0.0);
 		if (lens && d < lens_radius) {
-			LayerSample sb = sample_labels(labels_b, uv, tpp_b);
-			float px_b = sb.margin * 0.5 / tpp_b;
+			LayerSample sb = sample_labels(labels_b, uv);
+			float px_b = border_distance_px(sb, jac_b);
 			float line_b = sb.g2 != sb.g1 ? line_cover(px_b, line_px) : 0.0;
 			if (disagreement) {
 				bool differs = b_to_a[sb.g1] != sa.g1;
 				groups = differs ? with_line(vec4(colors_b[sb.g1].rgb, strength), line_color, line_b) : vec4(vec3(1.0), agree_tint);
-				groups = with_line(groups, disagree_color, disagreement_outline(sa, sb, px_a, px_b, differs, b_to_a, disagree_px));
+				groups = with_line(groups, disagree_color, disagreement_outline(sa, sb, px_a, px_b, differs, b_to_a[sb.g1], b_to_a[sb.g2], disagree_px));
 			} else {
 				groups = with_line(vec4(colors_b[sb.g1].rgb, strength), line_color, line_b);
 			}

@@ -74,6 +74,7 @@ func _run() -> void:
 	await _test_aim_highlight(labels)
 	await _test_projection_oracle(labels, depth)
 	await _test_refusals(labels, attention)
+	await _test_straight_lines()
 	await _test_reset()
 
 	print("B1 overlay checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
@@ -133,6 +134,49 @@ func _test_boundary_lines() -> void:
 	var same := await _render(CAPTURE_POSE)
 	var rim := same.get_pixel(0, 100)
 	check(rim.get_luminance() > GREY.get_luminance() + 0.12, "A light outline marks the capture's edge: %s" % rim)
+
+
+# A sloped border in the label map is a staircase of texels (here one step down every three columns).
+# Magnified, the line must run straight along it, not trace the steps.
+func _test_straight_lines() -> void:
+	var labels := Support.label_image(func(x: int, y: int) -> int: return 1 if y < 80 + x / 3 else 2)
+	check(overlay.apply_labels(&"a", labels, Support.uniform_attention(1.0), context, "p-slope", "dino_vits16") == "", "Sloped layer must apply")
+	var image := await _render(CAPTURE_POSE, 0xFFFFF, 6.0)
+	_save(image, "overlay_sloped_line")
+	var xs: Array[float] = []
+	var ys: Array[float] = []
+	for x in range(16, 208):
+		var sum := 0.0
+		var count := 0
+		for y in range(224):
+			if image.get_pixel(x, y).get_luminance() < 0.2:
+				sum += y
+				count += 1
+		if count > 0:
+			xs.append(x)
+			ys.append(sum / count)
+	check(xs.size() > 150, "The sloped line is visible across the view (%d columns)" % xs.size())
+	if xs.size() < 2:
+		return
+	# Least-squares line through the line's centres; the largest distance from it is how much it zigzags.
+	var n := float(xs.size())
+	var mean_x := 0.0
+	var mean_y := 0.0
+	for i in range(xs.size()):
+		mean_x += xs[i] / n
+		mean_y += ys[i] / n
+	var sxy := 0.0
+	var sxx := 0.0
+	for i in range(xs.size()):
+		sxy += (xs[i] - mean_x) * (ys[i] - mean_y)
+		sxx += (xs[i] - mean_x) * (xs[i] - mean_x)
+	var slope := sxy / sxx
+	var worst := 0.0
+	for i in range(xs.size()):
+		worst = maxf(worst, absf(ys[i] - (mean_y + slope * (xs[i] - mean_x))))
+	print("sloped line: slope %.3f, largest zigzag %.2f px" % [slope, worst])
+	check(absf(slope - 1.0 / 3.0) < 0.03, "The line follows the border's slope (%.3f)" % slope)
+	check(worst < 1.0, "Magnified, the line is straight, not stair-stepped (largest zigzag %.2f px)" % worst)
 
 
 # The model must never see the overlay: a capture camera (cull mask = layer 1) shows plain surfaces.

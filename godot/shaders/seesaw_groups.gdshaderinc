@@ -1,15 +1,21 @@
 // See/Saw: group borders from a label map, shared by the overlay (virtual room) and the result window (real
-// world). Group IDs come from the four label texels around a point, so the fill is crisp and its borders run
-// smoothly; the distance to the nearest border, in screen pixels, draws lines a fixed few pixels wide.
+// world). The label map is a grid of 224 x 224 group IDs, so a sloped border is a staircase of texels; seen up
+// close in the headset each step is many pixels tall. Here each group's share of the 6 x 6 texels around a
+// point is weighted with a Gaussian (SMOOTH_TEXELS wide), and the group with the largest share is painted:
+// borders become straight lines and smooth curves instead of stairs (slivers one texel wide disappear). The
+// distance to the border, in screen pixels, comes from that smooth field and draws lines a fixed few pixels wide.
 
-// One layer at one fragment. g1 is the group painted here; g2 the strongest other group among the four
-// label texels around it (g2 == g1 when all four agree); margin = weight(g1) - weight(g2), 0 on the border and
-// growing to 1 half a texel away, so margin / 2 is about the distance to the border in texels.
+// Gaussian sigma in label texels: 0.9 straightens a border that steps every 3 texels to within ~0.1 texel.
+const float SMOOTH_TEXELS = 0.9;
+
+// One layer at one fragment. g1 = the group painted here (largest share); g2 = the next one (g2 == g1 when no
+// other group is near); margin = share(g1) - share(g2), 0 on the border; grad = its slope per texel.
 struct LayerSample {
 	bool ok;
 	int g1;
 	int g2;
 	float margin;
+	vec2 grad;
 	float edge; // distance to the capture frame's edge, in uv
 };
 
@@ -17,63 +23,78 @@ int group_at(sampler2D labels, ivec2 at, ivec2 hi) {
 	return clamp(int(texelFetch(labels, clamp(at, ivec2(0), hi), 0).r * 255.0 + 0.5), 0, 7);
 }
 
-// `tpp` = label texels per screen pixel (texels_per_pixel). Besides the bilinear cell, the groups half a pixel
-// left, right, up and down are checked: where texels are about pixel-sized, the cell sees a border on one side
-// only, and this keeps the line on both sides of it.
-LayerSample sample_labels(sampler2D labels, vec2 uv, float tpp) {
+LayerSample no_sample() {
 	LayerSample s;
 	s.ok = false;
 	s.g1 = 0;
 	s.g2 = 0;
 	s.margin = 1.0;
+	s.grad = vec2(0.0);
 	s.edge = 0.0;
+	return s;
+}
+
+LayerSample sample_labels(sampler2D labels, vec2 uv) {
+	LayerSample s = no_sample();
 	ivec2 size = textureSize(labels, 0);
 	ivec2 hi = size - 1;
 	vec2 t = uv * vec2(size) - 0.5;
 	ivec2 i0 = ivec2(floor(t));
 	vec2 f = fract(t);
-	int g[4] = {group_at(labels, i0, hi), group_at(labels, i0 + ivec2(1, 0), hi),
-			group_at(labels, i0 + ivec2(0, 1), hi), group_at(labels, i0 + ivec2(1, 1), hi)};
-	float w[4] = {(1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y};
-	float total[4] = {0.0, 0.0, 0.0, 0.0};
-	for (int i = 0; i < 4; i++) {
-		for (int j = 0; j < 4; j++) {
-			if (g[j] == g[i]) {
-				total[i] += w[j];
-			}
+	// Gaussian weights of the texels at offsets -2..3 and their slopes (d weight / d t). Unnormalized: their
+	// sum is nearly constant at this width, and only the order of the shares and margin / slope are used.
+	float inv = 1.0 / (2.0 * SMOOTH_TEXELS * SMOOTH_TEXELS);
+	float wx[6];
+	float wy[6];
+	float dx[6];
+	float dy[6];
+	for (int k = 0; k < 6; k++) {
+		vec2 d = vec2(float(k - 2)) - f;
+		wx[k] = exp(-d.x * d.x * inv);
+		wy[k] = exp(-d.y * d.y * inv);
+		dx[k] = wx[k] * d.x * 2.0 * inv;
+		dy[k] = wy[k] * d.y * 2.0 * inv;
+	}
+	float share[8] = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+	vec2 slope[8] = {vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0), vec2(0.0)};
+	int present = 0;
+	for (int j = 0; j < 6; j++) {
+		for (int i = 0; i < 6; i++) {
+			int g = group_at(labels, i0 + ivec2(i - 2, j - 2), hi);
+			share[g] += wx[i] * wy[j];
+			slope[g] += vec2(dx[i] * wy[j], wx[i] * dy[j]);
+			present |= 1 << g;
 		}
 	}
-	int best = 0;
-	for (int i = 1; i < 4; i++) {
-		if (total[i] > total[best]) {
-			best = i;
-		}
-	}
+	int best = -1;
 	int second = -1;
-	for (int i = 0; i < 4; i++) {
-		if (g[i] != g[best] && (second < 0 || total[i] > total[second])) {
-			second = i;
+	for (int g = 0; g < 8; g++) {
+		if ((present & (1 << g)) == 0) {
+			continue;
+		}
+		if (best < 0 || share[g] > share[best]) {
+			second = best;
+			best = g;
+		} else if (second < 0 || share[g] > share[second]) {
+			second = g;
 		}
 	}
 	s.ok = true;
-	s.g1 = g[best];
-	s.g2 = second < 0 ? g[best] : g[second];
-	s.margin = second < 0 ? 1.0 : total[best] - total[second];
-	vec2 at = uv * vec2(size);
-	float h = 0.6 * tpp;
-	int near[4] = {group_at(labels, ivec2(floor(at + vec2(h, 0.0))), hi), group_at(labels, ivec2(floor(at - vec2(h, 0.0))), hi),
-			group_at(labels, ivec2(floor(at + vec2(0.0, h))), hi), group_at(labels, ivec2(floor(at - vec2(0.0, h))), hi)};
-	for (int i = 0; i < 4; i++) {
-		if (near[i] != s.g1) {
-			s.margin = min(s.margin, tpp); // margin / 2 / tpp = half a pixel from the border
-			if (second < 0) {
-				s.g2 = near[i];
-				second = 0;
-			}
-		}
+	s.g1 = best;
+	s.g2 = second < 0 ? best : second;
+	if (second >= 0) {
+		s.margin = share[best] - share[second];
+		s.grad = slope[best] - slope[second];
 	}
 	s.edge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
 	return s;
+}
+
+// Distance from the border in screen pixels. `jac` = (d texel / d screen x, d texel / d screen y), from
+// dFdx / dFdy of the point's texel coordinates (taken outside any per-pixel branch).
+float border_distance_px(LayerSample s, vec4 jac) {
+	vec2 per_pixel = vec2(dot(s.grad, jac.xy), dot(s.grad, jac.zw));
+	return s.margin / max(length(per_pixel), 1e-5);
 }
 
 // Coverage of a line `width_px` wide centred on a border `distance_px` away (anti-aliased).
@@ -88,20 +109,22 @@ vec4 with_line(vec4 p, vec4 color, float cover) {
 }
 
 // Disagreement mode: coverage of the bright outline where crossing the nearest A border, or the nearest B
-// border, switches between agreeing and disagreeing. `differs` = B's matched group differs from A's here; matched[i] = the A group B group i was matched to.
+// border, switches between agreeing and disagreeing. `differs` = B's matched group differs from A's here;
+// match1 / match2 = the A groups that sb.g1 / sb.g2 were matched to (single values, not the array: some shader
+// compilers pass uniform arrays to functions wrongly).
 // Where both borders lie within a pixel of each other, crossing one crosses the other too.
-float disagreement_outline(LayerSample sa, LayerSample sb, float px_a, float px_b, bool differs, int matched[8],
+float disagreement_outline(LayerSample sa, LayerSample sb, float px_a, float px_b, bool differs, int match1, int match2,
 		float width_px) {
 	float outline = 0.0;
 	if (sa.g2 != sa.g1) {
-		int b_beyond = sb.g2 != sb.g1 && px_b <= px_a + 1.0 ? sb.g2 : sb.g1;
-		if ((matched[b_beyond] != sa.g2) != differs) {
+		int match_beyond = sb.g2 != sb.g1 && px_b <= px_a + 1.0 ? match2 : match1;
+		if ((match_beyond != sa.g2) != differs) {
 			outline = max(outline, line_cover(px_a, width_px));
 		}
 	}
 	if (sb.g2 != sb.g1) {
 		int a_beyond = sa.g2 != sa.g1 && px_a <= px_b + 1.0 ? sa.g2 : sa.g1;
-		if ((matched[sb.g2] != a_beyond) != differs) {
+		if ((match2 != a_beyond) != differs) {
 			outline = max(outline, line_cover(px_b, width_px));
 		}
 	}
