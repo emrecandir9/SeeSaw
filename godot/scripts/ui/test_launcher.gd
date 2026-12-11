@@ -20,6 +20,61 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
+# Spec L: refined dark cards, one purple accent shown as an outline plus a 1 cm lift; honest copy; backend pill.
+func _test_look_and_copy(menu: SeeSawLauncher) -> void:
+	var texts := []
+	for label in menu.find_children("*", "Label3D", true, false):
+		texts.append((label as Label3D).text)
+	check(texts.has("SeeSaw"), "The title is SeeSaw: %s" % [texts])
+	check(texts.has("See how vision transformers group a scene"), "The subtitle says what the app does")
+	check(str(SeeSawLauncher.MODES[1].detail).contains("window over the camera view"), "The real-world card says the groups are on a window, not on the room")
+	_check_spelling(menu, "home")
+	# Hover: an accent outline and a 1 cm lift toward the user; the fill keeps its color.
+	var material := menu.cards[0].material_override as ShaderMaterial
+	var fill: Color = material.get_shader_parameter("fill")
+	var rest_z: float = menu.cards[0].position.z
+	menu._set_hovered(0)
+	check(material.get_shader_parameter("outline") == true, "The hovered card shows its outline")
+	check((menu.cards[1].material_override as ShaderMaterial).get_shader_parameter("outline") == false, "Other cards show no outline")
+	check(material.get_shader_parameter("fill") == fill, "Hover leaves the fill color unchanged")
+	await create_timer(0.3).timeout
+	check(is_equal_approx(menu.cards[0].position.z, rest_z + 0.01), "The hovered card moves 1 cm toward the user: %f" % (menu.cards[0].position.z - rest_z))
+	await _shot("launcher_hover.png")
+	var toward: Vector3 = (menu.cards[0].global_position - menu._head.global_position).normalized()
+	check(menu.card_at(menu._head.global_position, toward) == 0, "A lifted card is still hit by the ray")
+	menu._set_hovered(-1)
+	await create_timer(0.3).timeout
+	check(material.get_shader_parameter("outline") == false and is_equal_approx(menu.cards[0].position.z, rest_z), "Leaving the card drops it back")
+	# Backend pill under the subtitle.
+	menu.show_backend(true, {"mode": "real", "device": "cuda", "models": ["dino_vits16", "dinov2_vits14"]}, "http://127.0.0.1:8765/probe")
+	check(menu.backend_label.text == "Backend ready · cuda · DINO v1, DINOv2", "The pill names device and models: %s" % menu.backend_label.text)
+	menu.show_backend(false, {}, "")
+	check(menu.backend_label.text.begins_with("Backend not reachable"), "The pill names the failure: %s" % menu.backend_label.text)
+
+
+func _check_spelling(menu: SeeSawLauncher, page_name: String) -> void:
+	var strings: Array = []
+	for label in menu.find_children("*", "Label3D", true, false):
+		strings.append((label as Label3D).text)
+	for info: Dictionary in SeeSawLauncher.MODES + SeeSawLauncher.ROOMS:
+		strings.append(info.detail)
+	menu.xr_active = true
+	strings.append(menu._hint())
+	menu.xr_active = false
+	for text: String in strings:
+		check(not text.to_lower().contains("colour") and not text.to_lower().contains("recentre"), "US spelling on the %s page: %s" % [page_name, text])
+
+
+## With SEESAW_SHOTS set (and a rendering driver, not --headless), saves the window to that folder.
+func _shot(file_name: String) -> void:
+	var folder := OS.get_environment("SEESAW_SHOTS")
+	if folder.is_empty() or DisplayServer.get_name() == "headless":
+		return
+	await create_timer(0.3).timeout
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(folder.path_join(file_name))
+
+
 func _frames(count := 3) -> void:
 	for _i in range(count):
 		await process_frame
@@ -53,6 +108,8 @@ func _run() -> void:
 
 	var head: Vector3 = menu._head.global_position
 	check(menu.cards.size() == 2, "Two cards")
+	await _shot("launcher_home.png")
+	await _test_look_and_copy(menu)
 	for index in range(menu.cards.size()):
 		var toward: Vector3 = (menu.cards[index].global_position - head).normalized()
 		check(menu.card_at(head, toward) == index, "A ray at card %d hits it" % index)
@@ -71,10 +128,12 @@ func _run() -> void:
 		check(menu.card_at(head, toward) == index, "A ray at room card %d hits it" % index)
 	var pictures := 0
 	for node in menu.find_children("*", "MeshInstance3D", true, false):
-		var material := (node as MeshInstance3D).material_override as StandardMaterial3D
-		if material != null and material.albedo_texture != null:
+		var material := (node as MeshInstance3D).material_override as ShaderMaterial
+		if material != null and material.get_shader_parameter("picture") != null:
 			pictures += 1
 	check(pictures == SeeSawLauncher.ROOMS.size(), "Every room shows its preview picture (%d)" % pictures)
+	_check_spelling(menu, "room picker")
+	await _shot("launcher_rooms.png")
 	for info: Dictionary in SeeSawLauncher.ROOMS:
 		check(SeeSawSceneBuilder.NAMES.has(info.scenario), "Room %s is a DemoWorld scenario" % info.scenario)
 	menu.select(SeeSawLauncher.ROOMS.size())
