@@ -3,6 +3,8 @@ extends Node
 signal result_ready(probe_id: String, response: Dictionary, capture_context: Dictionary)
 signal state_changed(state: String, detail: String)
 
+const LabLog = preload("res://scripts/lab/lab_log.gd")
+
 @export var endpoint := "http://127.0.0.1:8765/probe"
 ## Tried with the same probe when endpoint cannot be connected to (for example the cable is unplugged and this
 ## is the PC's Wi-Fi address). Every probe tries endpoint first.
@@ -28,10 +30,22 @@ var _generation := 0
 var _request: HTTPRequest
 var _pending: Dictionary = {}
 var _deadline_usec := 0
+## Lab log (SeeSawLabLog, docs/lab-session.md): the mode or room named on every `seesaw done` line; empty = the
+## scene's file name.
+var log_label := ""
+var _submit_called_usec := 0
+var _last_done_usec := 0
+var _last_capture_key := ""
+var _failures := 0
+var _failed_since_usec := 0
+
+func _ready() -> void:
+	LabLog.ensure(get_tree())
 
 func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array[String], mock_scenario := "") -> String:
 	if not _can_submit(models, mock_scenario):
 		return ""
+	_submit_called_usec = Time.get_ticks_usec()
 	var image := Image.new()
 	if image.load_png_from_buffer(rgb_png) != OK or not _valid_capture(image):
 		return ""
@@ -43,6 +57,7 @@ func submit_image(rgb: Image, capture_context: Dictionary, models: Array[String]
 	if rgb == null or not _can_submit(models, mock_scenario) or not _valid_capture(rgb):
 		return ""
 	var started := Time.get_ticks_usec()
+	_submit_called_usec = started
 	_capture_to_submit_ms = (started - int(capture_context.captured_usec)) / 1000.0 if capture_context.has("captured_usec") else -1.0
 	var bytes := rgb.save_jpg_to_buffer(jpeg_quality) if upload_format == "jpeg" else rgb.save_png_to_buffer()
 	if bytes.is_empty():
@@ -77,7 +92,9 @@ func _start(image_bytes: PackedByteArray, format: String, encode_ms: float, capt
 	_pending = {"id": id, "models": models.duplicate(), "matching": matching,
 		"context": capture_context.duplicate_deep(Resource.DEEP_DUPLICATE_ALL),
 		"started_usec": Time.get_ticks_usec(), "allow_mock": allow_mock, "format": format, "encode_ms": encode_ms,
-		"capture_to_submit_ms": _capture_to_submit_ms}
+		"capture_to_submit_ms": _capture_to_submit_ms, "kind": _kind_of(capture_context),
+		"submit_called_usec": _submit_called_usec, "head": _head_transform(), "groups": str(groups),
+		"address": "primary"}
 	_deadline_usec = Time.get_ticks_usec() + int(timeout_seconds * 1000000)
 	var boundary := "seesaw-" + Crypto.new().generate_random_bytes(16).hex_encode()
 	var body := ("--%s\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n%s\r\n" % [boundary, JSON.stringify(metadata)]).to_utf8_buffer()
@@ -115,11 +132,14 @@ func _process(_delta: float) -> void:
 
 func _completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, generation: int) -> void:
 	if generation != _generation or state != "requesting":
+		LabLog.event("late_discarded", {"result": result, "http": code})
 		return
 	if result in [HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CONNECTION_ERROR] and not fallback_endpoint.is_empty() and not _pending.has("retried"):
 		_pending["retried"] = true
+		_pending["address"] = "fallback"
 		_generation += 1
 		_dispose_request()
+		LabLog.event("fallback", {"probe": _pending.id, "to": fallback_endpoint})
 		_send(fallback_endpoint)
 		return
 	if Time.get_ticks_usec() >= _deadline_usec or result != HTTPRequest.RESULT_SUCCESS or code != 200:
@@ -131,6 +151,12 @@ func _completed(result: int, code: int, _headers: PackedStringArray, body: Packe
 		_fail(reason)
 		return
 	_dispose_request()
+	_pending["result_usec"] = Time.get_ticks_usec()
+	_pending["response"] = response
+	if _failures > 0:
+		LabLog.event("recovered", {"probe": _pending.id, "after_ms": (_pending.result_usec - _failed_since_usec) / 1000,
+			"failures": _failures})
+		_failures = 0
 	response["client_total_ms"] = (Time.get_ticks_usec() - int(_pending.started_usec)) / 1000.0
 	last_timing = {"probe": _pending.id, "format": _pending.format, "request_bytes": _pending.body.size(),
 		"response_bytes": body.size(), "capture_to_submit_ms": _pending.capture_to_submit_ms, "encode_ms": _pending.encode_ms, "client_ms": response.client_total_ms,
@@ -147,6 +173,7 @@ func acknowledge(probe_id: String, applied: bool) -> bool:
 	if applied:
 		for model in _pending.models:
 			last_applied[model] = probe_id
+	_log_done(applied)
 	_pending = {}
 	_set_state("idle", "Applied" if applied else "Discarded; history unchanged")
 	return true
@@ -160,6 +187,12 @@ func reset_session() -> void:
 	_set_state("idle", "Scene/session reset; consumer must clear its overlay")
 
 func _fail(reason: String) -> void:
+	if not _pending.is_empty():
+		if _failures == 0:
+			_failed_since_usec = Time.get_ticks_usec()
+		_failures += 1
+		LabLog.event("probe_failed", {"probe": _pending.id, "kind": _pending.get("kind", "-"),
+			"address": _pending.get("address", "-"), "reason": reason})
 	_generation += 1
 	_dispose_request()
 	_pending = {}
@@ -235,3 +268,78 @@ func _validate(value: Variant) -> String:
 
 func _number(value: Variant) -> bool:
 	return typeof(value) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(value)) and float(value) >= 0.0
+
+
+## A trigger the consumer ignored, for the lab log (the consumer checks state itself before submitting).
+func note_ignored(why: String) -> void:
+	LabLog.event("trigger_ignored", {"why": why, "state": state})
+
+## "fill": the same capture sent again (the lens asking model B for the picture on screen), else "probe".
+func _kind_of(capture_context: Dictionary) -> String:
+	if capture_context.get("fill", false):
+		return "fill"
+	var key := str(capture_context.get("capture_id", capture_context.get("captured_usec", "")))
+	if key.is_empty():
+		return "probe"
+	var again := key == _last_capture_key
+	_last_capture_key = key
+	return "fill" if again else "probe"
+
+## Where the viewer's eyes are now (XR camera or desktop head), walking included.
+func _head_transform() -> Variant:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return camera.global_transform if camera != null else null
+
+func _log_done(applied: bool) -> void:
+	var now := Time.get_ticks_usec()
+	var response: Dictionary = _pending.get("response", {})
+	var fields := {"probe": _pending.id, "kind": _pending.get("kind", "probe"), "mode": _mode_label(), "backend": response.get("mode", "-"),
+		"outcome": "applied" if applied else "discarded", "models": ",".join(_pending.models), "groups_req": _pending.get("groups", "-"),
+		"address": _pending.get("address", "-")}
+	fields["matched"] = ",".join(response.get("results", []).map(func(item: Dictionary) -> String:
+		return "%s:%s" % [item.get("model_id", "?"), "y" if item.get("matched_to") != null else "n"]))
+	fields["stages"] = stage_text(response.get("results", []))
+	if _pending.has("result_usec"):
+		fields["apply_ms"] = "%.1f" % ((now - int(_pending.result_usec)) / 1000.0)
+	var captured := int(_pending.context.get("captured_usec", -1))
+	fields["capture_to_painted_ms"] = "%.1f" % ((now - captured) / 1000.0) if captured > 0 and fields.kind == "probe" else "-"
+	var moved := head_delta(_pending.get("head"), _head_transform())
+	fields["head_move_cm"] = "%.1f" % moved.x if moved.x >= 0.0 else "-"
+	fields["head_turn_deg"] = "%.1f" % moved.y if moved.y >= 0.0 else "-"
+	var lab = LabLog.get_instance()
+	fields["refresh_hz"] = "%.0f" % lab.refresh_hz if lab != null and lab.refresh_hz > 0.0 else "-"
+	_add_frames(fields, "", LabLog.frame_stats(int(_pending.get("submit_called_usec", now)), now))
+	_add_frames(fields, "idle_", LabLog.frame_stats(_last_done_usec, int(_pending.get("submit_called_usec", now))) if _last_done_usec > 0 else {})
+	_last_done_usec = now
+	print("seesaw done" + LabLog.format_fields(fields))
+
+func _mode_label() -> String:
+	if not log_label.is_empty():
+		return log_label
+	var scene := get_tree().current_scene if is_inside_tree() else null
+	return scene.scene_file_path.get_file().get_basename() if scene != null and not scene.scene_file_path.is_empty() else "-"
+
+static func _add_frames(fields: Dictionary, prefix: String, stats: Dictionary) -> void:
+	fields[prefix + "fps"] = "%.1f" % stats.fps if not stats.is_empty() else "-"
+	fields[prefix + "worst_frame_ms"] = "%.1f" % stats.worst_frame_ms if not stats.is_empty() else "-"
+	fields[prefix + "slow_frames"] = str(stats.slow_frames) if not stats.is_empty() else "-"
+
+## "dino_vits16:3.4/13.8/24.8/2.9/1.5;dinov2_vits14:…" (encode/cluster/featup/assign/match ms, - = not run).
+static func stage_text(results: Array) -> String:
+	var parts := PackedStringArray()
+	for item in results:
+		var timings: Dictionary = item.get("timings_ms", {})
+		var stages := PackedStringArray()
+		for stage in ["encode", "cluster", "featup", "assign", "match"]:
+			var value: Variant = timings.get(stage)
+			stages.append("-" if value == null else "%.1f" % float(value))
+		parts.append("%s:%s" % [item.get("model_id", "?"), "/".join(stages)])
+	return ";".join(parts) if not parts.is_empty() else "-"
+
+## How far the head moved (cm, x) and turned (degrees, y) between two transforms; (-1, -1) without both.
+static func head_delta(before: Variant, after: Variant) -> Vector2:
+	if not before is Transform3D or not after is Transform3D:
+		return Vector2(-1, -1)
+	var moved: float = before.origin.distance_to(after.origin) * 100.0
+	var turned := rad_to_deg(before.basis.get_rotation_quaternion().angle_to(after.basis.get_rotation_quaternion()))
+	return Vector2(moved, turned)

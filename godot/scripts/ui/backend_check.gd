@@ -13,12 +13,14 @@ var running := false
 var tried: Array[String] = []
 var _queue: Array[String] = []
 var _timeout := 5.0
+var _started_usec := 0
 
 
 func start(primary: String, fallback: String, timeout_s := 5.0) -> void:
 	if running:
 		return
 	running = true
+	_started_usec = Time.get_ticks_usec()
 	_timeout = timeout_s
 	tried = []
 	_queue = [primary]
@@ -30,6 +32,7 @@ func start(primary: String, fallback: String, timeout_s := 5.0) -> void:
 func _next() -> void:
 	if _queue.is_empty():
 		running = false
+		_log(false, tried[0] if not tried.is_empty() else "-")
 		finished.emit(false, {}, tried[0] if not tried.is_empty() else "")
 		return
 	var base: String = _queue.pop_front()
@@ -42,12 +45,19 @@ func _next() -> void:
 		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
 		if parsed is Dictionary and parsed.get("models") is Array:
 			running = false
+			_log(true, base)
 			finished.emit(true, parsed, base)
 		else:
 			_next())
 	if request.request(health_url(base)) != OK:
 		request.queue_free()
 		_next.call_deferred()
+
+
+## Lab log: how long the check took and which address answered.
+func _log(ok: bool, address: String) -> void:
+	SeeSawLabLog.event("backend_check", {"ok": ok, "ms": "%.0f" % ((Time.get_ticks_usec() - _started_usec) / 1000.0),
+		"address": address, "tried": tried.size()})
 
 
 ## "http://host:port/health" from "http://host:port/probe".

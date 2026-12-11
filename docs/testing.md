@@ -43,6 +43,8 @@ From the repository root, with Godot 4.7.2 and a Python environment with `sideca
 | Session, backend check, help, card tabs, card layout | `godot --headless --path godot --script res://scripts/ui/test_<session\|backend_check\|help_panel\|card_tabs\|info_card>.gd` | — |
 | Start menu | `godot --headless --path godot --script res://scripts/ui/test_launcher.gd` (without `--headless` and with `SEESAW_SHOTS=<dir>`: screenshots) | — |
 | UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` and `--test camera` (real world) | Display; starts the mock |
+| Lab session log (frame statistics) | `godot --headless --path godot --script res://scripts/lab/test_lab_log.gd` | — |
+| Lab session summary | `cd sidecar && pytest tests/test_summarize_session.py`; a real session: [lab-session.md](lab-session.md) | — |
 
 CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import and a parse of every script. The rendered tests above run only locally.
 

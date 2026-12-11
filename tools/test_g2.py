@@ -31,6 +31,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="seesaw-g2-") as folder:
         project = Path(folder)
         shutil.copytree(ROOT / "godot/scripts/network", project / "scripts/network")
+        shutil.copytree(ROOT / "godot/scripts/lab", project / "scripts/lab")  # the probe client's lab log
         shutil.copy(ROOT / "sidecar/fixtures/contract/paired_valid.json", project)
         (project / "project.godot").write_text('config_version=5\n[application]\nconfig/name="SeeSaw G2 tests"\n', encoding="utf-8")
         env = os.environ.copy()

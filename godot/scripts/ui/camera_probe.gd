@@ -272,6 +272,7 @@ func _ready() -> void:
 	client.endpoint = endpoint if not endpoint.is_empty() and OS.get_environment("SEESAW_ENDPOINT").is_empty() else SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
 	client.upload_format = SeeSawLauncher.upload_format()
+	client.log_label = "real_world" # lab log: the mode on every probe line
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	client.state_changed.connect(_on_state)
@@ -702,6 +703,7 @@ func _configure_feed() -> void:
 	_layout_window()
 	source_name = "camera %s" % _feed.get_name()
 	source_ready = true
+	SeeSawLabLog.event("camera_ready", {"feed": _feed.get_name(), "size": "%dx%d" % [_frame_size.x, _frame_size.y]})
 	_set_source_text("%s passthrough camera (%s), %d x %d, %s" % [camera_side.capitalize(), _feed.get_name(), _frame_size.x, _frame_size.y,
 		"RGB" if datatype == CameraFeed.FEED_RGB else "YCbCr"])
 	print("SeeSaw camera: %s side=%s size=%s datatype=%d transform=%s crop=%s" % [_feed.get_name(), camera_side, _frame_size, datatype, xform, _crop])
@@ -781,6 +783,8 @@ func probe() -> bool:
 	if not source_ready or client.state != "idle":
 		if not source_ready:
 			hud.set_status("error", "Error: no camera image yet")
+		else:
+			client.note_ignored("busy")
 		return false
 	_problem = ""
 	var captured := Time.get_ticks_usec() # the press: readback and resize count toward capture_to_submit_ms

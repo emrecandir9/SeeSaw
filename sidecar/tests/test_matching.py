@@ -1,8 +1,9 @@
 """E3 temporal matching: one-to-one assignment of new groups to the last applied probe's groups."""
 
 import numpy as np
+import pytest
 
-from processing.matching import match_groups, remap
+from processing.matching import match_groups, match_similarity, remap
 
 
 def _unit(rng, k=8, dim=16):
@@ -54,3 +55,36 @@ def test_remap_moves_labels_attention_and_centroids_together():
     for old in range(8):  # group `old` is now called perm[old] and keeps its attention and centroid
         assert new_attention[perm[old]] == attention[old]
         np.testing.assert_array_equal(new_centroids[perm[old]], centroids[old])
+
+
+def test_match_similarity_of_identical_groups_is_one():
+    previous = _unit(np.random.default_rng(3))
+    perm = match_groups(previous, previous)
+    mean, low = match_similarity(previous, previous, perm)
+    assert mean == pytest.approx(1.0) and low == pytest.approx(1.0)
+
+
+def test_match_similarity_follows_the_assignment():
+    rng = np.random.default_rng(4)
+    previous = _unit(rng)
+    order = rng.permutation(8)
+    current = previous[order].copy()
+    current[0] = -current[0]  # one group turned into its opposite: cosine -1 with whatever it takes
+    perm = match_groups(current, previous)
+    mean, low = match_similarity(current, previous, perm)
+    pairs = [float(current[i] @ previous[perm[i]]) for i in range(8)]
+    assert mean == pytest.approx(np.mean(pairs)) and low == pytest.approx(min(pairs))
+
+
+def test_match_similarity_ignores_empty_groups():
+    previous = _unit(np.random.default_rng(5))
+    current = previous.copy()
+    current[3] = 0  # group 3 is empty in the new probe: its pair does not count
+    perm = match_groups(current, previous)
+    mean, low = match_similarity(current, previous, perm)
+    assert mean == pytest.approx(1.0) and low == pytest.approx(1.0)
+
+
+def test_match_similarity_without_shared_groups_is_none():
+    empty = np.zeros((8, 16), dtype=np.float32)
+    assert match_similarity(empty, empty, np.arange(8)) is None
