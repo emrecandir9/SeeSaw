@@ -180,6 +180,21 @@ func _run() -> void:
 	check(preview.help.is_open, "☰ opens help, it does not navigate")
 	preview._on_left_button("menu_button")
 
+	# D0: a re-check fails after an earlier success (models known): the next successful probe clears the error.
+	preview._on_backend_checked(false, {}, preview.client.endpoint)
+	check(not preview.backend_models.is_empty() and "not reachable" in preview.card.backend.text, "Failed re-check with models still known")
+	check(await _probe(), "The probe goes through while the card shows the failure")
+	check(preview.main.last_capture.rgb != null and preview.main.last_capture._png.is_empty(), "The capture path no longer encodes a PNG per probe (the client encodes the upload)")
+	# A mock reply always rewrites the line as MOCK, so check what a real reply relies on: the card has its
+	# health back (a real reply only rewrites the line from it).
+	var cleared := false
+	for _i in range(300):
+		await process_frame
+		if not preview.card._health.is_empty():
+			cleared = true
+			break
+	check(cleared, "A successful probe re-checks the backend, so the stale error clears in real mode too")
+
 	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
 	preview.backend_models = []
 	preview._on_backend_checked(false, {}, preview.client.endpoint)

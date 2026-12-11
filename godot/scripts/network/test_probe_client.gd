@@ -141,7 +141,7 @@ func _test_image_upload() -> void:
 	var small := Image.create(100, 100, false, Image.FORMAT_RGB8)
 	check(client.submit_image(small, {}, models).is_empty(), "A 100 x 100 image is refused")
 	client.upload_format = "jpeg"
-	var id: String = client.submit_image(rgb, {"marker": 1}, models)
+	var id: String = client.submit_image(rgb, {"marker": 1, "captured_usec": Time.get_ticks_usec() - 50000}, models)
 	check(not id.is_empty(), "submit_image refused a valid image")
 	var body: PackedByteArray = client._pending.get("body", PackedByteArray())
 	var text := body.get_string_from_ascii()
@@ -152,9 +152,10 @@ func _test_image_upload() -> void:
 	await settle()
 	check(reply.get("probe_id") == id and saved.get("marker") == 1, "The mock accepts the JPEG probe")
 	var timing: Dictionary = client.last_timing
-	for field in ["probe", "format", "request_bytes", "response_bytes", "encode_ms", "client_ms", "server_ms"]:
+	for field in ["probe", "format", "request_bytes", "response_bytes", "capture_to_submit_ms", "encode_ms", "client_ms", "server_ms"]:
 		check(timing.has(field), "Timing record has %s: %s" % [field, timing])
 	check(timing.get("probe") == id and timing.get("format") == "jpeg" and int(timing.get("request_bytes", 0)) == body.size(), "Timing record describes this probe: %s" % timing)
+	check(float(timing.get("capture_to_submit_ms", -1.0)) >= 50.0, "Capture to submit counts from the capture (readback, resize): %s" % timing.get("capture_to_submit_ms"))
 	client.acknowledge(id, false)
 	client.upload_format = "png"
 	var png_id: String = client.submit_image(rgb, {}, models)

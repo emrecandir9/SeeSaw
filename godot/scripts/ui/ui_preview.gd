@@ -39,6 +39,8 @@ var _attention: Array = []
 var _problem := ""
 var _probe_started_usec := 0
 var backend_models: Array = []
+## False after a failed backend check: the next successful result checks again, so the card's error clears.
+var backend_ok := false
 ## Card tabs: the right trigger on a pointed tab opens that page; false keeps the scene (tests).
 var navigate := true
 var last_tab := ""
@@ -185,6 +187,7 @@ func _fetch_models() -> void:
 
 
 func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void:
+	backend_ok = ok
 	if not ok:
 		_queued_snapshot = null
 		card.set_health_failed(SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
@@ -266,6 +269,8 @@ func fill_lens() -> bool:
 
 func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> void:
 	var reason: String = demo.overlay.apply_response(response, context)
+	if not backend_ok:
+		_fetch_models() # the backend answered after a failed check: refresh the card's backend line
 	if not reason.is_empty():
 		push_warning("Overlay refused probe %s: %s" % [probe_id, reason])
 	var models: Array = response.get("results", []).map(func(item: Dictionary) -> String: return item.get("model_id", ""))

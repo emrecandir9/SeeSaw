@@ -309,9 +309,7 @@ func _on_capture_failed(reason: String) -> void:
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
 	last_capture = snapshot
-	var image := Image.new()
-	image.load_png_from_buffer(snapshot.rgb_png)
-	$Debug/Preview.texture = ImageTexture.create_from_image(image)
+	$Debug/Preview.texture = ImageTexture.create_from_image(snapshot.rgb) # no PNG round trip per capture
 	status.text = "Captured %s | %s" % [snapshot.probe_id, "depth attached" if snapshot.projection_ready() else "RGB only: awaiting B1 depth"]
 	if xr_active and _xr_evidence:
 		print("G1 capture: %s | depth=%s | aim=%s" % [

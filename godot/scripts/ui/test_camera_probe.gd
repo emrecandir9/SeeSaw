@@ -94,6 +94,7 @@ func _run() -> void:
 	probe.view_changed.connect(func(value: String) -> void: views.append(value))
 	check(await probe.probe(), "Probe is sent")
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
+	check(float(probe.client.last_timing.get("capture_to_submit_ms", 0.0)) >= 0.5, "Capture to submit counts the frame readback: %s" % probe.client.last_timing.get("capture_to_submit_ms"))
 	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
 	check(probe._result_window.visible and probe._result_window.get_parent() == probe, "The result is pinned where it was captured")
 	check(answered == [["dino_vits16"]] and probe.last_groups_b == null, "Lens off: model A only: %s" % [answered])

@@ -757,6 +757,7 @@ func probe() -> bool:
 			hud.set_status("error", "Error: no camera image yet")
 		return false
 	_problem = ""
+	var captured := Time.get_ticks_usec() # the press: readback and resize count toward capture_to_submit_ms
 	await RenderingServer.frame_post_draw
 	var image := _crop_viewport.get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
@@ -764,7 +765,7 @@ func probe() -> bool:
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
 	# Where the camera was looking at this moment: the result is painted there.
 	_pending_transform = _window.global_transform
-	var id: String = client.submit_image(image, {"captured_usec": Time.get_ticks_usec(), "source": source_name}, requested_models())
+	var id: String = client.submit_image(image, {"captured_usec": captured, "source": source_name}, requested_models())
 	if id.is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
 		return false
@@ -801,7 +802,7 @@ func fill_lens() -> bool:
 	client.groups = _shown_groups # the same grouping as the A result on screen
 	_filling = true
 	var models: Array[String] = [MODEL_B]
-	var id: String = client.submit_image(_shown_input, {"captured_usec": Time.get_ticks_usec(), "source": source_name, "fill": true}, models)
+	var id: String = client.submit_image(_shown_input, {"source": source_name, "fill": true}, models) # no new capture: capture_to_submit_ms -1
 	client.groups = chosen
 	if id.is_empty():
 		_filling = false
