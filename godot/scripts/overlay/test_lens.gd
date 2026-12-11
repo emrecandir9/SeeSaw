@@ -276,12 +276,16 @@ func _test_disagreement_mode() -> void:
 	# Boxes in render pixels (the render camera is the capture camera); the lens disc spans about
 	# x 65..185, y 52..172 here.
 	var disagree := _box_share(image, Rect2i(80, 70, 20, 20), SeeSawOverlay.PALETTE[1])
-	var agree_left := _box_share(image, Rect2i(80, 125, 20, 20), GREY, 0.045)
-	var agree_right := _box_share(image, Rect2i(135, 100, 25, 25), GREY, 0.045)
+	# Where they agree the lens is not fully clear: a faint white tint (agree_tint), so a 94 % lens does not look empty.
+	var tinted: Color = GREY.lerp(Color.WHITE, float(RenderingServer.shader_get_parameter_default(overlay.material().shader.get_rid(), "agree_tint")))
+	var agree_left := _box_share(image, Rect2i(80, 125, 20, 20), tinted, 0.03)
+	var agree_right := _box_share(image, Rect2i(135, 100, 25, 25), tinted, 0.03)
+	var bare := _box_share(image, Rect2i(80, 125, 20, 20), GREY, 0.012)
 	var outside_a := _box_share(image, Rect2i(8, 100, 20, 20), SeeSawOverlay.PALETTE[0])
 	print("disagreement shares: differing %.2f, agreeing left %.2f, agreeing right %.2f, outside A %.2f" % [disagree, agree_left, agree_right, outside_a])
 	check(disagree > 0.9, "Where B differs from A the lens must paint B in the matched A color")
-	check(agree_left > 0.9 and agree_right > 0.9, "Where B agrees with A the lens must stay clear")
+	check(agree_left > 0.9 and agree_right > 0.9, "Where B agrees with A the lens shows only the faint tint (%.2f, %.2f)" % [agree_left, agree_right])
+	check(bare < 0.1, "The agreeing part is not fully clear (%.2f bare)" % bare)
 	check(outside_a > 0.9, "Outside the lens model A must be unchanged")
 	# Mode off: the lens shows B in its own colors again.
 	overlay.set_disagreement(false)

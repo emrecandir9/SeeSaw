@@ -116,6 +116,8 @@ uniform vec2 lens_center = vec2(0.5);
 uniform float lens_radius = 0.0;
 uniform vec4 border_color : source_color = vec4(1.0, 1.0, 1.0, 0.9);
 uniform float border = 0.003;
+// Where B agrees with A inside the lens (disagreement mode): a faint white instead of nothing.
+uniform float agree_tint = 0.10;
 
 void fragment() {
 	vec2 uv = UV;
@@ -133,6 +135,10 @@ void fragment() {
 			groups = disagreement ? texture(groups_bd, uv) : vec4(texture(groups_b, uv).rgb, 1.0);
 		}
 		float paint = strength * groups.a;
+		if (lens && d < lens_radius && disagreement && groups.a < 0.01) {
+			groups.rgb = vec3(1.0);
+			paint = agree_tint;
+		}
 		color = alpha > 0.0 ? mix(color, groups.rgb, paint) : groups.rgb;
 		alpha = max(alpha, paint);
 		if (lens && abs(d - lens_radius) < 0.0035) {
@@ -232,6 +238,9 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels mock results as MOCK
 	groups = SeeSawSession.groups
 	disagreement = SeeSawSession.disagreement
+	strength = clampf(SeeSawSession.paint_strength, 0.1, 1.0)
+	_result_material.set_shader_parameter("strength", strength)
+	_result_material.set_shader_parameter("disagreement", disagreement)
 	lens_radius = SeeSawSession.clamped(SeeSawSession.window_lens_radius, 0.05, 0.45, lens_radius)
 	client.groups = groups
 	client.endpoint = endpoint if not endpoint.is_empty() and OS.get_environment("SEESAW_ENDPOINT").is_empty() else SeeSawLauncher.backend_endpoint()
@@ -385,7 +394,6 @@ func _build_windows() -> void:
 	_result_window.material_override = _result_material
 	_result_window.visible = false
 	add_child(_result_window)
-	_result_material.set_shader_parameter("disagreement", disagreement)
 	_window_lens_pill = SeeSawInfoCard.rounded_panel(Vector2(0.3, 0.1), Color(0.05, 0.06, 0.09, 0.85), 0.02, 4)
 	_window_lens_pill.visible = false
 	_result_window.add_child(_window_lens_pill)
@@ -963,7 +971,8 @@ func toggle_view() -> void:
 
 
 func set_strength(value: float) -> void:
-	strength = clampf(value, 0.0, 1.0)
+	strength = clampf(value, 0.1, 1.0) # never fully off: A already hides the result
+	SeeSawSession.paint_strength = strength
 	_result_material.set_shader_parameter("strength", strength)
 	if view == RESULT:
 		_set_view(RESULT)

@@ -78,6 +78,8 @@ uniform float lens_radius = 0.15;       // metres
 // matched group differs from A's group, in the matched A color. The controller turns it on only when
 // A and B come from the same capture. b_to_a[i] = the A group that B group i was matched to.
 uniform bool disagreement_mode = false;
+// Where B agrees with A inside the lens: a faint white instead of nothing, so a mostly agreeing lens is visible.
+uniform float agree_tint : hint_range(0.0, 0.5) = 0.10;
 uniform int b_to_a[8];
 
 const int IDENTITY[8] = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -175,6 +177,8 @@ void fragment() {
 			bool agree = uv_a.x >= 0.0 && uv_b.x >= 0.0 && b_to_a[read_group(labels_b, uv_b)] == read_group(labels_a, uv_a);
 			if (!agree) {
 				p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, b_to_a);
+			} else if (uv_a.x >= 0.0) {
+				p = vec4(vec3(1.0), agree_tint);
 			}
 		} else if (valid_b) {
 			p = paint_layer(v_world, n, labels_b, depth_b, cap_view_b, cap_proj_b, cap_pos_b, attention_b, aim_group_b, IDENTITY);
