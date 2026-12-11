@@ -32,6 +32,7 @@ var _pitch := 0.0
 var _left_marker: MeshInstance3D
 var _right_marker: MeshInstance3D
 var _aim_beam: MeshInstance3D
+var _aim_dot: MeshInstance3D # where the beam meets a surface
 var aim_beam_hidden := false # set by the room UI while the right ray points at a card tab
 var _last_tracking := ""
 var _xr_evidence := false
@@ -252,6 +253,16 @@ func _add_xr_markers() -> void:
 	_aim_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_aim_beam.visible = false
 	right.add_child(_aim_beam)
+	_aim_dot = MeshInstance3D.new()
+	var dot := SphereMesh.new()
+	dot.radius = 0.012
+	dot.height = 0.024
+	_aim_dot.mesh = dot
+	_aim_dot.material_override = _debug_material(Color(1.0, 0.85, 0.5))
+	_aim_dot.layers = 2
+	_aim_dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aim_dot.visible = false
+	right.add_child(_aim_dot)
 
 
 func _make_marker(parent: Node3D, color: Color) -> MeshInstance3D:
@@ -298,8 +309,20 @@ func _update_xr_diagnostics() -> void:
 			var p: Array = aim_hit["position"]
 			var target := Vector3(p[0], p[1], p[2])
 			distance = clampf(right.global_position.distance_to(target), 0.02, 100.0)
-		_aim_beam.scale.z = distance
-		_aim_beam.position.z = -distance * 0.5
+		place_aim_beam(distance, not aim_hit.is_empty())
+
+
+## The beam runs `distance` metres along the right hand's ray; on a surface it ends in a dot. Both hang from
+## the hand, so they stay on the controller (its pose is updated just before drawing).
+func place_aim_beam(distance: float, on_surface: bool) -> void:
+	_aim_beam.scale.z = distance
+	_aim_beam.position.z = -distance * 0.5
+	_aim_dot.position = Vector3(0, 0, -distance)
+	_aim_dot.visible = on_surface and _aim_beam.visible
+
+
+func aim_dot() -> MeshInstance3D:
+	return _aim_dot
 
 
 func _on_capture_failed(reason: String) -> void:

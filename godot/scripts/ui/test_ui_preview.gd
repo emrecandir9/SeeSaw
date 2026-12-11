@@ -188,6 +188,16 @@ func _run() -> void:
 	check(preview.card.hovered_tab == "" and preview.main.aim_beam_hidden, "Pointing at the card body also hides the beam (the pointer shows instead)")
 	preview.point_with(in_front, Vector3.UP, 1.0)
 	check(preview.card.hovered_tab == "" and not preview.main.aim_beam_hidden, "Pointing away shows the beam again")
+	# The room's aiming beam ends in a dot on the surface it hits (attached to the hand, like the beam); with
+	# nothing hit it runs 3 m without a dot.
+	if preview.main.get("_aim_beam") == null:
+		preview.main._add_xr_markers()
+	preview.main._aim_beam.visible = true # tracked, as on the headset
+	preview.main.place_aim_beam(1.5, true)
+	var aim_dot: MeshInstance3D = preview.main.aim_dot()
+	check(aim_dot.get_parent() == preview.main.right and aim_dot.position.is_equal_approx(Vector3(0, 0, -1.5)) and aim_dot.visible, "The room beam ends in a dot on the surface: %s" % aim_dot.position)
+	preview.main.place_aim_beam(3.0, false)
+	check(not aim_dot.visible, "With nothing hit, no dot")
 	preview._on_left_button("menu_button")
 	check(preview.help.is_open, "☰ opens help, it does not navigate")
 	preview._on_left_button("menu_button")

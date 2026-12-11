@@ -90,6 +90,27 @@ func _key(target: Node, keycode: Key) -> void:
 		target._unhandled_key_input(event)
 
 
+# The controller ray stops at the card it points at, with a dot where it meets it; away from the cards it is
+# a full-length line without a dot. The line hangs from the hand, so it stays on the controller.
+func _test_pointer(menu: SeeSawLauncher, head: Vector3) -> void:
+	var hand := Node3D.new()
+	menu.add_child(hand)
+	hand.global_position = head + Vector3(0.15, -0.3, 0)
+	menu.attach_pointer(hand)
+	var target: Vector3 = menu.cards[1].global_position + menu.cards[1].global_basis.x * 0.05
+	hand.global_transform = Transform3D(Basis.looking_at(target - hand.global_position, Vector3.UP), hand.global_position)
+	menu.point_with(hand.global_position, -hand.global_basis.z)
+	var beam := menu.pointer_beam()
+	var dot := menu.pointer_dot()
+	var distance := hand.global_position.distance_to(target)
+	check(menu.hovered == 1, "The ray hovers the card it points at")
+	check(beam.get_parent() == hand and absf(beam.scale.z * SeeSawLauncher.BEAM_LENGTH - distance) < 0.002, "The line stops at the card: %.3f m for %.3f m" % [beam.scale.z * SeeSawLauncher.BEAM_LENGTH, distance])
+	check(dot.visible and dot.global_position.distance_to(target) < 0.006, "A dot where the ray meets the card: %s vs %s" % [dot.global_position, target])
+	menu.point_with(hand.global_position, Vector3.UP)
+	check(menu.hovered == -1 and is_equal_approx(beam.scale.z, 1.0) and not dot.visible, "Away from the cards: the full line, no dot")
+	hand.queue_free()
+
+
 func _run() -> void:
 	for mode: Dictionary in SeeSawLauncher.MODES:
 		check(ResourceLoader.exists(mode.scene), "Mode scene exists: " + mode.scene)
@@ -117,6 +138,7 @@ func _run() -> void:
 		check(menu.cards[index].global_basis.z.dot(head - menu.cards[index].global_position) > 0.0, "Card %d faces the user" % index)
 	check(menu.card_at(head, Vector3.UP) == -1, "A ray above the cards hits nothing")
 	check(menu.card_at(head, Vector3.BACK) == -1, "A ray behind hits nothing")
+	_test_pointer(menu, head)
 
 	_key(menu, KEY_2)
 	check(chosen == [SeeSawLauncher.MODES[1].scene], "Key 2 chooses the real world: %s" % [chosen])

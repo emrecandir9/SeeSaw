@@ -12,6 +12,7 @@ signal selected(scene: String)
 
 const PATH := "res://scenes/Launcher.tscn"
 const ROOM_SCENE := "res://scenes/UIPreview.tscn"
+const BEAM_LENGTH := 2.0 # the controller line when it points at no card
 const MODES: Array[Dictionary] = [
 	{"title": "Virtual room", "scene": ROOM_SCENE,
 		"detail": "Pick one of 4 rooms and probe it: groups painted on its surfaces, comparison lens"},
@@ -89,6 +90,7 @@ var xr_active := false
 var _head: Node3D
 var _hand: XRController3D
 var _beam: MeshInstance3D
+var _dot: MeshInstance3D # where the ray meets a card
 var _status: Label3D
 ## The backend pill under the subtitle: a colored dot (green ready, orange mock, red not reachable) and a line.
 var backend_label: Label3D
@@ -155,13 +157,7 @@ func _ready() -> void:
 		_hand.pose = "aim"
 		origin.add_child(_hand)
 		_hand.button_pressed.connect(_on_button)
-		_beam = MeshInstance3D.new()
-		var beam := BoxMesh.new()
-		beam.size = Vector3(0.004, 0.004, 2.0)
-		_beam.mesh = beam
-		_beam.position = Vector3(0, 0, -1.0)
-		_beam.material_override = _unshaded(Color(0.9, 0.95, 1.0))
-		_hand.add_child(_beam)
+		attach_pointer(_hand)
 	else:
 		var camera := Camera3D.new()
 		camera.position = Vector3(0, 1.6, 0)
@@ -357,7 +353,56 @@ func recenter() -> void:
 
 
 ## Index of the card a ray hits, or -1. Pure geometry: no physics bodies needed.
+## The controller ray: a line hanging from `hand` along its -Z (so it stays on the controller, whose pose the
+## headset updates just before drawing) and a dot where it meets a card.
+func attach_pointer(hand: Node3D) -> void:
+	_beam = MeshInstance3D.new()
+	var beam := BoxMesh.new()
+	beam.size = Vector3(0.004, 0.004, BEAM_LENGTH)
+	_beam.mesh = beam
+	_beam.position = Vector3(0, 0, -BEAM_LENGTH * 0.5)
+	_beam.material_override = _unshaded(Color(0.9, 0.95, 1.0))
+	hand.add_child(_beam)
+	_dot = MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.007
+	sphere.height = 0.014
+	_dot.mesh = sphere
+	_dot.material_override = _unshaded(Color(1, 1, 1))
+	_dot.top_level = true
+	_dot.visible = false
+	add_child(_dot)
+
+
+## Hovers the card the ray points at; the line stops at that card with the dot on it, or runs BEAM_LENGTH.
+func point_with(origin: Vector3, direction: Vector3) -> void:
+	var hit := _ray_hit(origin, direction)
+	_set_hovered(hit.get("index", -1))
+	if _beam == null:
+		return
+	var length: float = hit.get("distance", BEAM_LENGTH)
+	_beam.scale.z = length / BEAM_LENGTH
+	_beam.position.z = -length * 0.5
+	_dot.visible = not hit.is_empty()
+	if _dot.visible:
+		var card := cards[hit.index]
+		_dot.global_position = hit.point + card.global_basis.z * 0.003 # just in front of the card
+
+
+func pointer_beam() -> MeshInstance3D:
+	return _beam
+
+
+func pointer_dot() -> MeshInstance3D:
+	return _dot
+
+
 func card_at(origin: Vector3, direction: Vector3) -> int:
+	return _ray_hit(origin, direction).get("index", -1)
+
+
+## The card a ray hits: {index, point, distance}, or {}.
+func _ray_hit(origin: Vector3, direction: Vector3) -> Dictionary:
 	for index in range(cards.size()):
 		var card := cards[index]
 		var normal := card.global_basis.z
@@ -370,8 +415,8 @@ func card_at(origin: Vector3, direction: Vector3) -> int:
 		var local := card.global_transform.affine_inverse() * (origin + direction * distance)
 		var size := (card.mesh as QuadMesh).size
 		if absf(local.x) <= size.x * 0.5 and absf(local.y) <= size.y * 0.5:
-			return index
-	return -1
+			return {"index": index, "point": origin + direction * distance, "distance": distance * direction.length()}
+	return {}
 
 
 func _set_hovered(index: int) -> void:
@@ -414,8 +459,9 @@ func _process(_delta: float) -> void:
 	if not _placed and _head.global_position.length() > 0.01:
 		recenter()
 	if _hand.get_has_tracking_data():
-		_set_hovered(card_at(_hand.global_position, -_hand.global_basis.z))
+		point_with(_hand.global_position, -_hand.global_basis.z)
 	_beam.visible = _hand.get_has_tracking_data()
+	_dot.visible = _dot.visible and _beam.visible
 
 
 func _on_button(action: String) -> void:
