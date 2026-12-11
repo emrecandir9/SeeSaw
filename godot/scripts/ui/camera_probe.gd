@@ -102,10 +102,10 @@ const WINDOW_SHADER := """
 shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled, fog_disabled;
 uniform sampler2D camera_tex : source_color, filter_linear;
-uniform sampler2D groups_a : source_color, filter_nearest;
-uniform sampler2D groups_b : source_color, filter_nearest;
+uniform sampler2D groups_a : source_color, filter_linear; // linear: smooth group edges
+uniform sampler2D groups_b : source_color, filter_linear;
 // B only where it disagrees with A (alpha 0 where they agree), for the lens's disagreement mode.
-uniform sampler2D groups_bd : source_color, filter_nearest;
+uniform sampler2D groups_bd : source_color, filter_linear;
 uniform bool disagreement = false;
 uniform vec4 rim_color : source_color = vec4(1.0);
 uniform float camera_alpha = 0.0;

@@ -68,6 +68,7 @@ func _run() -> void:
 	check(overlay.apply_labels(&"a", labels, attention, context, "p1", "dino_vits16") == "", "Valid layer must apply")
 
 	await _test_colors_and_orientation(labels)
+	await _test_smooth_edges_and_outline()
 	await _test_capture_excludes_overlay()
 	await _test_attention()
 	await _test_aim_highlight(labels)
@@ -104,6 +105,22 @@ func _test_colors_and_orientation(labels: Image) -> void:
 	check(_close(image.get_pixel(200, 200), SeeSawOverlay.PALETTE[7], 0.03), "Bottom-right block must be group 7")
 	check(_close(image.get_pixel(200, 30), SeeSawOverlay.PALETTE[3], 0.03), "Top-right block must be group 3")
 	check(_close(image.get_pixel(30, 200), SeeSawOverlay.PALETTE[4], 0.03), "Bottom-left block must be group 4")
+
+
+# Smooth group edges: magnified, the border between two groups blends over about one texel instead of a hard
+# step. Outline: where the capture's view ends, a thin light line marks the last probe's frame.
+func _test_smooth_edges_and_outline() -> void:
+	var zoomed := await _render(CAPTURE_POSE, 0xFFFFF, 6.0)
+	_save(zoomed, "overlay_smooth_edges")
+	var between := 0
+	for x in range(80, 145):
+		var pixel := zoomed.get_pixel(x, 50)
+		if not _close(pixel, SeeSawOverlay.PALETTE[1], 0.03) and not _close(pixel, SeeSawOverlay.PALETTE[2], 0.03):
+			between += 1
+	check(between >= 2, "Magnified, the border of groups 1 and 2 blends (%d in-between pixels)" % between)
+	var same := await _render(CAPTURE_POSE)
+	var rim := same.get_pixel(0, 100)
+	check(rim.get_luminance() > GREY.get_luminance() + 0.12, "A light outline marks the capture's edge: %s" % rim)
 
 
 # The model must never see the overlay: a capture camera (cull mask = layer 1) shows plain surfaces.
@@ -289,7 +306,7 @@ func _capture_depth(camera: Camera3D, probe_id: String) -> Image:
 	return result.get("image")
 
 
-func _render(pose: Transform3D, cull_mask := 0xFFFFF) -> Image:
+func _render(pose: Transform3D, cull_mask := 0xFFFFF, zoom := 1.0) -> Image:
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(224, 224)
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
@@ -298,6 +315,8 @@ func _render(pose: Transform3D, cull_mask := 0xFFFFF) -> Image:
 	root.add_child(viewport)
 	camera.current = true
 	camera.global_transform = pose
+	if zoom != 1.0:
+		camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(camera.fov) * 0.5) / zoom))
 	await process_frame
 	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	await RenderingServer.frame_post_draw
