@@ -193,7 +193,6 @@ var _result_material: ShaderMaterial
 var _pending_transform := Transform3D()
 var card: SeeSawInfoCard
 var _problem := ""
-var _last_latency := 0.0
 var help_on := true
 var _used: PackedInt32Array
 var _right: XRController3D
@@ -234,7 +233,6 @@ func _ready() -> void:
 	hud = card.hud
 	card.bind_client(client)
 	hud.set_model_ids(MODEL_A, MODEL_B)
-	card.add_hints(_left, LEFT_HINTS, _right, RIGHT_HINTS)
 	# The start menu's /health answer, if recent; a quiet re-check starts once the mode is up.
 	var cached := SeeSawSession.fresh_health()
 	if not cached.is_empty():
@@ -391,10 +389,6 @@ func _build_windows() -> void:
 	_result_window.add_child(window_lens_label)
 
 
-## What each button does, written next to the controllers (with help on). The left hand is the same in the
-## virtual room.
-const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   only where the models disagree\nStick left/right   lens size\nStick click   help on / off\n< Menu: touch with your right hand"
-const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nA   show / hide result\nB   pin / follow head\nStick up/down   paint\nStick click   camera image"
 
 
 ## Asks the backend's /health (primary, then the fallback address) and shows the answer on the card.
@@ -423,9 +417,15 @@ func set_help(on: bool) -> void:
 	_set_view(view)
 
 
+## Timings (latency HUD) and the camera line on or off: left stick click, desktop T.
+func toggle_details() -> void:
+	card.set_details(not card.details_on)
+	_refresh_details()
+
+
 func _refresh_details() -> void:
 	if card != null:
-		card.details.visible = help_on or not source_ready or show_camera
+		card.details.visible = card.details_on or not source_ready or show_camera
 
 
 ## The camera's pose in the head (Godot axes: the camera looks down -Z, Y up), with the user's correction.
@@ -512,16 +512,13 @@ func _set_view(value: String) -> void:
 
 ## The current settings in one line: groups, paint, lens, pinned / following, last latency.
 func _chips() -> Array[String]:
-	var chips: Array[String] = ["groups %s" % str(groups)]
+	var chips: Array[String] = [SeeSawInfoCard.groups_chip(groups, _shown_groups if last_groups != null else groups)]
 	if view == RESULT:
 		chips.append("paint %d%%" % roundi(strength * 100))
 		if last_groups_b != null:
 			chips.append("lens %s%s" % ["on" if lens_enabled else "off", ", pinned" if lens_enabled and lens_pinned else ""])
 		chips.append("follows you" if result_follows_head else "pinned")
-		if _last_latency > 0.0:
-			chips.append("%.2f s" % _last_latency)
-	if not help_on:
-		chips.append("stick click: help" if xr_active else "H: help")
+	chips.append(SeeSawInfoCard.help_chip(xr_active))
 	return chips
 
 
@@ -822,7 +819,6 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 	_result_material.set_shader_parameter("has_b", last_groups_b != null)
 	_update_lens()
 	_place_result()
-	_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
 	_problem = ""
 	_set_view(RESULT)
 	client.acknowledge(probe_id, true) # shown = applied
@@ -1105,7 +1101,7 @@ func _on_button(action: String, side: String) -> void:
 			"by_button":
 				toggle_disagreement()
 			"primary_click":
-				set_help(not help_on)
+				toggle_details()
 			"menu_button":
 				SeeSawLauncher.open(get_tree())
 
@@ -1165,6 +1161,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_follow()
 			KEY_G:
 				cycle_groups(-1 if event.shift_pressed else 1)
+			KEY_T:
+				toggle_details()
 			KEY_H:
 				set_help(not help_on)
 			KEY_M:

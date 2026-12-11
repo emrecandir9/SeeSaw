@@ -172,6 +172,30 @@ func _run() -> void:
 	check(probe.last_groups_b == null, "A newer A-only result drops the old B")
 	probe.toggle_lens()
 	check(await _until(func() -> bool: return probe.last_groups_b != null and probe.client.state == "idle"), "And the lens fills again")
+	# E: the settings line names a pending group count, ends with help, and has no unlabelled time.
+	check(SeeSawInfoCard.groups_chip(5, 8) == "groups 5 (next probe)", "Pending group count")
+	check(SeeSawInfoCard.groups_chip("auto", "auto") == "groups auto", "Group count in use")
+	check(SeeSawInfoCard.help_chip(true) == "☰ help" and SeeSawInfoCard.help_chip(false) == "H: help", "Help chip")
+	var chip_text: String = probe.card.chips.text
+	check(chip_text.ends_with("H: help"), "The settings line ends with help: " + chip_text)
+	check(RegEx.create_from_string("\\d\\.\\d\\d s").search(chip_text) == null, "No unlabelled time on the settings line: " + chip_text)
+	probe.cycle_groups(1)
+	check(chip_text.contains("groups") and "next probe" in probe.card.chips.text, "The card shows the pending count: " + probe.card.chips.text)
+	probe.cycle_groups(-1)
+	# B: timings on their own toggle (left stick click / T), shown above the card.
+	check(not probe.card.hud.visible, "Timings start hidden")
+	var t_key := InputEventKey.new()
+	t_key.keycode = KEY_T
+	t_key.pressed = true
+	probe._unhandled_input(t_key)
+	await process_frame
+	check(probe.card.hud.visible, "T shows the timings")
+	for _i in range(5):
+		await process_frame
+	check(probe.card.hud.position.y > SeeSawInfoCard.PAD, "Timings sit above the card's top edge: %s" % probe.card.hud.position)
+	probe._unhandled_input(t_key)
+	check(not probe.card.hud.visible, "T hides them again")
+
 	# D: a failed check is cleared by the next successful probe.
 	probe._on_backend_checked(false, {}, probe.client.endpoint)
 	check(not probe.backend_ok and "not reachable" in probe.card.backend.text and "cable" in probe.card.backend.text, "Failure names the addresses: " + probe.card.backend.text)

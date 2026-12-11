@@ -2,8 +2,8 @@ class_name SeeSawInfoCard
 extends Node3D
 ## The info card of both modes (owner: Yernur): what is happening, the current settings, one hint, the lens
 ## models, the attention per group, and the backend, on a dark rounded card below the line of sight. It drifts
-## after the head (lazy follow) instead of being fixed to it, which is easier on the eyes. With help on, the
-## latency HUD (stage times) hangs to its right and the controllers carry labels.
+## after the head (lazy follow) instead of being fixed to it, which is easier on the eyes. With details on, the
+## latency HUD (stage times) sits above it.
 ##
 ##   var card := SeeSawInfoCard.new()
 ##   add_child(card)
@@ -76,8 +76,8 @@ var backend_detail: Label3D
 var details: Label3D
 var bars: Array[MeshInstance3D] = []
 var hud: SeeSawLatencyHUD
-var help_on := true
-var _hints: Array[Label3D] = []
+var help_on := false
+var details_on := false
 var _health := "" # what /health said: mode, device, models
 var _endpoint := ""
 
@@ -131,13 +131,13 @@ func _init() -> void:
 		bars.append(bar)
 	hud = load("res://scenes/LatencyHUD.tscn").instantiate()
 	add_child(hud)
-	hud.position = Vector3(SIZE.x - PAD + 0.025, PAD, 0)
+	hud.visible = false
 
 
 func _ready() -> void:
 	for node in hud.find_children("*", "VisualInstance3D", true, false):
 		(node as VisualInstance3D).layers = LAYER
-	set_help(help_on)
+	set_details(details_on)
 
 
 func _label(size: int, at: Vector3, width: float, color := COLOR_TEXT) -> Label3D:
@@ -204,38 +204,28 @@ func hide_bars() -> void:
 	show_bars([], PackedInt32Array())
 
 
-## Help on: the controller labels and the latency HUD beside the card.
+## Help on or off (the help panel is the mode's; the card only keeps the state).
 func set_help(on: bool) -> void:
 	help_on = on
-	for hint in _hints:
-		hint.visible = on
+
+
+## Details on: the latency HUD (stage times), above the card so it stays in view.
+func set_details(on: bool) -> void:
+	details_on = on
 	if hud != null:
 		hud.visible = on
 
 
-## Writes what each button does next to the controllers (shown while help is on).
-func add_hints(left: XRController3D, left_text: String, right: XRController3D, right_text: String) -> void:
-	for pair: Array in [[left, left_text], [right, right_text]]:
-		var hand: XRController3D = pair[0]
-		if hand == null:
-			continue
-		var label := Label3D.new()
-		label.name = "Hints"
-		label.text = pair[1]
-		label.font_size = 20
-		label.pixel_size = 0.00045
-		label.outline_size = 8
-		label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		label.no_depth_test = true
-		label.render_priority = 4
-		label.outline_render_priority = 3
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		label.position = Vector3(0, 0.1, 0.03) # above the < Menu / < Rooms buttons
-		label.layers = LAYER
-		label.visible = help_on
-		hand.add_child(label)
-		_hints.append(label)
+## "groups 5" when the shown result used the selected count, "groups 5 (next probe)" when the next one will.
+static func groups_chip(selected: Variant, used: Variant) -> String:
+	if str(selected) == str(used):
+		return "groups %s" % str(selected)
+	return "groups %s (next probe)" % str(selected)
+
+
+## The last item of the settings line: how to open help.
+static func help_chip(xr: bool) -> String:
+	return "☰ help" if xr else "H: help"
 
 
 ## The backend's answer to /health (null: not reachable) and the address asked.
@@ -329,3 +319,7 @@ func follow(delta: float, snap := false) -> void:
 
 func _process(delta: float) -> void:
 	follow(delta)
+	if hud.visible:
+		# Above the card's top edge, left-aligned with it; the HUD grows down from its origin.
+		var plate: MeshInstance3D = hud.get_node("Panel/Background")
+		hud.position = Vector3(-PAD + 0.012, PAD + 0.015 + (plate.mesh as QuadMesh).size.y - 0.012, 0)

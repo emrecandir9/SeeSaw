@@ -24,8 +24,6 @@ extends Node3D
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dino_vits16"
-const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   only where the models disagree\nStick left/right   lens size\nStick up/down   lens distance\nStick click   help on / off\n< Rooms / < Menu: touch with your right hand"
-const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nStick   walk"
 
 var main: Node3D
 var demo: SeeSawDemoWorld
@@ -40,7 +38,6 @@ var _used := PackedInt32Array()
 var _attention: Array = []
 var _problem := ""
 var _probe_started_usec := 0
-var _last_latency := 0.0
 var backend_models: Array = []
 var _backend_check: SeeSawBackendCheck
 var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
@@ -96,11 +93,10 @@ func _ready() -> void:
 			if action == "menu_button":
 				SeeSawLauncher.open(get_tree(), "rooms")
 			elif action == "primary_click":
-				card.set_help(not card.help_on))
+				card.set_details(not card.details_on))
 		right.button_pressed.connect(func(action: String) -> void:
 			if action == "grip_click":
 				cycle_groups(1))
-		card.add_hints(left, LEFT_HINTS, right, RIGHT_HINTS)
 		# Visible ways back: touch < Rooms or < Menu above the left controller with the right one.
 		SeeSawMenuButton.attach(left, right, "< Rooms", "rooms", -0.05)
 		SeeSawMenuButton.attach(left, right, "< Menu", "home", 0.05)
@@ -230,11 +226,8 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 		_last_capture = _sent_capture
 		if not lens.model_b in models:
 			demo.overlay.clear(SeeSawOverlay.SLOT_B) # B belonged to an older capture
-	var was_fill := _filling
 	_filling = false
 	probing = false
-	if not was_fill:
-		_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
 	for item: Dictionary in response.get("results", []):
 		if item.get("model_id") == MODEL_A and item.get("labels") is Image:
 			_used = SeeSawCameraProbe.used_groups(item.labels)
@@ -307,13 +300,11 @@ func _refresh_card() -> void:
 	if not _problem.is_empty():
 		card.help.text = _problem
 		card.help.modulate = SeeSawInfoCard.COLOR_ERROR
-	var chips: Array[String] = ["groups %s" % str(groups), "lens %s%s" % ["on" if lens.enabled else "off", ", pinned" if lens.enabled and lens.pinned else ""]]
+	var used: Variant = _last_capture.groups if has_result and not _last_capture.is_empty() else groups
+	var chips: Array[String] = [SeeSawInfoCard.groups_chip(groups, used), "lens %s%s" % ["on" if lens.enabled else "off", ", pinned" if lens.enabled and lens.pinned else ""]]
 	if lens.disagreement:
 		chips.append("only differences")
-	if has_result and _last_latency > 0.0:
-		chips.append("%.2f s" % _last_latency)
-	if not card.help_on:
-		chips.append("stick click: help" if main.xr_active else "H: help")
+	chips.append(SeeSawInfoCard.help_chip(main.xr_active))
 	card.set_chips(chips)
 	if has_result:
 		card.show_bars(_attention, _used)
@@ -337,6 +328,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_G:
 		cycle_groups(-1 if event.shift_pressed else 1)
+	elif event.keycode == KEY_T:
+		card.set_details(not card.details_on)
 	elif event.keycode == KEY_H:
 		card.set_help(not card.help_on)
 		_refresh_card()

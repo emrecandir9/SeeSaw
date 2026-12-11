@@ -111,6 +111,30 @@ func _run() -> void:
 		check(await _probe(), "Probe with the lens off")
 		check(not preview.demo.overlay.has_layer(&"b"), "A newer A-only result drops the old B")
 
+	# E: the settings line names a pending group count, ends with help, and has no unlabelled time.
+	check(SeeSawInfoCard.groups_chip(5, 8) == "groups 5 (next probe)", "Pending group count")
+	check(SeeSawInfoCard.groups_chip("auto", "auto") == "groups auto", "Group count in use")
+	check(SeeSawInfoCard.help_chip(true) == "☰ help" and SeeSawInfoCard.help_chip(false) == "H: help", "Help chip")
+	var chip_text: String = preview.card.chips.text
+	check(chip_text.ends_with("H: help"), "The settings line ends with help: " + chip_text)
+	check(RegEx.create_from_string("\\d\\.\\d\\d s").search(chip_text) == null, "No unlabelled time on the settings line: " + chip_text)
+	preview.cycle_groups(1)
+	check(chip_text.contains("groups") and "next probe" in preview.card.chips.text, "The card shows the pending count: " + preview.card.chips.text)
+	preview.cycle_groups(-1)
+	# B: timings on their own toggle (left stick click / T), shown above the card.
+	check(not preview.card.hud.visible, "Timings start hidden")
+	var t_key := InputEventKey.new()
+	t_key.keycode = KEY_T
+	t_key.pressed = true
+	preview._unhandled_key_input(t_key)
+	await process_frame
+	check(preview.card.hud.visible, "T shows the timings")
+	for _i in range(5):
+		await process_frame
+	check(preview.card.hud.position.y > SeeSawInfoCard.PAD, "Timings sit above the card's top edge: %s" % preview.card.hud.position)
+	preview._unhandled_key_input(t_key)
+	check(not preview.card.hud.visible, "T hides them again")
+
 	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
 	preview.backend_models = []
 	preview._on_backend_checked(false, {}, preview.client.endpoint)

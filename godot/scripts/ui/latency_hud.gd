@@ -111,14 +111,17 @@ func show_result(probe_id: String, response: Dictionary, context: Dictionary) ->
 	_layout_dirty = true
 
 
+## "A · DINO v1 (dino_vits16) · FeatUp": role and readable name as on the card; an unknown model keeps "id | upsampler".
 func model_line(model_id: String, upsampler: String) -> String:
 	var role := ""
 	if not _model_a.is_empty() and model_id == _model_a:
-		role = "A "
+		role = "A"
 	elif not _model_b.is_empty() and model_id == _model_b:
-		role = "B "
+		role = "B"
 	var upsampled := "FeatUp" if upsampler == "featup_jbu" else "%s (not FeatUp)" % upsampler
-	return "%s%s | %s" % [role, model_id, upsampled]
+	if role.is_empty():
+		return "%s | %s" % [model_id, upsampled]
+	return "%s · %s (%s) · %s" % [role, SeeSawInfoCard.MODEL_NAMES.get(model_id, model_id), model_id, upsampled]
 
 
 ## One line of stage times in ms; "-" marks a stage that did not run (null in the response).
