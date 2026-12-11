@@ -1,0 +1,8 @@
+=== LENS ON marker
+37
+Line numbers refer to probes-session1.log (69 lines).
+Line 1: the second probe of the first app session (probe 5c5e...-2): slower (client 85.6 ms, server 71.4 ms), excluded as not warm. The true first probe (cold start) is not in this file; its raw line is in probe-cold-start.log.
+Lines 2-34: lens off (A only, reply about 1000 B), 33 probes.
+Line 35: outlier, capture to submit 25 s (it happened at the moment the lens was switched on; the cause was not confirmed).
+Lines 36-37: lens on, taken during a screen recording (excluded).
+Lines 38-69: lens on (A and B, reply about 1850 B), 32 probes.
