@@ -10,6 +10,7 @@ See docs/api.md for the contract.
 import argparse
 import json
 import logging
+import sys
 import threading
 import time
 from pathlib import Path
@@ -40,6 +41,24 @@ def _probe_id_from(metadata: str | None) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _models_from(metadata: str | None) -> str:
+    try:
+        models = json.loads(metadata or "").get("models")
+    except (ValueError, AttributeError):
+        return "-"
+    if not isinstance(models, list):
+        return "-"
+    return ",".join(m for m in models if isinstance(m, str)) or "-"
+
+
+def _log_request(probe_id: str | None, status: int, models: str, data: bytes, started: float, error: str = "") -> None:
+    """One line per POST /probe for the lab summary (tools/summarize_session.py): outcome, models, upload."""
+    kind = "jpeg" if data[:2] == b"\xff\xd8" else "png" if data[:4] == b"\x89PNG" else "-"
+    log.info("request probe=%s status=%d models=%s image=%s bytes=%d server_total_ms=%.2f%s",
+             probe_id or "-", status, models, kind, len(data), (time.perf_counter() - started) * 1000,
+             f" error={error}" if error else "")
+
+
 def create_app(backend, mode: str, default_scenario: str = "valid", delay_ms: int = 0) -> FastAPI:
     app = FastAPI(title="See/Saw sidecar", version="1")
     model_lock = threading.Lock()  # one model call at a time (one GPU)
@@ -67,6 +86,8 @@ def create_app(backend, mode: str, default_scenario: str = "valid", delay_ms: in
     ) -> JSONResponse:
         started = time.perf_counter()
         probe_id = _probe_id_from(metadata)
+        data = b""
+        models = _models_from(metadata)
         try:
             missing = [name for name, part in (("image", image), ("metadata", metadata)) if part is None]
             if missing:
@@ -77,15 +98,19 @@ def create_app(backend, mode: str, default_scenario: str = "valid", delay_ms: in
                 raise invalid("X-Mock-Scenario is only available in mock mode", probe_id)
             else:
                 scenario = "valid"
-            req = parse_request(await image.read(), metadata)
+            data = await image.read()
+            req = parse_request(data, metadata)
             body = await run_in_threadpool(_run, req, scenario)
         except ContractError as err:
             err.probe_id = err.probe_id or probe_id
+            _log_request(err.probe_id, err.status, models, data, started, err.code)
             return _error(err)
         except Exception:  # anything unexpected is a processing error, never a crash
             log.exception("probe %s failed", probe_id)
+            _log_request(probe_id, 500, models, data, started, "processing_error")
             return _error(ContractError(500, "processing_error", "unexpected server error", probe_id))
         body["server_total_ms"] = round((time.perf_counter() - started) * 1000, 2)
+        _log_request(probe_id, 200, models, data, started)
         return JSONResponse(content=body)
 
     def _run(req, scenario):
@@ -95,6 +120,15 @@ def create_app(backend, mode: str, default_scenario: str = "valid", delay_ms: in
             return backend.handle(req, scenario)
 
     return app
+
+
+def _log_versions(device: str) -> None:
+    """The software and GPU behind this run, for the lab session record."""
+    import torch
+
+    gpu = torch.cuda.get_device_name(0) if device == "cuda" else "-"
+    log.info("versions python=%s torch=%s cuda=%s gpu=%s", sys.version.split()[0], torch.__version__,
+             torch.version.cuda or "-", gpu.replace(" ", "_"))
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -149,6 +183,8 @@ def main(argv: list[str] | None = None) -> None:
             log.warning("upsampler=nearest: coarse patch labels, A4 not met")
 
     log.info("mode=%s device=%s models=%s", mode, backend.device, backend.models)
+    if mode == "real":
+        _log_versions(backend.device)
     import uvicorn
 
     uvicorn.run(create_app(backend, mode, args.scenario, args.delay_ms), host=args.host, port=args.port)

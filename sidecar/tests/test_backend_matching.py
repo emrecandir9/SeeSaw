@@ -121,3 +121,30 @@ def test_warm_up_runs_the_auto_groups_path(backend):
     backend.warm_up()
     assert calls == [(("a",), "auto", "valid"), (("b",), "auto", "valid")]
     assert backend.history.get("warm-up", "a", "warm-up-a") is None  # leaves no matching history behind
+
+
+def _stage_lines(caplog):
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("stages ")]
+
+
+def test_each_model_logs_its_stages_and_match_similarity(backend, caplog):
+    caplog.set_level("INFO", logger="seesaw.dinov2")
+    backend.handle(_req("p1", _image(), models=("a", "b")), "valid")
+    backend.handle(_req("p2", _image(flip=True), {"a": "p1"}, models=("a",)), "valid")
+    lines = _stage_lines(caplog)
+    assert len(lines) == 3  # p1: a and b, p2: a
+    first, matched = lines[0], lines[2]
+    for line in lines:
+        for field in ("probe=", "model=", "n=", "groups_req=8", "groups=", "encode=", "cluster=", "featup=", "assign=", "match=", "matched_to=", "match_sim_mean=", "match_sim_min="):
+            assert field in line, (field, line)
+    assert "probe=p1 model=a n=1 " in first and "matched_to=- match_sim_mean=- match_sim_min=-" in first
+    assert "probe=p2 model=a n=2 " in matched and "matched_to=p1" in matched
+    assert "match_sim_mean=1.000 match_sim_min=1.000" in matched  # the same bands: identical centroids
+    assert "groups=8" in matched
+
+
+def test_warm_up_is_not_counted_as_a_probe(backend, caplog):
+    backend.warm_up()
+    caplog.set_level("INFO", logger="seesaw.dinov2")
+    backend.handle(_req("p1", _image()), "valid")
+    assert "probe=p1 model=a n=1 " in _stage_lines(caplog)[0]

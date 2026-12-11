@@ -25,7 +25,7 @@ from processing.grouping import (
     upsample_nearest,
 )
 from processing.history import ProbeHistory
-from processing.matching import match_groups, remap
+from processing.matching import match_groups, match_similarity, remap
 
 from models.base import (  # noqa: F401
     IMAGENET_MEAN,
@@ -95,6 +95,7 @@ class RealBackend:
         self.history = history
         self.models = list(self.encoders)
         self.device = encoders[0].device
+        self.served = {model_id: 0 for model_id in self.models}  # probes per model since startup, warm-up excluded
 
     def warm_up(self) -> None:
         # One full probe per model on a color ramp, through the real path with "auto" groups (encode, FeatUp, the
@@ -163,12 +164,25 @@ class RealBackend:
 
         # E3: take over the IDs of the last probe the client applied.
         matched_to = None
+        similarity = None
         if previous is not None:
             perm = match_groups(ordered, previous)
+            similarity = match_similarity(ordered, previous, perm)
             labels, attention, ordered = remap(perm, labels, attention, ordered)
             timings["match"] = round((time.perf_counter() - t3) * 1000, 2)
             matched_to = wanted
             log.info("probe=%s model=%s matched_to=%s ids=%s", req.probe_id, encoder.model_id, wanted, perm.tolist())
 
         self.history.store(req.session_id, encoder.model_id, req.probe_id, ordered)
+        if req.session_id != "warm-up":
+            self._log_stages(encoder.model_id, req, live_groups(ordered), timings, matched_to, similarity)
         return build_result(encoder.model_id, labels, attention, upsampler, matched_to, timings)
+
+    def _log_stages(self, model_id, req, groups, timings, matched_to, similarity) -> None:
+        """One line per model and probe for the lab summary (tools/summarize_session.py). n counts this
+        model's probes since startup, so n=1 is the first (cold) one."""
+        self.served[model_id] += 1
+        stages = " ".join(f"{name}={'-' if timings[name] is None else f'{timings[name]:.2f}'}" for name in timings)
+        sim = "match_sim_mean=- match_sim_min=-" if similarity is None else "match_sim_mean=%.3f match_sim_min=%.3f" % similarity
+        log.info("stages probe=%s model=%s n=%d groups_req=%s groups=%d %s matched_to=%s %s",
+                 req.probe_id, model_id, self.served[model_id], req.groups, groups, stages, matched_to or "-", sim)

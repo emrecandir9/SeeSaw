@@ -34,3 +34,6 @@ Thumbs.db
 sidecar/comparison-out/
 build/
 
+godot/build_info.gd
+godot/build_info.gd.uid
+reports/lab/

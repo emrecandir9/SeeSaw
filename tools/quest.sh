@@ -8,6 +8,7 @@
 # and set SEESAW_ADB_PORT=15037 here (that forwarded port reaches its adb server).
 #
 # Usage: tools/quest.sh check | connect | install [apk] | logs | backend <url|usb> [fallback url|-] [png|jpeg] | pull-logs [dir]
+#        | build | session-start [label] | session-end
 #   check    the headset is visible to adb
 #   connect  the app on the headset reaches the sidecar here (adb reverse for port 8765)
 #   install  installs the APK (default build/seesaw-quest.apk), connects and starts the app
@@ -21,6 +22,12 @@
 #            Takes effect the next time a mode opens.
 #   pull-logs copies the app's Godot log files (user://logs, one per run) to dir (default reports/logs),
 #            with a `seesaw probe=` line per probe: format, bytes and client/server time.
+#   build    (the computer with Godot) exports a debuggable APK to build/seesaw-quest.apk with the commit baked in,
+#            so the app's log names its build. GODOT=<godot executable> if `godot` is not on the PATH.
+#   session-start  (lab session, docs/lab-session.md) makes reports/lab/<time>-<label>/, records the headset,
+#            the app on it, this machine and its GPU in session.txt, moves older app logs to old-logs/, connects
+#            the cable, restarts the app, and prints the sidecar command that logs into that folder.
+#   session-end  copies the app's logs into the session folder and writes summary.md from all its logs.
 set -euo pipefail
 
 if [[ -n "${SEESAW_ADB_PORT:-}" ]]; then
@@ -55,6 +62,86 @@ check() {
 connect() {
 	"$ADB" reverse tcp:8765 tcp:8765 >/dev/null
 	echo "Headset port 8765 now reaches the sidecar here."
+}
+
+GODOT_BIN="${GODOT:-$(command -v godot || echo "$HOME/Downloads/Godot.app/Contents/MacOS/Godot")}"
+CURRENT="$ROOT/reports/lab/.current"
+
+build() {
+	local info="$ROOT/godot/build_info.gd" commit dirty
+	commit="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unknown)"
+	dirty="$(git -C "$ROOT" status --porcelain --untracked-files=no 2>/dev/null | wc -l | tr -d ' ')"
+	# A script, so the export always includes it; removed again after the export, so an editor build never
+	# carries an old commit.
+	printf 'extends RefCounted\nconst TEXT := "commit=%s dirty=%s built=%s"\n' "$commit" "$dirty" "$(date -u +%Y-%m-%dT%H:%MZ)" > "$info"
+	mkdir -p "$ROOT/build"
+	local status=0
+	"$GODOT_BIN" --headless --path "$ROOT/godot" --export-debug "SeeSaw Quest" "$ROOT/build/seesaw-quest.apk" || status=$?
+	rm -f "$info" "$info.uid"
+	if [[ $status -ne 0 || ! -f "$ROOT/build/seesaw-quest.apk" ]]; then
+		echo "Export failed (Godot at $GODOT_BIN; set GODOT=<path> if it is elsewhere)." >&2
+		exit 1
+	fi
+	echo "build/seesaw-quest.apk: commit $commit, $dirty changed tracked files, sha256 $(sha "$ROOT/build/seesaw-quest.apk")"
+	echo "Install it with: tools/quest.sh install"
+}
+
+sha() {
+	if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
+}
+
+session_start() {
+	check >/dev/null
+	local dir="$ROOT/reports/lab/$(date +%Y-%m-%d-%H%M)-$1"
+	mkdir -p "$dir"
+	echo "$dir" > "$CURRENT"
+	{
+		echo "date: $(date '+%Y-%m-%d %H:%M %Z')"
+		echo "machine: $(hostname)"
+		echo "checkout: $(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo 'no git (copied files)')"
+		echo "headset: $("$ADB" shell getprop ro.product.model | tr -d '\r')"
+		echo "headset_os: $("$ADB" shell getprop ro.build.display.id | tr -d '\r') (Android $("$ADB" shell getprop ro.build.version.release | tr -d '\r'))"
+		echo "headset_battery: $("$ADB" shell dumpsys battery | tr -d '\r' | awk -F': ' '/ level:/ {print $2 "%"}')"
+		echo "app: $("$ADB" shell dumpsys package "$PACKAGE" | tr -d '\r' | grep -m1 -oE 'versionName=[^ ]+') installed $("$ADB" shell dumpsys package "$PACKAGE" | tr -d '\r' | grep -m1 -oE 'lastUpdateTime=[^ ]+ [^ ]+' | cut -d= -f2)"
+		echo "connection: USB cable, adb reverse tcp:8765"
+		if command -v nvidia-smi >/dev/null; then
+			echo "gpu: $(nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader)"
+		fi
+	} > "$dir/session.txt"
+	# Older runs' logs go to old-logs/ and off the headset, so the session's logs hold only this session.
+	"$0" pull-logs "$dir/old-logs" >/dev/null 2>&1 || true
+	"$ADB" shell "run-as $PACKAGE sh -c 'rm -f files/logs/*'" >/dev/null 2>&1 || true
+	connect >/dev/null
+	"$ADB" shell am force-stop "$PACKAGE"
+	"$ADB" shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 >/dev/null
+	echo "Restarted $PACKAGE with an empty log."
+	cat "$dir/session.txt"
+	echo
+	echo "Session folder: $dir"
+	echo "Start the sidecar in another terminal, logging into it (real models; on jessica first: . /local/mucandy/seesaw/env.sh):"
+	echo "  cd $ROOT/sidecar && python server.py 2>&1 | tee $dir/sidecar.log"
+	echo "For the slow-backend step (A10), stop it and run instead:"
+	echo "  cd $ROOT/sidecar && python server.py --mock --delay-ms 3000 2>&1 | tee $dir/sidecar-mock.log"
+}
+
+session_end() {
+	check >/dev/null
+	if [[ ! -f "$CURRENT" ]]; then
+		echo "No session started: run tools/quest.sh session-start first." >&2
+		exit 1
+	fi
+	local dir
+	dir="$(cat "$CURRENT")"
+	"$0" pull-logs "$dir"
+	if curl -s --max-time 3 http://127.0.0.1:8765/health > "$dir/health.json" 2>/dev/null; then
+		echo "sidecar health: $(cat "$dir/health.json")"
+	else
+		rm -f "$dir/health.json"
+	fi
+	local python="python3"
+	[[ -x "$ROOT/sidecar/.venv/bin/python" ]] && python="$ROOT/sidecar/.venv/bin/python"
+	"$python" "$ROOT/sidecar/tools/summarize_session.py" "$dir" --output "$dir/summary.md"
+	echo "Summary: $dir/summary.md"
 }
 
 case "${1:-}" in
@@ -104,6 +191,15 @@ case "${1:-}" in
 		check >/dev/null
 		"$ADB" logcat -s godot:V
 		;;
+	build)
+		build
+		;;
+	session-start)
+		session_start "${2:-lab}"
+		;;
+	session-end)
+		session_end
+		;;
 	pull-logs)
 		check >/dev/null
 		dir="${2:-reports/logs}"
@@ -120,7 +216,7 @@ case "${1:-}" in
 		done
 		;;
 	*)
-		sed -n '2,23p' "$0"
+		sed -n '2,30p' "$0"
 		exit 2
 		;;
 esac

@@ -128,6 +128,7 @@ func _run() -> void:
 	check(reply.probe_id == reconnect, "Reconnect failed")
 	client.acknowledge(reconnect, false)
 	await _test_image_upload()
+	await _test_lab_log()
 	client.queue_free()
 	await process_frame
 	print("G2 lifecycle checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
@@ -163,3 +164,34 @@ func _test_image_upload() -> void:
 	await settle()
 	check(client.last_timing.get("format") == "png" and reply.get("probe_id") == png_id, "PNG upload still works")
 	client.acknowledge(png_id, false)
+
+
+## Lab session log (docs/lab-session.md): kinds, stage text, head movement, frame windows.
+func _test_lab_log() -> void:
+	var rgb := Image.create(224, 224, false, Image.FORMAT_RGB8)
+	check(client._kind_of({"capture_id": "c1"}) == "probe", "A new capture is a probe")
+	check(client._kind_of({"capture_id": "c1"}) == "fill", "The same capture again is a lens fill")
+	check(client._kind_of({"capture_id": "c2"}) == "probe", "Another capture is a probe again")
+	check(client._kind_of({"source": "camera", "fill": true}) == "fill", "An explicit fill is a fill")
+	check(client._kind_of({}) == "probe", "No capture key: a probe")
+
+	var stages := Client.stage_text([{"model_id": "a", "timings_ms": {"encode": 3.44, "cluster": 13.8, "featup": 24.8, "assign": 2.9, "match": null}}, {"model_id": "b", "timings_ms": {}}])
+	check(stages == "a:3.4/13.8/24.8/2.9/-;b:-/-/-/-/-", "Stage text per model: %s" % stages)
+	check(Client.stage_text([]) == "-", "No results: -")
+
+	var before := Transform3D(Basis(), Vector3(0, 1.6, 0))
+	var after := Transform3D(Basis(Vector3.UP, deg_to_rad(30.0)), Vector3(0.1, 1.6, 0))
+	var moved := Client.head_delta(before, after)
+	check(absf(moved.x - 10.0) < 0.01 and absf(moved.y - 30.0) < 0.01, "Head moved 10 cm and turned 30 degrees: %s" % moved)
+	check(Client.head_delta(null, after) == Vector2(-1, -1), "No saved head: unknown")
+
+	check(Client.LabLog.get_instance() != null, "The client adds the lab log under the root")
+	client.log_label = "test_room"
+	var id: String = client.submit_image(rgb, {"capture_id": "lab-1", "captured_usec": Time.get_ticks_usec()}, models)
+	check(not id.is_empty(), "Lab probe submitted")
+	await settle()
+	for i in range(3):
+		await process_frame
+	check(client._pending.get("kind") == "probe" and client._pending.has("result_usec"), "The pending probe keeps its kind and result time")
+	client.acknowledge(id, true)
+	check(client._last_done_usec > 0, "Acknowledging writes the done line")

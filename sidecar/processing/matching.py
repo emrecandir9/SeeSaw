@@ -40,6 +40,23 @@ def match_groups(current: np.ndarray, previous: np.ndarray) -> np.ndarray:
     return perms[int(totals.argmax())].astype(np.uint8)  # the identity is first, so it wins ties
 
 
+def match_similarity(current: np.ndarray, previous: np.ndarray, perm: np.ndarray) -> tuple[float, float] | None:
+    """Mean and lowest cosine similarity of the matched pairs (current group i, previous group perm[i]).
+
+    Only pairs where both groups are present count; None when there is none. How alike the groups that
+    kept a color are: near 1 for the same surfaces, lower when a color moved to different content (A7).
+    """
+    cur = np.asarray(current, dtype=np.float64)
+    prev = np.asarray(previous, dtype=np.float64)[np.asarray(perm, dtype=np.intp)]
+    cur_norm = np.linalg.norm(cur, axis=1)
+    prev_norm = np.linalg.norm(prev, axis=1)
+    live = (cur_norm > 0) & (prev_norm > 0)
+    if not live.any():
+        return None
+    cosines = (cur[live] * prev[live]).sum(axis=1) / (cur_norm[live] * prev_norm[live])
+    return float(cosines.mean()), float(cosines.min())
+
+
 def remap(perm: np.ndarray, labels: np.ndarray, attention: np.ndarray, centroids: np.ndarray):
     """Rename group i to perm[i] in the label map, the attention and the centroids."""
     new_attention = np.zeros_like(attention)

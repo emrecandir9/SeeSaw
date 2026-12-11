@@ -248,3 +248,35 @@ def test_mock_ignores_upsampler(monkeypatch):
     monkeypatch.setattr(uvicorn, "run", lambda app, **kw: calls.append(kw))
     main(["--mock"])
     assert calls and calls[0]["port"] == 8765
+
+
+def _request_lines(caplog):
+    return [r.getMessage() for r in caplog.records if r.getMessage().startswith("request ")]
+
+
+def test_each_probe_logs_one_request_line(caplog):
+    caplog.set_level("INFO", logger="seesaw.sidecar")
+    post(make_client())
+    (line,) = _request_lines(caplog)
+    assert line.startswith("request probe=p-1 status=200 ")
+    for field in ("models=dino_vits16", "image=png", "bytes=%d" % len(IMAGE), "server_total_ms="):
+        assert field in line, (field, line)
+
+
+def test_jpeg_upload_is_named_in_the_request_line(caplog):
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.fromarray(rgb_image()).save(buffer, format="JPEG", quality=95)
+    caplog.set_level("INFO", logger="seesaw.sidecar")
+    post(make_client(), image=buffer.getvalue())
+    assert "image=jpeg" in _request_lines(caplog)[0]
+
+
+def test_failed_probe_logs_its_error_code(caplog):
+    caplog.set_level("INFO", logger="seesaw.sidecar")
+    post(make_client(), headers={"X-Mock-Scenario": "failure"})
+    (line,) = _request_lines(caplog)
+    assert line.startswith("request probe=p-1 status=500 ") and "error=processing_error" in line

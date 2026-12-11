@@ -142,6 +142,7 @@ static func open(tree: SceneTree, to_page := "home") -> void:
 
 
 func _ready() -> void:
+	SeeSawLabLog.ensure(get_tree()) # lab session log for the whole run (docs/lab-session.md)
 	var origin := XROrigin3D.new()
 	add_child(origin)
 	var xr := XRServer.find_interface("OpenXR")

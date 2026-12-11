@@ -76,6 +76,7 @@ func _ready() -> void:
 	client.upload_format = SeeSawLauncher.upload_format()
 	groups = SeeSawSession.groups
 	client.groups = groups
+	client.log_label = demo.scenario # lab log: the room on every probe line
 	add_child(client)
 	client.result_ready.connect(_on_result)
 	client.state_changed.connect(_on_state)
@@ -134,6 +135,7 @@ func _ready() -> void:
 	get_tree().create_timer(1.0).timeout.connect(_fetch_models)
 	if SeeSawSession.hint_due("virtual"):
 		entry_hint.show_for(head, 5.0, main.xr_active)
+	SeeSawLabLog.event("room_ready", {"room": demo.scenario})
 
 
 ## Left controller: ☰ help, stick click timings (the lens handles its own buttons).
@@ -230,6 +232,7 @@ func _on_capture(snapshot: CaptureSnapshot) -> void:
 		_fetch_models()
 		return
 	if client.state != "idle":
+		client.note_ignored("busy")
 		return # the HUD already shows busy
 	var context := {
 		"capture_id": snapshot.probe_id, "captured_usec": snapshot.captured_usec,
