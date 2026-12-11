@@ -57,17 +57,18 @@ void fragment() {
 }
 """
 
-## Navigation tabs on the card's top edge, right end, in the order given (the last one rightmost). They are
-## children of the card, so they move and tilt with it and never cover it.
+## Navigation tabs centred under the card's bottom edge, in the order given (the last one rightmost). They are
+## children of the card, so they move and tilt with it and never cover it; they follow its height (_layout).
 func set_tabs(names: Array) -> void:
 	for tab in _tabs:
 		tab.panel.queue_free()
 	_tabs.clear()
-	var x := SIZE.x - PAD - 0.01 - TAB_SIZE.x * 0.5 - (names.size() - 1) * (TAB_SIZE.x + TAB_GAP)
+	var row := names.size() * TAB_SIZE.x + (names.size() - 1) * TAB_GAP
+	var x := SIZE.x * 0.5 - PAD - row * 0.5 + TAB_SIZE.x * 0.5
 	for tab_name in names:
 		var panel := rounded_panel(TAB_SIZE, COLOR_TAB, 0.018, 3)
 		panel.name = tab_name + "Tab"
-		panel.position = Vector3(x, PAD + TAB_GAP + TAB_SIZE.y * 0.5, -0.001)
+		panel.position = Vector3(x, _tab_row_y(), -0.001)
 		add_child(panel)
 		var label := Label3D.new()
 		label.text = tab_name
@@ -87,7 +88,6 @@ func set_tabs(names: Array) -> void:
 		beam.size = Vector3(0.003, 0.003, 1.0)
 		_pointer.mesh = beam
 		_pointer.material_override = _unshaded(Color(0.85, 0.82, 1.0, 0.9))
-		_pointer.top_level = true
 		_pointer.visible = false
 		_pointer.layers = LAYER
 		add_child(_pointer)
@@ -97,7 +97,6 @@ func set_tabs(names: Array) -> void:
 		sphere.height = 0.012
 		_dot.mesh = sphere
 		_dot.material_override = _unshaded(Color(1, 1, 1))
-		_dot.top_level = true
 		_dot.visible = false
 		_dot.layers = LAYER
 		add_child(_dot)
@@ -165,13 +164,42 @@ func point_at(origin: Vector3, direction: Vector3, delta := 0.0) -> String:
 		if pointing:
 			var at: Vector3 = hit.world
 			var length := origin.distance_to(at)
-			_pointer.global_transform = Transform3D(Basis.looking_at(at - origin, Vector3.UP).scaled(Vector3(1, 1, length)), (origin + at) * 0.5)
-			_dot.global_position = at
+			if is_instance_valid(hand):
+				# Under the hand, along its -Z (the ray): it moves with the controller's latest pose, which the
+				# headset updates just before drawing, so the line stays on the controller.
+				if _pointer.get_parent() != hand:
+					_pointer.reparent(hand, false)
+				_pointer.top_level = false
+				_pointer.transform = Transform3D(Basis().scaled(Vector3(1, 1, length)), Vector3(0, 0, -length * 0.5))
+			else:
+				if _pointer.get_parent() != self:
+					_pointer.reparent(self, false)
+				_pointer.top_level = true
+				_pointer.global_transform = Transform3D(Basis.looking_at(at - origin, Vector3.UP).scaled(Vector3(1, 1, length)), (origin + at) * 0.5)
+			_dot.position = hit.local + Vector3(0, 0, 0.002) # on the card, so it moves with it
 	return tab_name
 
 
 func pointer_visible() -> bool:
 	return _pointer != null and _pointer.visible
+
+
+func pointer_line() -> MeshInstance3D:
+	return _pointer
+
+
+func pointer_dot() -> MeshInstance3D:
+	return _dot
+
+
+## The tabs' row: centred under the card's bottom edge.
+func _tab_row_y() -> float:
+	return -(_size.y - PAD) - TAB_GAP - TAB_SIZE.y * 0.5
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_pointer) and _pointer.get_parent() != self:
+		_pointer.queue_free() # it hangs from the controller while pointing
 
 
 func _tab_named(tab_name: String) -> Dictionary:
@@ -256,6 +284,8 @@ var details_on := false
 var hovered_tab := ""
 var _tabs: Array[Dictionary] = [] # {name, panel}
 var _pointer: MeshInstance3D
+## The right controller: the pointer line hangs from it, so it stays attached (point_at casts from it).
+var hand: Node3D
 var _dot: MeshInstance3D # where the pointer meets the card
 var _grace_left := 0.0
 ## True while the right controller ray meets the card or a tab (point_at): the card holds still.
@@ -338,6 +368,8 @@ func _layout() -> void:
 		(_background.mesh as QuadMesh).size = _size
 		(_background.material_override as ShaderMaterial).set_shader_parameter("size", _size)
 		_background.position = Vector3(_size.x * 0.5 - PAD, -_size.y * 0.5 + PAD, -0.001)
+		for tab in _tabs:
+			(tab.panel as Node3D).position.y = _tab_row_y()
 
 
 ## The lowest point of a label's text (card-local y), or `fallback` when it has none.

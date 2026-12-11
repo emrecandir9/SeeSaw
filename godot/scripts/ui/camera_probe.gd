@@ -332,6 +332,7 @@ func _setup_xr() -> void:
 			hand.button_pressed.connect(_on_button.bind(side))
 			if side == "right":
 				_right = hand
+				card.hand = hand
 			else:
 				_left = hand
 	else:

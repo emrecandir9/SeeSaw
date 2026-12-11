@@ -107,6 +107,7 @@ func _ready() -> void:
 		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
 		left.button_pressed.connect(_on_left_button)
 		_right_hand = right
+		card.hand = right
 		right.button_pressed.connect(_on_right_button)
 		# Ways back: tabs on the card, picked by pointing with the right controller.
 		card.set_tabs(["Rooms", "Menu"])

@@ -1,5 +1,5 @@
 extends SceneTree
-## Card tabs: "Rooms" / "Menu" sit on the card's top edge without covering it, a ray picks them in the card's
+## Card tabs: "Rooms" / "Menu" sit centred under the card's bottom edge without covering it, a ray picks them in the card's
 ## current transform (also after the card moved), pointing highlights the tab and shows a pointer line, and
 ## pressing emits tab_pressed. Runs headless. Exits nonzero on failure.
 ##   godot --headless --path godot --script res://scripts/ui/test_card_tabs.gd
@@ -31,10 +31,12 @@ func _run() -> void:
 	for name: String in ["Rooms", "Menu"]:
 		var at := card.tab_position(name)
 		check(card.tab_at(eye, (at - eye).normalized()) == name, "A ray at %s hits it" % name)
-		check(card.to_local(at).y > SeeSawInfoCard.PAD, "%s sits above the card's top edge" % name)
+		check(card.to_local(at).y < -(card.card_size().y - SeeSawInfoCard.PAD), "%s sits below the card's bottom edge" % name)
 	check(card.tab_at(eye, (card.global_transform * Vector3(0.3, -0.15, 0) - eye).normalized()) == "", "A ray at the card body hits no tab")
 	check(card.tab_at(eye, Vector3.UP) == "", "A ray away hits nothing")
 	check(card.to_local(card.tab_position("Menu")).x > card.to_local(card.tab_position("Rooms")).x, "Menu is the rightmost tab")
+	var row_centre := (card.to_local(card.tab_position("Rooms")).x + card.to_local(card.tab_position("Menu")).x) * 0.5
+	check(absf(row_centre - (card.card_size().x * 0.5 - SeeSawInfoCard.PAD)) < 0.001, "The tabs are centred under the card: %.3f" % row_centre)
 
 	holder.rotate_y(deg_to_rad(30.0))
 	await process_frame
@@ -66,6 +68,22 @@ func _run() -> void:
 	check(card.point_at(moved_eye, dir.call(body), 0.25) == "", "and ends after 0.3 s")
 	check(card.pointer_visible() and card.pointing, "On the card body the pointer shows where the ray meets the card")
 	check(card.point_at(moved_eye, Vector3.UP, 0.016) == "" and not card.pointing and not card.pointer_visible(), "Off the card: no pointer")
+
+	# Attached: the line hangs from the hand (it moves with the controller's latest pose, which the headset updates
+	# just before drawing) and the dot sits on the card, where the ray meets it.
+	var hand := Node3D.new()
+	holder.add_child(hand)
+	hand.global_transform = Transform3D(Basis.looking_at(body - moved_eye, Vector3.UP), moved_eye)
+	card.hand = hand
+	card.point_at(hand.global_position, -hand.global_basis.z, 0.016)
+	var line := card.pointer_line()
+	check(line.get_parent() == hand and line.position.x == 0.0 and line.position.y == 0.0 and line.position.z < 0.0, "The line hangs from the hand: %s under %s" % [line.position, line.get_parent()])
+	check(absf(-line.position.z * 2.0 - hand.global_position.distance_to(body)) < 0.002, "The line reaches the card")
+	var dot := card.pointer_dot()
+	check(dot.get_parent() == card and dot.position.distance_to(card.to_local(body)) < 0.002, "The dot sits on the card where the ray meets it")
+	hand.global_position += Vector3(0.01, 0, 0) # the late pose update moves the hand before drawing
+	check(line.global_position.distance_to(hand.global_transform * Vector3(0, 0, line.position.z)) < 1e-4, "The line moves with the hand")
+	card.hand = null
 
 	# The card holds still while it is pointed at, and drifts after the head again afterwards.
 	var head := Node3D.new()
