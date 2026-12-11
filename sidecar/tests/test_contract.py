@@ -75,17 +75,32 @@ BAD_CASES = {
 }
 
 
-def _jpeg_bytes() -> bytes:
+def _encoded(array, fmt: str, **options) -> bytes:
     import io
 
     from PIL import Image
 
     buffer = io.BytesIO()
-    Image.fromarray(rgb_image()).save(buffer, format="JPEG")
+    Image.fromarray(array).save(buffer, format=fmt, **options)
     return buffer.getvalue()
 
 
-BAD_CASES["jpeg"] = (_jpeg_bytes(), metadata())
+BAD_CASES["gif"] = (_encoded(rgb_image(), "GIF"), metadata())
+BAD_CASES["jpeg_wrong_size"] = (_encoded(rgb_image(256), "JPEG", quality=95), metadata())
+
+
+def test_jpeg_accepted():
+    """A JPEG upload (smaller than PNG on a slow link) is decoded like a PNG one."""
+    ramp = np.arange(224, dtype=np.uint8)
+    image = np.stack(np.broadcast_arrays(ramp[None, :], ramp[:, None], np.uint8(90)), axis=-1).copy()  # photo-like: smooth
+    req = parse_request(_encoded(image, "JPEG", quality=95), metadata())
+    assert req.image.shape == (224, 224, 3) and req.image.dtype.name == "uint8"
+    assert abs(req.image.astype(int) - image.astype(int)).mean() < 12  # lossy, but the same picture
+
+
+def test_gif_rejected_with_reason():
+    with pytest.raises(ContractError, match="PNG or JPEG"):
+        parse_request(_encoded(rgb_image(), "GIF"), metadata())
 
 
 @pytest.mark.parametrize("case", sorted(BAD_CASES))

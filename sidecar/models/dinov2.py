@@ -17,7 +17,6 @@ from contract import GRID, IMAGE_SIZE, K, ContractError, ProbeRequest, build_res
 from processing.grouping import (
     cluster_from,
     cluster_groups,
-    cluster_patches,
     group_attention,
     live_groups,
     order_centroids,
@@ -98,14 +97,18 @@ class RealBackend:
         self.device = encoders[0].device
 
     def warm_up(self) -> None:
+        # One full probe per model on a color ramp, through the real path with "auto" groups (encode, FeatUp, the
+        # K-means of every candidate count, assignment): the first user probe then pays none of it. The first
+        # K-means also imports scikit-learn: seconds, not on a probe.
+        ramp = np.arange(IMAGE_SIZE, dtype=np.uint8)
+        image = np.stack(np.broadcast_arrays(ramp[None, :], ramp[:, None], np.uint8(128)), axis=-1).copy()
         for model_id, encoder in self.encoders.items():
             started = time.perf_counter()
-            out = encoder.encode(np.zeros((224, 224, 3), dtype=np.uint8))
-            if out.upsample is not None:
-                out.upsample()
+            self.handle(ProbeRequest(probe_id=f"warm-up-{model_id}", session_id="warm-up", models=[model_id],
+                                     match_against={}, reset_history=True, image=image, groups="auto"), "valid")
             encoder.synchronize()
-            cluster_patches(out.features, K)  # the first K-means imports scikit-learn: seconds, not on a probe
             log.info("warm-up of %s on %s took %.0f ms", model_id, self.device, (time.perf_counter() - started) * 1000)
+        self.history.reset("warm-up")
         match_groups(np.zeros((K, 1)), np.zeros((K, 1)))  # builds the 8! permutation table once
 
     def handle(self, req: ProbeRequest, scenario: str) -> dict:
