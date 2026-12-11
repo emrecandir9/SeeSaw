@@ -1,0 +1,24 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+left_eye: { "a_ok": 6864, "a_bad": 0, "b_ok": 1273, "b_bad": 0, "clean_ok": 1020, "clean_bad": 0, "skipped": 3387 }
+right_eye: { "a_ok": 6716, "a_bad": 0, "b_ok": 1216, "b_bad": 0, "clean_ok": 955, "clean_bad": 0, "skipped": 3657 }
+oblique_view: { "a_ok": 4005, "a_bad": 0, "b_ok": 454, "b_bad": 0, "clean_ok": 4345, "clean_bad": 0, "skipped": 2348 }
+stepped_aside: { "a_ok": 5664, "a_bad": 0, "b_ok": 0, "b_bad": 0, "clean_ok": 4069, "clean_bad": 0, "skipped": 2811 }
+pixels whose lens membership differs between the eyes: 207
+disagreement shares: differing 0.99, agreeing left 1.00, agreeing right 1.00, outside A 1.00
+B2 lens checks: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)
+WARNING: SeeSawOverlay.set_lens: ignoring a non-finite or degenerate lens
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] set_lens (res://scripts/overlay/overlay_controller.gd:219)
+       [1] _test_lens_off_and_missing_b (res://scripts/overlay/test_lens.gd:222)
+       [2] _render (res://scripts/overlay/test_lens.gd:332)
+WARNING: SeeSawOverlay.set_lens: ignoring a non-finite or degenerate lens
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] set_lens (res://scripts/overlay/overlay_controller.gd:219)
+       [1] _test_lens_off_and_missing_b (res://scripts/overlay/test_lens.gd:223)
+       [2] _render (res://scripts/overlay/test_lens.gd:332)

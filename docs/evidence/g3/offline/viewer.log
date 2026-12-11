@@ -1,0 +1,42 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+G1 startup: XR active=false, evidence=false
+DemoWorldViewer checks: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)
+WARNING: Scenario 'living_room': 18 props are missing (modern_wooden_cabinet, Television_01, mantel_clock_01, ceramic_vase_01, fancy_picture_frame_01, hanging_picture_frame_01, Sofa_01, modern_coffee_table_01, modern_arm_chair_01, mid_century_lounge_chair, ceramic_vase_03, sofa_02, side_table_01, potted_plant_04, Shelf_01, desk_lamp_arm_01, planter_box_03, modern_ceiling_lamp_01). Run: python tools/fetch_props.py
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _build_scenario (res://scripts/overlay/demo_world.gd:95)
+       [1] set_scenario (res://scripts/overlay/demo_world.gd:74)
+       [2] _unhandled_key_input (res://scripts/overlay/demo_viewer.gd:91)
+       [3] _run (res://scripts/overlay/test_demo_viewer.gd:41)
+WARNING: Scenario 'saloon': 20 props are missing (painted_wooden_table, painted_wooden_cabinet_02, CashRegister_01, brass_goblets, brass_pot_01, Lantern_01, bull_head, hanging_picture_frame_02, Ukulele_01, bar_chair_round_01, Barrel_01, Barrel_02, barrel_03, round_wooden_table_01, painted_wooden_chair_01, painted_wooden_chair_02, round_wooden_table_02, folding_wooden_stool, WoodenTable_01, lantern_chandelier_01). Run: python tools/fetch_props.py
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _build_scenario (res://scripts/overlay/demo_world.gd:95)
+       [1] set_scenario (res://scripts/overlay/demo_world.gd:74)
+       [2] _unhandled_key_input (res://scripts/overlay/demo_viewer.gd:91)
+       [3] _run (res://scripts/overlay/test_demo_viewer.gd:48)
+WARNING: Scenario 'street': 17 props are missing (large_castle_door, cardboard_box_01, portable_generator, rollershutter_door, rollershutter_window_02, industrial_wall_lamp, modular_street_seating, modular_industrial_pipes_01, korean_public_payphone_01, metal_trash_can, fire_hydrant, concrete_road_barrier_02, barrel_stove, boombox, rusted_wheel_rim_01, WetFloorSign_01, hanging_industrial_lamp). Run: python tools/fetch_props.py
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _build_scenario (res://scripts/overlay/demo_world.gd:95)
+       [1] set_scenario (res://scripts/overlay/demo_world.gd:74)
+       [2] _unhandled_key_input (res://scripts/overlay/demo_viewer.gd:91)
+       [3] _run (res://scripts/overlay/test_demo_viewer.gd:48)
+WARNING: Scenario 'living_room': 18 props are missing (modern_wooden_cabinet, Television_01, mantel_clock_01, ceramic_vase_01, fancy_picture_frame_01, hanging_picture_frame_01, Sofa_01, modern_coffee_table_01, modern_arm_chair_01, mid_century_lounge_chair, ceramic_vase_03, sofa_02, side_table_01, potted_plant_04, Shelf_01, desk_lamp_arm_01, planter_box_03, modern_ceiling_lamp_01). Run: python tools/fetch_props.py
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _build_scenario (res://scripts/overlay/demo_world.gd:95)
+       [1] set_scenario (res://scripts/overlay/demo_world.gd:74)
+       [2] _unhandled_key_input (res://scripts/overlay/demo_viewer.gd:91)
+       [3] _run (res://scripts/overlay/test_demo_viewer.gd:48)
+WARNING: Scenario 'saloon': 20 props are missing (painted_wooden_table, painted_wooden_cabinet_02, CashRegister_01, brass_goblets, brass_pot_01, Lantern_01, bull_head, hanging_picture_frame_02, Ukulele_01, bar_chair_round_01, Barrel_01, Barrel_02, barrel_03, round_wooden_table_01, painted_wooden_chair_01, painted_wooden_chair_02, round_wooden_table_02, folding_wooden_stool, WoodenTable_01, lantern_chandelier_01). Run: python tools/fetch_props.py
+   at: push_warning (core/variant/variant_utility.cpp:1033)
+   GDScript backtrace (most recent call first):
+       [0] _build_scenario (res://scripts/overlay/demo_world.gd:95)
+       [1] set_scenario (res://scripts/overlay/demo_world.gd:74)
+       [2] _unhandled_key_input (res://scripts/overlay/demo_viewer.gd:91)
+       [3] _run (res://scripts/overlay/test_demo_viewer.gd:48)

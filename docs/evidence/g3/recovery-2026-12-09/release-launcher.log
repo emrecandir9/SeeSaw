@@ -1,0 +1,19 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.8132 - Compatibility - Using Device: Intel - Intel(R) Arc(TM) Graphics
+
+G1 startup: XR active=false, evidence=false
+G2 endpoint: http://127.0.0.1:59150/probe
+G2 expected mode: mock
+G3 backend models: ["dino_vits16", "dinov2_vits14"]
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G2 state: idle | Scene/session reset; consumer must clear its overlay
+G1 startup: XR active=false, evidence=false
+G2 endpoint: http://127.0.0.1:59150/probe
+G2 expected mode: mock
+G3 backend models: ["dino_vits16", "dinov2_vits14"]
+G3 release launcher: PASS
+WARNING: Property not found: 'xr/openxr/extensions/hand_tracking'.
+   at: get_setting_with_override (core/config/project_settings.cpp:435)
