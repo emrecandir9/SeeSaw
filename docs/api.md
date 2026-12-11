@@ -1,6 +1,6 @@
-# `/probe` API — v1 draft
+# `/probe` API — v1
 
-**Status: draft, 25 Nov 2026.** Gloria and Emre freeze it as v1 on 27 Nov (plan p.6). The open points are at the end. Change requests go to Emre (owner of `sidecar/`).
+**Status: v1, frozen for the release (11 Dec 2026).** This is what the sidecar (`sidecar/contract.py`) and the Godot client (`godot/scripts/network/probe_client.gd`) ship. The open points of the 25 Nov draft are settled at the end. Any change from now on is a new schema version, agreed by Gloria (client) and Emre (owner of `sidecar/`).
 
 The Godot client sends one captured view per request. The sidecar answers with, per requested model, an 8-group label map and the attention of each group.
 
@@ -43,7 +43,7 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
 | `reset_history` | bool, optional (default `false`) | Forget this session's history before processing |
 | `groups` | integer 2–8 or `"auto"`, optional (default `8`) | How many groups K-means makes. `"auto"`: the sidecar tries 2 to 8 and keeps the count with the best silhouette score (cosine) on the patch features. Results still have 8 attention values; unused group IDs are empty (attention 0, absent from the label map) |
 
-K is fixed at 8 in v1. The client keeps the capture's view/projection matrices and capture depth keyed by `probe_id`; they are not sent.
+Results always have K = 8 group slots, whatever `groups` asks for. The client keeps the capture's view/projection matrices and capture depth keyed by `probe_id`; they are not sent.
 
 ### Why `match_against`
 
@@ -149,11 +149,15 @@ The fixtures in `sidecar/fixtures/contract/` are also example responses for clie
 - The client measures its own end-to-end time separately; `server_total_ms` excludes upload, network and rendering.
 - One probe in flight per client. Never apply a response after its request has expired; a response always belongs to its saved capture, never to the headset's current pose.
 
-## Open points for the 27 Nov freeze
+## Decisions at the v1 freeze
 
-1. Metadata as a JSON form field (proposed) or as headers.
-2. RGBA accepted with alpha dropped (proposed), or RGB only.
-3. `attention_norm` rule (proposed: divide by the max group) and whether the shader uses it directly.
-4. Client timeout, set after measuring cold and warm inference on the lab PC.
-5. Port (proposed 8765) and host binding for each deployment mode.
-6. Godot texture Y convention, checked with the asymmetric fixture.
+The six open points of the 25 Nov draft, as the code settled them:
+
+| # | Point | Decision |
+| --- | --- | --- |
+| 1 | Metadata as a form field or as headers | JSON form field `metadata`, as proposed |
+| 2 | RGBA or RGB only | Both; alpha is dropped. PNG and JPEG accepted (JPEG added 11 Dec, the Quest app's default) |
+| 3 | `attention_norm` rule | `attention / max(attention)`. The overlay, the real-world window and the info card use it directly for brightness |
+| 4 | Client timeout | 15 s per probe (`timeout_seconds` in `probe_client.gd`), well above the cold first probe (about 2 s); warm probes took 0.25–0.6 s from capture to result on the headset (11 Dec review) |
+| 5 | Port and host binding | Port 8765. The server binds `127.0.0.1` by default; `--host 0.0.0.0` for Wi-Fi. The Quest app reaches it over the cable through `adb reverse` (`tools/quest.sh connect`), with an optional Wi-Fi fallback address (`tools/quest.sh backend usb <url>`) |
+| 6 | Godot texture Y convention | Top-left origin, no flip: checked by `test_overlay.gd` (group 0 is the top-left block) and the asymmetric `one_model_valid.json` fixture |

@@ -1,0 +1,210 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenXR: Created instance for OpenXR 1.1.54
+OpenXR: Running on OpenXR runtime:  Oculus   210.184.0
+OpenGL API OpenGL ES 3.2 V@0837.0.9 (GIT@810c66ceb7, Idb4ff819d7, 1782305085) (Date:06/24/26) - Compatibility - Using Device: Qualcomm - Adreno (TM) 740
+
+WARNING: Foveation with subsampled images was enabled, but rendering features are in use that have forced it to be disabled.
+   at: pre_draw_viewport (modules/openxr/openxr_api.cpp:2546)
+G1 startup: XR active=true, evidence=false
+WARNING: Object picking can't be used when stereo rendering, this will be turned off!
+   at: _process_picking (scene/main/viewport.cpp:801)
+G1 tracking: head=true left=true right=true
+G1 tracking: head=true left=false right=false
+G1 tracking: head=true left=true right=true
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-1 format=png request_bytes=42995 response_bytes=2453 capture_to_submit_ms=190.8 encode_ms=16.9 client_ms=229.4 server_ms=130.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-2 format=png request_bytes=40649 response_bytes=2397 capture_to_submit_ms=69.9 encode_ms=16.1 client_ms=126.6 server_ms=41.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-3 format=png request_bytes=40768 response_bytes=2452 capture_to_submit_ms=63.6 encode_ms=14.9 client_ms=105.3 server_ms=40.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-4 format=png request_bytes=41483 response_bytes=2552 capture_to_submit_ms=69.2 encode_ms=16.2 client_ms=112.8 server_ms=40.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-5 format=png request_bytes=41699 response_bytes=2600 capture_to_submit_ms=70.5 encode_ms=16.4 client_ms=128.6 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-6 format=png request_bytes=41539 response_bytes=2657 capture_to_submit_ms=65.6 encode_ms=15.1 client_ms=119.7 server_ms=40.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-7 format=png request_bytes=41629 response_bytes=2739 capture_to_submit_ms=65.3 encode_ms=15.7 client_ms=118.4 server_ms=40.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-8 format=png request_bytes=41662 response_bytes=2634 capture_to_submit_ms=60.5 encode_ms=15.5 client_ms=108.9 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-9 format=png request_bytes=41767 response_bytes=2658 capture_to_submit_ms=58.2 encode_ms=16.2 client_ms=108.1 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-10 format=png request_bytes=41473 response_bytes=2682 capture_to_submit_ms=63.2 encode_ms=15.7 client_ms=106.2 server_ms=39.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-11 format=png request_bytes=41311 response_bytes=2656 capture_to_submit_ms=58.9 encode_ms=16.4 client_ms=110.8 server_ms=40.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-12 format=png request_bytes=41472 response_bytes=2655 capture_to_submit_ms=59.2 encode_ms=16.1 client_ms=111.0 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-13 format=png request_bytes=41497 response_bytes=2719 capture_to_submit_ms=62.9 encode_ms=15.4 client_ms=107.4 server_ms=40.2
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-14 format=png request_bytes=41560 response_bytes=2781 capture_to_submit_ms=59.5 encode_ms=15.4 client_ms=108.3 server_ms=39.7
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-15 format=png request_bytes=41615 response_bytes=2640 capture_to_submit_ms=60.4 encode_ms=15.2 client_ms=122.4 server_ms=39.7
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-16 format=png request_bytes=41686 response_bytes=2761 capture_to_submit_ms=64.3 encode_ms=15.6 client_ms=118.0 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-17 format=png request_bytes=41711 response_bytes=2661 capture_to_submit_ms=60.0 encode_ms=15.2 client_ms=111.2 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-18 format=png request_bytes=41700 response_bytes=2716 capture_to_submit_ms=60.4 encode_ms=15.9 client_ms=109.2 server_ms=39.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-19 format=png request_bytes=41543 response_bytes=2604 capture_to_submit_ms=60.3 encode_ms=15.4 client_ms=109.2 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-20 format=png request_bytes=41551 response_bytes=2641 capture_to_submit_ms=61.8 encode_ms=16.0 client_ms=122.7 server_ms=39.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-21 format=png request_bytes=41552 response_bytes=2634 capture_to_submit_ms=61.8 encode_ms=16.7 client_ms=106.6 server_ms=39.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-22 format=png request_bytes=41695 response_bytes=2600 capture_to_submit_ms=62.5 encode_ms=15.8 client_ms=104.5 server_ms=40.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-23 format=png request_bytes=41625 response_bytes=2628 capture_to_submit_ms=62.9 encode_ms=16.4 client_ms=118.1 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-24 format=png request_bytes=41659 response_bytes=2613 capture_to_submit_ms=65.3 encode_ms=16.8 client_ms=117.8 server_ms=39.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-25 format=png request_bytes=41662 response_bytes=2649 capture_to_submit_ms=63.8 encode_ms=15.4 client_ms=107.9 server_ms=40.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-26 format=png request_bytes=41555 response_bytes=2658 capture_to_submit_ms=63.0 encode_ms=15.9 client_ms=122.3 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-27 format=png request_bytes=40883 response_bytes=2465 capture_to_submit_ms=70.6 encode_ms=14.9 client_ms=111.3 server_ms=40.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-28 format=png request_bytes=40911 response_bytes=2445 capture_to_submit_ms=71.3 encode_ms=15.3 client_ms=111.6 server_ms=39.2
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-29 format=png request_bytes=40972 response_bytes=2459 capture_to_submit_ms=71.8 encode_ms=16.3 client_ms=111.3 server_ms=39.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-30 format=png request_bytes=40943 response_bytes=2792 capture_to_submit_ms=32836.7 encode_ms=24.2 client_ms=196.4 server_ms=125.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-31 format=png request_bytes=41522 response_bytes=5094 capture_to_submit_ms=70.0 encode_ms=17.4 client_ms=266.3 server_ms=88.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-32 format=png request_bytes=41375 response_bytes=5049 capture_to_submit_ms=66.8 encode_ms=17.1 client_ms=157.1 server_ms=80.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-33 format=png request_bytes=38118 response_bytes=5046 capture_to_submit_ms=63.7 encode_ms=15.2 client_ms=167.1 server_ms=81.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-34 format=png request_bytes=38008 response_bytes=5071 capture_to_submit_ms=59.7 encode_ms=15.2 client_ms=200.7 server_ms=80.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-35 format=png request_bytes=39470 response_bytes=5127 capture_to_submit_ms=69.5 encode_ms=17.8 client_ms=168.5 server_ms=88.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-36 format=png request_bytes=37690 response_bytes=4810 capture_to_submit_ms=69.6 encode_ms=14.0 client_ms=505.2 server_ms=81.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-37 format=png request_bytes=37656 response_bytes=4783 capture_to_submit_ms=66.8 encode_ms=14.2 client_ms=187.5 server_ms=81.2
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-38 format=png request_bytes=37967 response_bytes=4725 capture_to_submit_ms=58.8 encode_ms=14.5 client_ms=153.9 server_ms=81.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-39 format=png request_bytes=37846 response_bytes=4932 capture_to_submit_ms=69.8 encode_ms=15.4 client_ms=184.2 server_ms=81.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-40 format=png request_bytes=37362 response_bytes=4766 capture_to_submit_ms=69.1 encode_ms=13.8 client_ms=159.5 server_ms=81.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-41 format=png request_bytes=37487 response_bytes=4876 capture_to_submit_ms=66.1 encode_ms=14.5 client_ms=181.7 server_ms=81.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-42 format=png request_bytes=37841 response_bytes=4939 capture_to_submit_ms=60.6 encode_ms=14.3 client_ms=227.6 server_ms=81.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-43 format=png request_bytes=38028 response_bytes=4883 capture_to_submit_ms=59.5 encode_ms=14.3 client_ms=236.6 server_ms=80.2
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-44 format=png request_bytes=39400 response_bytes=2280 capture_to_submit_ms=71.7 encode_ms=15.6 client_ms=168.6 server_ms=88.3
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-45 format=png request_bytes=39203 response_bytes=2258 capture_to_submit_ms=69.1 encode_ms=16.1 client_ms=157.5 server_ms=80.7
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-46 format=png request_bytes=39402 response_bytes=2265 capture_to_submit_ms=69.6 encode_ms=15.4 client_ms=158.6 server_ms=79.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-47 format=png request_bytes=37968 response_bytes=2225 capture_to_submit_ms=70.2 encode_ms=15.1 client_ms=156.1 server_ms=80.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-48 format=png request_bytes=37854 response_bytes=2224 capture_to_submit_ms=63.9 encode_ms=14.0 client_ms=156.8 server_ms=79.3
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-49 format=png request_bytes=38000 response_bytes=2369 capture_to_submit_ms=69.2 encode_ms=14.6 client_ms=164.8 server_ms=79.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-50 format=png request_bytes=39073 response_bytes=3795 capture_to_submit_ms=70.5 encode_ms=15.3 client_ms=172.0 server_ms=94.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-51 format=png request_bytes=40000 response_bytes=3727 capture_to_submit_ms=70.3 encode_ms=20.5 client_ms=151.7 server_ms=81.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-52 format=png request_bytes=39823 response_bytes=1823 capture_to_submit_ms=70.5 encode_ms=19.6 client_ms=121.2 server_ms=40.3
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-53 format=png request_bytes=39876 response_bytes=1777 capture_to_submit_ms=63.3 encode_ms=19.9 client_ms=116.9 server_ms=40.2
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-54 format=png request_bytes=39893 response_bytes=1742 capture_to_submit_ms=60.8 encode_ms=19.9 client_ms=120.6 server_ms=39.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-55 format=png request_bytes=40047 response_bytes=1697 capture_to_submit_ms=58.6 encode_ms=21.7 client_ms=117.2 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-56 format=png request_bytes=53446 response_bytes=1682 capture_to_submit_ms=70.1 encode_ms=28.4 client_ms=127.1 server_ms=40.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-57 format=png request_bytes=54361 response_bytes=1901 capture_to_submit_ms=67.9 encode_ms=27.1 client_ms=132.0 server_ms=40.5
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-58 format=png request_bytes=54352 response_bytes=1785 capture_to_submit_ms=62.9 encode_ms=26.1 client_ms=136.0 server_ms=40.3
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-59 format=png request_bytes=54772 response_bytes=1846 capture_to_submit_ms=62.9 encode_ms=27.3 client_ms=135.5 server_ms=39.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-60 format=png request_bytes=44494 response_bytes=1369 capture_to_submit_ms=68.4 encode_ms=22.7 client_ms=134.1 server_ms=47.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-61 format=png request_bytes=34608 response_bytes=1505 capture_to_submit_ms=69.9 encode_ms=19.4 client_ms=123.5 server_ms=39.9
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-62 format=png request_bytes=41890 response_bytes=2040 capture_to_submit_ms=66.4 encode_ms=27.1 client_ms=119.0 server_ms=40.8
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-63 format=png request_bytes=39408 response_bytes=1978 capture_to_submit_ms=68.5 encode_ms=30.9 client_ms=127.9 server_ms=40.7
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-64 format=png request_bytes=39849 response_bytes=2013 capture_to_submit_ms=72.5 encode_ms=26.2 client_ms=113.2 server_ms=48.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-65 format=png request_bytes=40085 response_bytes=2130 capture_to_submit_ms=68.3 encode_ms=26.0 client_ms=117.8 server_ms=49.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-66 format=png request_bytes=40185 response_bytes=1501 capture_to_submit_ms=66.6 encode_ms=25.9 client_ms=119.5 server_ms=43.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-67 format=png request_bytes=52336 response_bytes=1425 capture_to_submit_ms=65.5 encode_ms=30.7 client_ms=143.1 server_ms=40.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-68 format=png request_bytes=52746 response_bytes=1381 capture_to_submit_ms=67.5 encode_ms=33.6 client_ms=138.5 server_ms=40.1
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-69 format=png request_bytes=53366 response_bytes=1234 capture_to_submit_ms=67.2 encode_ms=31.2 client_ms=127.3 server_ms=40.0
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-70 format=png request_bytes=53370 response_bytes=1590 capture_to_submit_ms=5972.3 encode_ms=43.5 client_ms=145.2 server_ms=49.4
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-71 format=png request_bytes=51253 response_bytes=3968 capture_to_submit_ms=67.0 encode_ms=28.4 client_ms=190.9 server_ms=102.6
+seesaw probe=b887db26565c159afd3352f0e6b6efbd-72 format=png request_bytes=55961 response_bytes=4173 capture_to_submit_ms=68.6 encode_ms=24.4 client_ms=164.3 server_ms=82.0
+G1 startup: XR active=true, evidence=false
+G1 tracking: head=true left=true right=true
+seesaw probe=9298c06729ca6170ff088b415cbdd539-1 format=png request_bytes=62102 response_bytes=2631 capture_to_submit_ms=72.3 encode_ms=16.6 client_ms=151.6 server_ms=53.1
+seesaw probe=9298c06729ca6170ff088b415cbdd539-2 format=png request_bytes=64753 response_bytes=2463 capture_to_submit_ms=70.4 encode_ms=17.6 client_ms=138.3 server_ms=40.6
+seesaw probe=9298c06729ca6170ff088b415cbdd539-3 format=png request_bytes=64887 response_bytes=2424 capture_to_submit_ms=71.3 encode_ms=16.4 client_ms=138.3 server_ms=40.4
+seesaw probe=9298c06729ca6170ff088b415cbdd539-4 format=png request_bytes=64931 response_bytes=2536 capture_to_submit_ms=71.9 encode_ms=17.5 client_ms=136.7 server_ms=40.0
+seesaw probe=9298c06729ca6170ff088b415cbdd539-5 format=png request_bytes=65020 response_bytes=2638 capture_to_submit_ms=64.9 encode_ms=16.5 client_ms=118.7 server_ms=40.3
+seesaw probe=9298c06729ca6170ff088b415cbdd539-6 format=png request_bytes=64646 response_bytes=2609 capture_to_submit_ms=71.3 encode_ms=16.4 client_ms=109.2 server_ms=41.0
+seesaw probe=9298c06729ca6170ff088b415cbdd539-7 format=png request_bytes=64875 response_bytes=2633 capture_to_submit_ms=66.8 encode_ms=16.3 client_ms=114.0 server_ms=40.2
+seesaw probe=9298c06729ca6170ff088b415cbdd539-8 format=png request_bytes=64701 response_bytes=2571 capture_to_submit_ms=62.1 encode_ms=16.4 client_ms=119.3 server_ms=40.1
+seesaw probe=9298c06729ca6170ff088b415cbdd539-9 format=png request_bytes=64991 response_bytes=2605 capture_to_submit_ms=59.3 encode_ms=17.0 client_ms=120.9 server_ms=40.0
+seesaw probe=9298c06729ca6170ff088b415cbdd539-10 format=png request_bytes=64816 response_bytes=2613 capture_to_submit_ms=61.9 encode_ms=17.3 client_ms=130.7 server_ms=40.1
+seesaw probe=9298c06729ca6170ff088b415cbdd539-11 format=png request_bytes=64894 response_bytes=2530 capture_to_submit_ms=62.2 encode_ms=17.1 client_ms=201.6 server_ms=40.1
+seesaw probe=9298c06729ca6170ff088b415cbdd539-12 format=png request_bytes=64863 response_bytes=2528 capture_to_submit_ms=61.3 encode_ms=17.3 client_ms=131.2 server_ms=39.8
+seesaw probe=9298c06729ca6170ff088b415cbdd539-13 format=png request_bytes=65168 response_bytes=2617 capture_to_submit_ms=61.6 encode_ms=17.8 client_ms=104.8 server_ms=40.0
+seesaw probe=9298c06729ca6170ff088b415cbdd539-14 format=png request_bytes=64938 response_bytes=2517 capture_to_submit_ms=61.6 encode_ms=16.3 client_ms=118.8 server_ms=40.2
+seesaw probe=9298c06729ca6170ff088b415cbdd539-15 format=png request_bytes=64901 response_bytes=2599 capture_to_submit_ms=63.0 encode_ms=16.4 client_ms=118.3 server_ms=40.1
+seesaw probe=9298c06729ca6170ff088b415cbdd539-16 format=png request_bytes=64893 response_bytes=2632 capture_to_submit_ms=63.2 encode_ms=17.0 client_ms=116.8 server_ms=39.9
+SeeSaw camera feed id=1 name='1 | FRONT' position=1 formats=11
+SeeSaw camera feed id=2 name='50 | BACK' position=2 formats=12
+SeeSaw camera feed id=3 name='51 | BACK' position=2 formats=12
+SeeSaw camera: 50 | BACK side=left size=(1280, 1280) datatype=3 transform=[X: (1.0, 0.0), Y: (0.0, 1.0), O: (0.0, 0.0)] crop=(0.0, 0.0, 1.0, 1.0)
+SeeSaw camera format 0: { "width": 320, "height": 240, "format": "YUV_420_888" }
+SeeSaw camera format 1: { "width": 640, "height": 360, "format": "YUV_420_888" }
+SeeSaw camera format 2: { "width": 640, "height": 480, "format": "YUV_420_888" }
+SeeSaw camera format 3: { "width": 720, "height": 480, "format": "YUV_420_888" }
+SeeSaw camera format 4: { "width": 720, "height": 576, "format": "YUV_420_888" }
+SeeSaw camera format 5: { "width": 800, "height": 600, "format": "YUV_420_888" }
+SeeSaw camera format 6: { "width": 1024, "height": 576, "format": "YUV_420_888" }
+SeeSaw camera format 7: { "width": 1280, "height": 720, "format": "YUV_420_888" }
+SeeSaw camera format 8: { "width": 1280, "height": 960, "format": "YUV_420_888" }
+SeeSaw camera format 9: { "width": 1280, "height": 1080, "format": "YUV_420_888" }
+SeeSaw camera format 10: { "width": 1280, "height": 1280, "format": "YUV_420_888" }
+SeeSaw camera format 11: { "width": 1728, "height": 1728, "format": "YUV_420_888" }
+SeeSaw boundary: hidden, walk freely
+SeeSaw camera plane 0: 1280 x 1280 format 2
+SeeSaw camera plane 0: 1280 x 1280 format 2
+SeeSaw camera plane 1: 640 x 640 format 3
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-1 format=png request_bytes=60619 response_bytes=2122 capture_to_submit_ms=33.0 encode_ms=37.5 client_ms=128.3 server_ms=52.2
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-2 format=png request_bytes=60668 response_bytes=2131 capture_to_submit_ms=31.3 encode_ms=34.1 client_ms=133.0 server_ms=40.4
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-3 format=png request_bytes=60797 response_bytes=2139 capture_to_submit_ms=28.9 encode_ms=33.9 client_ms=233.1 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-4 format=png request_bytes=60756 response_bytes=2119 capture_to_submit_ms=33.0 encode_ms=37.4 client_ms=141.9 server_ms=40.2
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-5 format=png request_bytes=60754 response_bytes=2146 capture_to_submit_ms=28.0 encode_ms=34.8 client_ms=113.7 server_ms=40.2
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-6 format=png request_bytes=60654 response_bytes=2128 capture_to_submit_ms=30.7 encode_ms=34.6 client_ms=112.1 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-7 format=png request_bytes=61000 response_bytes=2156 capture_to_submit_ms=33.7 encode_ms=35.4 client_ms=101.0 server_ms=40.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-8 format=png request_bytes=60791 response_bytes=2110 capture_to_submit_ms=28.9 encode_ms=33.8 client_ms=135.3 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-9 format=png request_bytes=60537 response_bytes=2129 capture_to_submit_ms=30.1 encode_ms=34.3 client_ms=111.4 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-10 format=png request_bytes=60886 response_bytes=2157 capture_to_submit_ms=30.1 encode_ms=35.2 client_ms=152.8 server_ms=40.6
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-11 format=png request_bytes=60853 response_bytes=2179 capture_to_submit_ms=28.2 encode_ms=33.7 client_ms=240.1 server_ms=39.7
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-12 format=png request_bytes=60958 response_bytes=2166 capture_to_submit_ms=29.4 encode_ms=34.3 client_ms=148.0 server_ms=40.0
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-13 format=png request_bytes=60763 response_bytes=2120 capture_to_submit_ms=28.7 encode_ms=35.2 client_ms=140.9 server_ms=39.8
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-14 format=png request_bytes=60942 response_bytes=2183 capture_to_submit_ms=32.9 encode_ms=38.5 client_ms=113.5 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-15 format=png request_bytes=60960 response_bytes=2192 capture_to_submit_ms=31.8 encode_ms=33.0 client_ms=106.8 server_ms=40.0
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-16 format=png request_bytes=60734 response_bytes=2169 capture_to_submit_ms=33.0 encode_ms=34.1 client_ms=124.0 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-17 format=png request_bytes=60865 response_bytes=2160 capture_to_submit_ms=29.2 encode_ms=33.0 client_ms=121.6 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-18 format=png request_bytes=60855 response_bytes=2148 capture_to_submit_ms=29.5 encode_ms=33.6 client_ms=107.0 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-19 format=png request_bytes=60823 response_bytes=2157 capture_to_submit_ms=30.5 encode_ms=35.3 client_ms=104.4 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-20 format=png request_bytes=60980 response_bytes=2196 capture_to_submit_ms=29.6 encode_ms=35.4 client_ms=153.2 server_ms=38.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-21 format=png request_bytes=60873 response_bytes=2123 capture_to_submit_ms=32.5 encode_ms=33.5 client_ms=147.8 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-22 format=png request_bytes=60887 response_bytes=2165 capture_to_submit_ms=30.2 encode_ms=34.9 client_ms=196.2 server_ms=39.8
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-23 format=png request_bytes=60957 response_bytes=2159 capture_to_submit_ms=29.6 encode_ms=33.8 client_ms=210.2 server_ms=40.2
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-24 format=png request_bytes=60985 response_bytes=2125 capture_to_submit_ms=28.2 encode_ms=35.4 client_ms=133.9 server_ms=40.1
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-25 format=png request_bytes=60874 response_bytes=2140 capture_to_submit_ms=28.7 encode_ms=34.7 client_ms=154.9 server_ms=40.4
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-26 format=png request_bytes=60996 response_bytes=2147 capture_to_submit_ms=34.0 encode_ms=34.5 client_ms=144.4 server_ms=39.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-27 format=png request_bytes=60967 response_bytes=2324 capture_to_submit_ms=-1.0 encode_ms=43.9 client_ms=151.5 server_ms=49.4
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-28 format=png request_bytes=60946 response_bytes=4371 capture_to_submit_ms=32.6 encode_ms=34.7 client_ms=203.1 server_ms=81.2
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-29 format=png request_bytes=60996 response_bytes=4327 capture_to_submit_ms=24.1 encode_ms=33.4 client_ms=171.1 server_ms=80.5
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-30 format=png request_bytes=61130 response_bytes=4352 capture_to_submit_ms=21.5 encode_ms=33.9 client_ms=145.7 server_ms=80.9
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-31 format=png request_bytes=60924 response_bytes=4289 capture_to_submit_ms=27.9 encode_ms=33.8 client_ms=154.0 server_ms=81.0
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-32 format=png request_bytes=61013 response_bytes=4312 capture_to_submit_ms=28.6 encode_ms=34.1 client_ms=162.5 server_ms=80.8
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-33 format=png request_bytes=60990 response_bytes=4346 capture_to_submit_ms=28.7 encode_ms=33.4 client_ms=164.5 server_ms=80.5
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-34 format=png request_bytes=60965 response_bytes=4346 capture_to_submit_ms=28.1 encode_ms=34.3 client_ms=177.3 server_ms=80.4
+seesaw probe=0eadd3ecae26ce08d118bbf28431fdbd-35 format=png request_bytes=61105 response_bytes=4285 capture_to_submit_ms=29.1 encode_ms=33.7 client_ms=190.3 server_ms=80.3
+SeeSaw camera feed id=1 name='1 | FRONT' position=1 formats=11
+SeeSaw camera feed id=2 name='50 | BACK' position=2 formats=12
+SeeSaw camera feed id=3 name='51 | BACK' position=2 formats=12
+SeeSaw camera: 50 | BACK side=left size=(1280, 1280) datatype=3 transform=[X: (1.0, 0.0), Y: (0.0, 1.0), O: (0.0, 0.0)] crop=(0.0, 0.0, 1.0, 1.0)
+SeeSaw camera format 0: { "width": 320, "height": 240, "format": "YUV_420_888" }
+SeeSaw camera format 1: { "width": 640, "height": 360, "format": "YUV_420_888" }
+SeeSaw camera format 2: { "width": 640, "height": 480, "format": "YUV_420_888" }
+SeeSaw camera format 3: { "width": 720, "height": 480, "format": "YUV_420_888" }
+SeeSaw camera format 4: { "width": 720, "height": 576, "format": "YUV_420_888" }
+SeeSaw camera format 5: { "width": 800, "height": 600, "format": "YUV_420_888" }
+SeeSaw camera format 6: { "width": 1024, "height": 576, "format": "YUV_420_888" }
+SeeSaw camera format 7: { "width": 1280, "height": 720, "format": "YUV_420_888" }
+SeeSaw camera format 8: { "width": 1280, "height": 960, "format": "YUV_420_888" }
+SeeSaw camera format 9: { "width": 1280, "height": 1080, "format": "YUV_420_888" }
+SeeSaw camera format 10: { "width": 1280, "height": 1280, "format": "YUV_420_888" }
+SeeSaw camera format 11: { "width": 1728, "height": 1728, "format": "YUV_420_888" }
+SeeSaw boundary: hidden, walk freely
+SeeSaw camera plane 0: 1280 x 1280 format 2
+SeeSaw camera plane 0: 1280 x 1280 format 2
+SeeSaw camera plane 1: 640 x 640 format 3
+seesaw probe=e35544c65c0f18c5e25263855d616609-1 format=jpeg request_bytes=15189 response_bytes=1880 capture_to_submit_ms=32.0 encode_ms=1.8 client_ms=123.2 server_ms=56.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-2 format=jpeg request_bytes=15176 response_bytes=1927 capture_to_submit_ms=29.6 encode_ms=0.9 client_ms=112.0 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-3 format=jpeg request_bytes=15149 response_bytes=1904 capture_to_submit_ms=32.2 encode_ms=1.7 client_ms=109.5 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-4 format=jpeg request_bytes=15149 response_bytes=1915 capture_to_submit_ms=31.4 encode_ms=0.9 client_ms=111.2 server_ms=38.9
+seesaw probe=e35544c65c0f18c5e25263855d616609-5 format=jpeg request_bytes=15079 response_bytes=1904 capture_to_submit_ms=32.6 encode_ms=1.2 client_ms=109.5 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-6 format=jpeg request_bytes=15158 response_bytes=1948 capture_to_submit_ms=33.0 encode_ms=1.1 client_ms=109.0 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-7 format=jpeg request_bytes=15065 response_bytes=1969 capture_to_submit_ms=30.4 encode_ms=1.0 client_ms=97.2 server_ms=38.6
+seesaw probe=e35544c65c0f18c5e25263855d616609-8 format=jpeg request_bytes=15051 response_bytes=1949 capture_to_submit_ms=32.8 encode_ms=0.9 client_ms=110.0 server_ms=38.8
+seesaw probe=e35544c65c0f18c5e25263855d616609-9 format=jpeg request_bytes=15102 response_bytes=1941 capture_to_submit_ms=33.9 encode_ms=1.0 client_ms=101.6 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-10 format=jpeg request_bytes=15088 response_bytes=1939 capture_to_submit_ms=33.3 encode_ms=1.1 client_ms=109.2 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-11 format=jpeg request_bytes=15075 response_bytes=1976 capture_to_submit_ms=35.9 encode_ms=0.9 client_ms=106.3 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-12 format=jpeg request_bytes=15091 response_bytes=1961 capture_to_submit_ms=29.8 encode_ms=1.2 client_ms=111.4 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-13 format=jpeg request_bytes=15094 response_bytes=1979 capture_to_submit_ms=30.8 encode_ms=0.9 client_ms=110.7 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-14 format=jpeg request_bytes=15072 response_bytes=1982 capture_to_submit_ms=28.7 encode_ms=1.3 client_ms=98.8 server_ms=38.7
+seesaw probe=e35544c65c0f18c5e25263855d616609-15 format=jpeg request_bytes=15077 response_bytes=1909 capture_to_submit_ms=34.3 encode_ms=1.3 client_ms=99.7 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-16 format=jpeg request_bytes=14998 response_bytes=1982 capture_to_submit_ms=32.4 encode_ms=1.6 client_ms=109.1 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-17 format=jpeg request_bytes=15128 response_bytes=1941 capture_to_submit_ms=34.0 encode_ms=1.0 client_ms=101.5 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-18 format=jpeg request_bytes=15088 response_bytes=1925 capture_to_submit_ms=34.3 encode_ms=1.1 client_ms=114.7 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-19 format=jpeg request_bytes=15024 response_bytes=1943 capture_to_submit_ms=32.7 encode_ms=1.0 client_ms=102.8 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-20 format=jpeg request_bytes=15091 response_bytes=1940 capture_to_submit_ms=34.8 encode_ms=1.0 client_ms=115.7 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-21 format=jpeg request_bytes=15079 response_bytes=1925 capture_to_submit_ms=33.5 encode_ms=0.9 client_ms=115.8 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-22 format=jpeg request_bytes=15066 response_bytes=1965 capture_to_submit_ms=33.2 encode_ms=1.1 client_ms=103.8 server_ms=38.3
+seesaw probe=e35544c65c0f18c5e25263855d616609-23 format=jpeg request_bytes=15080 response_bytes=1995 capture_to_submit_ms=34.2 encode_ms=1.0 client_ms=115.6 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-24 format=jpeg request_bytes=15072 response_bytes=1983 capture_to_submit_ms=35.0 encode_ms=1.0 client_ms=115.2 server_ms=39.3
+seesaw probe=e35544c65c0f18c5e25263855d616609-25 format=jpeg request_bytes=15046 response_bytes=1991 capture_to_submit_ms=34.6 encode_ms=0.9 client_ms=114.4 server_ms=38.6
+seesaw probe=e35544c65c0f18c5e25263855d616609-26 format=jpeg request_bytes=15038 response_bytes=2005 capture_to_submit_ms=30.2 encode_ms=1.0 client_ms=105.7 server_ms=38.5
+seesaw probe=e35544c65c0f18c5e25263855d616609-27 format=jpeg request_bytes=14981 response_bytes=2001 capture_to_submit_ms=32.3 encode_ms=1.1 client_ms=114.9 server_ms=39.0
+seesaw probe=e35544c65c0f18c5e25263855d616609-28 format=jpeg request_bytes=15084 response_bytes=1995 capture_to_submit_ms=35.8 encode_ms=1.0 client_ms=97.1 server_ms=38.4
+seesaw probe=e35544c65c0f18c5e25263855d616609-29 format=jpeg request_bytes=15206 response_bytes=1979 capture_to_submit_ms=33.1 encode_ms=1.1 client_ms=101.9 server_ms=38.2
+seesaw probe=e35544c65c0f18c5e25263855d616609-30 format=jpeg request_bytes=15262 response_bytes=2016 capture_to_submit_ms=32.9 encode_ms=1.1 client_ms=114.9 server_ms=38.8
+seesaw probe=e35544c65c0f18c5e25263855d616609-31 format=jpeg request_bytes=15294 response_bytes=1988 capture_to_submit_ms=35.9 encode_ms=1.3 client_ms=112.6 server_ms=38.2
+seesaw probe=e35544c65c0f18c5e25263855d616609-32 format=jpeg request_bytes=15350 response_bytes=2009 capture_to_submit_ms=34.3 encode_ms=1.0 client_ms=108.6 server_ms=38.3
