@@ -55,6 +55,9 @@ func _run() -> void:
 	check(not preview.backend_models.is_empty() and preview.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + preview.card.backend.text)
 	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
 		"Depth calibrated and backend models fetched")
+	var answered: Array = [] # model IDs of each result, in order
+	preview.client.result_ready.connect(func(_id: String, response: Dictionary, _context: Dictionary) -> void:
+		answered.append(response.results.map(func(item: Dictionary) -> String: return item.model_id)))
 	var has_b: bool = "dinov2_vits14" in preview.backend_models
 	check(preview.lens.model_b == ("dinov2_vits14" if has_b else ""), "Model B comes from the backend: '%s'" % preview.lens.model_b)
 	await _shot("preview_ready.png")
@@ -65,12 +68,19 @@ func _run() -> void:
 	check(preview.client.last_applied.has("dino_vits16"), "Applied result advances model A's matching history")
 	await _shot("preview_probe_a.png")
 
+	check(answered.back() == ["dino_vits16"], "Lens off: only model A is asked for: %s" % [answered])
 	if has_b:
+		# A: turning the lens on fills it with B for the picture already on screen, nothing else.
+		var before := answered.size()
 		preview.lens.toggle()
-		check(await _probe(), "Probe with the lens on completes")
+		check(preview.card.help.text.contains("Filling the lens"), "The card says the lens is filling: " + preview.card.help.text)
+		check(not preview.card.title.text.begins_with("Looking"), "The title does not switch to Looking for a fill: " + preview.card.title.text)
+		check(await _until(func() -> bool: return preview.demo.overlay.has_layer(&"b") and preview.client.state == "idle"), "Lens on: B arrives")
+		check(answered.size() == before + 1 and answered.back() == ["dinov2_vits14"], "One B-only request: %s" % [answered.slice(before)])
+		check(preview.demo.overlay.layer_info(&"b").capture_id == preview.demo.overlay.layer_info(&"a").capture_id, "B is for A's capture")
 		check(preview.demo.overlay.has_layer(&"a") and preview.demo.overlay.has_layer(&"b"), "Lens on: both models painted")
 		var timings: Label3D = preview.hud.get_node("Panel/Timings")
-		check(timings.text.contains("B dinov2_vits14"), "HUD lists model B as B")
+		check(timings.text.contains("B dinov2_vits14") or timings.text.contains("B · DINOv2"), "HUD lists model B as B")
 		await _shot("preview_lens.png")
 		# Optional disagreement mode: A and B of this probe share a capture, so they can be aligned.
 		preview.lens.set_disagreement(true)
@@ -79,6 +89,27 @@ func _run() -> void:
 		print("A/B agreement on this capture: %.1f %%, b_to_a %s" % [alignment.agreement * 100.0, alignment.b_to_a])
 		await _shot("preview_disagreement.png")
 		preview.lens.set_disagreement(false)
+		# Off and on again: B is kept for this capture, nothing is fetched.
+		before = answered.size()
+		preview.lens.toggle()
+		preview.lens.toggle()
+		for _i in range(30):
+			await process_frame
+		check(answered.size() == before and preview.demo.overlay.has_layer(&"b"), "Lens off and on again reuses B: %s" % [answered.slice(before)])
+		# Lens on during a probe's flight: one B-only fill after the A result, never two requests at once.
+		preview.lens.toggle()
+		before = answered.size()
+		var head: Camera3D = preview.main.get_node("DesktopHead")
+		check(preview.main.get_node("CaptureRig").request_capture(head.global_transform, preview.main.aim_hit), "Capture for the flight test")
+		check(await _until(func() -> bool: return preview.client.state == "requesting"), "The A probe is in flight")
+		preview.lens.toggle()
+		check(await _until(func() -> bool: return answered.size() >= before + 2 and preview.client.state == "idle"), "A, then the fill, arrive")
+		check(answered.slice(before) == [["dino_vits16"], ["dinov2_vits14"]], "A-only, then one B-only fill: %s" % [answered.slice(before)])
+		check(preview.demo.overlay.layer_info(&"b").capture_id == preview.demo.overlay.layer_info(&"a").capture_id, "The fill is for the new capture")
+		# A new A-only probe drops B: it belonged to an older capture.
+		preview.lens.toggle()
+		check(await _probe(), "Probe with the lens off")
+		check(not preview.demo.overlay.has_layer(&"b"), "A newer A-only result drops the old B")
 
 	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
 	preview.backend_models = []
@@ -97,6 +128,20 @@ func _run() -> void:
 	check(not preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "R clears the overlay")
 	check(preview.hud.status_kind == "reset", "HUD shows the reset")
 
+	# H: settings carry into the next room; the lens always starts off.
+	preview.cycle_groups(1)
+	var chosen_groups: Variant = preview.groups
+	preview.lens.set_radius(0.2)
+	preview.lens.set_disagreement(true)
+	preview.lens.set_enabled(true)
+	preview.queue_free()
+	await process_frame
+	preview = load("res://scenes/UIPreview.tscn").instantiate()
+	root.add_child(preview)
+	await process_frame
+	check(preview.groups == chosen_groups and preview.client.groups == chosen_groups, "Groups carried: %s" % [preview.groups])
+	check(is_equal_approx(preview.lens.radius, 0.2) and preview.lens.disagreement, "Lens size and disagreement carried")
+	check(not preview.lens.enabled, "The lens starts off in the next room")
 	print("UIPreview checks (%s): %s" % ["models A and B" if has_b else "model A only", "PASS" if errors == 0 else "FAIL (%d)" % errors])
 	preview.queue_free()
 	await process_frame

@@ -44,6 +44,10 @@ var _last_latency := 0.0
 var backend_models: Array = []
 var _backend_check: SeeSawBackendCheck
 var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
+var _sent_capture := {}    # the capture of the probe in flight: {png, context, groups}
+var _last_capture := {}    # the capture model A shows now: the lens fills B for it
+var _filling := false      # a B-only request for the lens is in flight
+var _fill_after_flight := false
 
 
 func _ready() -> void:
@@ -62,6 +66,7 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels every mock result as MOCK
 	client.endpoint = SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
+	groups = SeeSawSession.groups
 	client.groups = groups
 	add_child(client)
 	client.result_ready.connect(_on_result)
@@ -77,7 +82,10 @@ func _ready() -> void:
 	lens = load("res://scenes/ComparisonLens.tscn").instantiate()
 	add_child(lens)
 	lens.attach(demo.overlay, MODEL_A, "")
-	lens.toggled.connect(func(_on: bool) -> void: _refresh_card())
+	lens.toggled.connect(func(on: bool) -> void:
+		if on:
+			fill_lens()
+		_refresh_card())
 	lens.disagreement_toggled.connect(func(_on: bool) -> void: _refresh_card())
 	if main.xr_active:
 		var left: XRController3D = main.get_node("XROrigin3D/LeftHand")
@@ -101,6 +109,12 @@ func _ready() -> void:
 		lens.set_distance(1.3)
 		lens.set_radius(0.4)
 		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Rooms", "page": "rooms"}, {"text": "< Menu", "page": "home"}])
+	# Settings from the last room (the lens itself always starts off).
+	if SeeSawSession.lens_radius >= 0.0:
+		lens.set_radius(SeeSawSession.lens_radius)
+	if SeeSawSession.lens_distance >= 0.0:
+		lens.set_distance(SeeSawSession.lens_distance)
+	lens.set_disagreement(SeeSawSession.disagreement)
 	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | G groups | H help | R reset | Backspace rooms | M menu" % demo.scenario.capitalize()
 	card.follow(0.0, true)
 	_refresh_card()
@@ -177,14 +191,50 @@ func _on_capture(snapshot: CaptureSnapshot) -> void:
 	}
 	if client.submit(snapshot.rgb_png, context, lens.requested_models()).is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
+		return
+	_sent_capture = {"png": snapshot.rgb_png, "context": context, "groups": groups}
+
+
+## Lens switched on: asks model B alone for the capture model A shows, so A and B come from one picture
+## (disagreement works at once). Nothing to do if B already matches it; waits for a probe in flight.
+func fill_lens() -> bool:
+	if not lens.enabled or lens.model_b.is_empty():
+		return false
+	if client.state != "idle":
+		_fill_after_flight = true # the probe in flight brings a new A: fill for that one
+		return false
+	if _last_capture.is_empty():
+		return false
+	var shown_b := demo.overlay.layer_info(SeeSawOverlay.SLOT_B)
+	if not shown_b.is_empty() and shown_b.capture_id == str(_last_capture.context.capture_id):
+		return false
+	var chosen: Variant = client.groups
+	client.groups = _last_capture.groups # the same grouping as the A result on screen
+	_filling = true
+	var models: Array[String] = [lens.model_b]
+	var id: String = client.submit(_last_capture.png, _last_capture.context, models)
+	client.groups = chosen
+	if id.is_empty():
+		_filling = false
+		return false
+	_refresh_card()
+	return true
 
 
 func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> void:
 	var reason: String = demo.overlay.apply_response(response, context)
 	if not reason.is_empty():
 		push_warning("Overlay refused probe %s: %s" % [probe_id, reason])
+	var models: Array = response.get("results", []).map(func(item: Dictionary) -> String: return item.get("model_id", ""))
+	if reason.is_empty() and MODEL_A in models:
+		_last_capture = _sent_capture
+		if not lens.model_b in models:
+			demo.overlay.clear(SeeSawOverlay.SLOT_B) # B belonged to an older capture
+	var was_fill := _filling
+	_filling = false
 	probing = false
-	_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
+	if not was_fill:
+		_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
 	for item: Dictionary in response.get("results", []):
 		if item.get("model_id") == MODEL_A and item.get("labels") is Image:
 			_used = SeeSawCameraProbe.used_groups(item.labels)
@@ -194,14 +244,22 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 	_refresh_card()
 	# Acknowledge only what is really on screen, so matching follows it (docs/api.md).
 	client.acknowledge(probe_id, reason.is_empty())
+	if _fill_after_flight:
+		_fill_after_flight = false
+		fill_lens()
 
 
 ## ProbeClient.state_changed: busy while a probe runs; a probe that ends without a result says why.
 func _on_state(state: String, detail: String) -> void:
-	if state == "requesting":
+	if state == "requesting" and _filling:
+		_problem = ""
+	elif state == "requesting":
 		probing = true
 		_problem = ""
 		_probe_started_usec = Time.get_ticks_usec()
+	elif state == "idle" and _filling and not detail.begins_with("Applied"):
+		_filling = false
+		_problem = "The lens could not be filled: %s" % detail
 	elif state == "idle" and probing and not detail.begins_with("Applied"):
 		probing = false
 		var lower := detail.to_lower()
@@ -216,14 +274,25 @@ func cycle_groups(direction: int) -> void:
 	var choices := SeeSawCameraProbe.GROUP_CHOICES
 	groups = choices[posmod(choices.find(groups) + direction, choices.size())]
 	client.groups = groups
+	SeeSawSession.groups = groups
 	_refresh_card()
+
+
+## Keeps the lens settings for the next room (SeeSawSession).
+func _exit_tree() -> void:
+	if lens != null:
+		SeeSawSession.lens_radius = lens.radius
+		SeeSawSession.lens_distance = lens.distance
+		SeeSawSession.disagreement = lens.disagreement
 
 
 ## The info card, worded as in the real world.
 func _refresh_card() -> void:
 	var probe_key := "Pull the right trigger" if main.xr_active else "Click or press Space"
 	var has_result := last_group_count > 0 and demo.overlay.has_layer(SeeSawOverlay.SLOT_A)
-	if probing:
+	if _filling:
+		card.set_state(card.title.text, card.title.modulate, "Filling the lens with %s…" % SeeSawInfoCard.MODEL_NAMES.get(lens.model_b, lens.model_b))
+	elif probing:
 		card.set_state("Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0), SeeSawInfoCard.COLOR_BUSY,
 			"The transformers are grouping this view.")
 	elif has_result:

@@ -89,9 +89,8 @@ func set_enabled(value: bool) -> void:
 	if value == enabled:
 		return
 	enabled = value
-	if not enabled and overlay != null:
-		# An old B result must not reappear the next time the lens is switched on.
-		overlay.clear(SeeSawOverlay.SLOT_B)
+	# Off hides B but keeps it: it belongs to the capture on screen, so switching back on shows it at once.
+	# The caller discards it when a newer A-only result arrives, so a stale B never reappears.
 	_push()
 	_refresh()
 	toggled.emit(enabled)
@@ -189,7 +188,7 @@ func _process(delta: float) -> void:
 	if not pinned and is_instance_valid(holder):
 		global_transform = holder.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -distance))
 	_push()
-	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_B)
+	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_A) or overlay.has_layer(SeeSawOverlay.SLOT_B)
 	var agreement := _agreement_text()
 	if b_ready != _label.get_meta("b_ready", true) or agreement != _label.get_meta("agreement", ""):
 		_label.set_meta("b_ready", b_ready)
@@ -239,8 +238,8 @@ func _refresh() -> void:
 		lines.append("Inside: no model B on this backend")
 	else:
 		lines.append("Inside: " + MODEL_NAMES.get(model_b, model_b))
-		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
-			lines.append("(no B result yet: probe to fill)")
+		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_A) and not overlay.has_layer(SeeSawOverlay.SLOT_B):
+			lines.append("Probe first, then the lens shows " + MODEL_NAMES.get(model_b, model_b))
 	lines.append("Outside: " + MODEL_NAMES.get(model_a, model_a))
 	if not model_b.is_empty():
 		lines.append(_agreement_text())

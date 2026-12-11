@@ -63,7 +63,8 @@ func _run() -> void:
 	check(is_equal_approx(state.radius, lens.radius), "Radius reaches the overlay")
 	check(lens.requested_models() == [A, B], "Lens on: models A and B are requested")
 	check(label.text.contains("Inside: DINOv2") and label.text.contains("Outside: DINO v1"), "Labels name both models:\n" + label.text)
-	check(label.text.contains("no B result yet"), "Label says when B has no result yet")
+	check(label.text.contains("Probe first, then the lens shows DINOv2"), "With nothing captured, the label says to probe first:\n" + label.text)
+	check(not label.text.contains("no B result yet"), "No 'probe to fill' line: the lens fills itself")
 
 	# A B result fills the lens; the hint goes away.
 	var labels := Image.create(224, 224, false, Image.FORMAT_L8)
@@ -123,11 +124,11 @@ func _run() -> void:
 	lens._unhandled_input(wheel)
 	check(lens.distance > near, "Mouse wheel moves the lens further")
 
-	# Toggle off clears B so a stale B result cannot reappear; A only is requested again.
+	# Toggle off hides B but keeps it (the caller discards it when a newer A arrives); A only is requested again.
 	_key(lens, KEY_L)
 	await _frames()
 	check(not overlay.lens_state().enabled and not rim.visible, "L switches the lens off")
-	check(not overlay.has_layer(SeeSawOverlay.SLOT_B), "Switching off clears model B's layer")
+	check(overlay.has_layer(SeeSawOverlay.SLOT_B), "Switching off keeps model B's layer for this capture")
 	check(lens.requested_models() == [A], "Lens off again: only A")
 
 	# Headset: buttons on the left controller, and no lens while that controller is not tracked.
