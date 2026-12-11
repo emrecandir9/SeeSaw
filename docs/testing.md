@@ -60,6 +60,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 | `server.py` exits about FeatUp | FeatUp not installed: install it (CUDA + `nvcc`, [sidecar/README.md](../sidecar/README.md)) or use `--upsampler nearest` |
 | HUD: `MOCK BACKEND` | The sidecar runs with `--mock`: fixture maps, not a model. Never use for evidence of A3–A9 |
 | Lens shows nothing inside | No model B on this backend yet, or no probe since the lens was switched on: capture again |
+| Need the headset's own log (timings per probe) | `tools/quest.sh pull-logs`: copies the Godot logs to `reports/logs/`; each probe has a `seesaw probe=` line with upload format, bytes, encode, client and server time |
 | First probe takes ~2 s | Cold start (K-means and CUDA warm-up). Report warm median separately |
 | App starts on the desktop, not in the headset | `--xr-mode on` missing, Link not active, or Link not the active OpenXR runtime |
 

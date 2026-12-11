@@ -7,7 +7,7 @@
 #   ssh -N -R 15037:127.0.0.1:5037 -L 8765:127.0.0.1:8765 -L 6007:127.0.0.1:6007 <you>@<this machine>
 # and set SEESAW_ADB_PORT=15037 here (that forwarded port reaches its adb server).
 #
-# Usage: tools/quest.sh check | connect | install [apk] | logs | backend <url|usb> [fallback url|-] [png|jpeg]
+# Usage: tools/quest.sh check | connect | install [apk] | logs | backend <url|usb> [fallback url|-] [png|jpeg] | pull-logs [dir]
 #   check    the headset is visible to adb
 #   connect  the app on the headset reaches the sidecar here (adb reverse for port 8765)
 #   install  installs the APK (default build/seesaw-quest.apk), connects and starts the app
@@ -19,6 +19,8 @@
 #            An optional third word picks the upload format: png (default) or jpeg (smaller, for slow Wi-Fi);
 #            `backend usb - jpeg` keeps the cable and sends JPEG.
 #            Takes effect the next time a mode opens.
+#   pull-logs copies the app's Godot log files (user://logs, one per run) to dir (default reports/logs),
+#            with a `seesaw probe=` line per probe: format, bytes and client/server time.
 set -euo pipefail
 
 if [[ -n "${SEESAW_ADB_PORT:-}" ]]; then
@@ -102,8 +104,23 @@ case "${1:-}" in
 		check >/dev/null
 		"$ADB" logcat -s godot:V
 		;;
+	pull-logs)
+		check >/dev/null
+		dir="${2:-reports/logs}"
+		mkdir -p "$dir"
+		stamp="$(date +%Y-%m-%d-%H%M%S)"
+		files="$("$ADB" shell "run-as $PACKAGE ls files/logs 2>/dev/null" | tr -d '\r')"
+		if [[ -z "$files" ]]; then
+			echo "No Godot logs on the headset yet (open the app once with this build)." >&2
+			exit 1
+		fi
+		for name in $files; do
+			"$ADB" exec-out run-as "$PACKAGE" cat "files/logs/$name" > "$dir/${name%.log}-$stamp.log"
+			echo "$dir/${name%.log}-$stamp.log"
+		done
+		;;
 	*)
-		sed -n '2,19p' "$0"
+		sed -n '2,23p' "$0"
 		exit 2
 		;;
 esac
