@@ -13,15 +13,16 @@ extends Node3D
 ##
 ## Every visual is on render layer 2, which the virtual room's capture camera (cull mask 1) does not see.
 
-const SIZE := Vector2(0.74, 0.335)
-const PAD := 0.03
+const SIZE := Vector2(0.65, 0.262)
+const PAD := 0.026
 const DISTANCE := 0.85
 const DROP := -0.27
 const TILT_DEGREES := 18.0
-const COLUMN := 0.47 # x of the right column (lens models, attention bars)
-const BAR_WIDTH := 0.017
-const BAR_HEIGHT := 0.08
-const BAR_BASELINE := -0.15
+const COLUMN := 0.41 # x of the right column (lens models, attention bars)
+const BAR_WIDTH := 0.016
+const BAR_HEIGHT := 0.05
+const BAR_BASELINE := -0.106
+const RULE_Y := -0.132 # the divider between what the probe shows and where it comes from
 const LAYER := 2
 const COLOR_TEXT := Color(0.92, 0.95, 1.0)
 const COLOR_DIM := Color(0.72, 0.76, 0.84)
@@ -83,6 +84,11 @@ func set_tabs(names: Array) -> void:
 		_pointer.visible = false
 		_pointer.layers = LAYER
 		add_child(_pointer)
+
+
+## The divider's height on the card (card-local y).
+func rule_y() -> float:
+	return RULE_Y
 
 
 func tab_names() -> Array[String]:
@@ -216,12 +222,12 @@ func _init() -> void:
 	background.position = Vector3(SIZE.x * 0.5 - PAD, -SIZE.y * 0.5 + PAD, -0.001)
 	background.layers = LAYER
 	add_child(background)
-	title = _label(34, Vector3(0, 0, 0), 0.42)
-	chips = _label(18, Vector3(0, -0.05, 0), 0.43, COLOR_DIM)
-	help = _label(20, Vector3(0, -0.085, 0), 0.43)
-	lens_label = _label(17, Vector3(COLUMN, 0, 0), 0.21)
+	title = _label(30, Vector3(0, 0, 0), COLUMN - 0.02)
+	chips = _label(16, Vector3(0, -0.036, 0), COLUMN - 0.02, COLOR_DIM)
+	help = _label(18, Vector3(0, -0.062, 0), COLUMN - 0.02)
+	lens_label = _label(15, Vector3(COLUMN, 0, 0), SIZE.x - 2.0 * PAD - COLUMN)
 	lens_label.visible = false
-	bars_caption = _label(15, Vector3(COLUMN, BAR_BASELINE - 0.006, 0), 0.21, COLOR_DIM)
+	bars_caption = _label(13, Vector3(COLUMN, BAR_BASELINE - 0.004, 0), SIZE.x - 2.0 * PAD - COLUMN, COLOR_DIM)
 	bars_caption.text = "attention per group"
 	bars_caption.visible = false
 	# A thin line between what the probe shows and where it comes from.
@@ -230,13 +236,13 @@ func _init() -> void:
 	line.size = Vector2(SIZE.x - 2.0 * PAD, 0.0015)
 	rule.mesh = line
 	rule.material_override = _unshaded(Color(1, 1, 1, 0.18))
-	rule.position = Vector3(line.size.x * 0.5, -0.185, 0)
+	rule.position = Vector3(line.size.x * 0.5, RULE_Y, 0)
 	rule.layers = LAYER
 	add_child(rule)
-	backend = _label(21, Vector3(0, -0.198, 0), SIZE.x - 2.0 * PAD)
+	backend = _label(18, Vector3(0, RULE_Y - 0.008, 0), SIZE.x - 2.0 * PAD)
 	backend.text = "Backend: checking"
-	backend_detail = _label(18, Vector3(0, -0.228, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
-	details = _label(16, Vector3(0, -0.254, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
+	backend_detail = _label(15, Vector3(0, RULE_Y - 0.032, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
+	details = _label(14, Vector3(0, RULE_Y - 0.054, 0), SIZE.x - 2.0 * PAD, COLOR_DIM)
 	for group in range(SeeSawOverlay.GROUPS):
 		var bar := MeshInstance3D.new()
 		var box := QuadMesh.new()

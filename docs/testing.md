@@ -40,7 +40,7 @@ From the repository root, with Godot 4.7.2 and a Python environment with `sideca
 | HUD (Y1) | `godot --headless --path godot --script res://scripts/ui/test_latency_hud.gd` | — |
 | Lens (Y2) | `godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd` | — |
 | Real-world result window: border lines, disagreement outline | `godot --path godot --script res://scripts/ui/test_window_lines.gd` | Display |
-| Session, backend check, help, card tabs | `godot --headless --path godot --script res://scripts/ui/test_<session\|backend_check\|help_panel\|card_tabs>.gd` | — |
+| Session, backend check, help, card tabs, card layout | `godot --headless --path godot --script res://scripts/ui/test_<session\|backend_check\|help_panel\|card_tabs\|info_card>.gd` | — |
 | Start menu | `godot --headless --path godot --script res://scripts/ui/test_launcher.gd` (without `--headless` and with `SEESAW_SHOTS=<dir>`: screenshots) | — |
 | UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` and `--test camera` (real world) | Display; starts the mock |
 
