@@ -6,6 +6,10 @@ config/name="SeeSaw G1"
 run/main_scene="res://scenes/Launcher.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
+[debug]
+
+file_logging/enable_file_logging=true
+
 [display]
 window/size/viewport_width=1100
 window/size/viewport_height=720

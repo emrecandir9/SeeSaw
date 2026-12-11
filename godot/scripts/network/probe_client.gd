@@ -12,6 +12,14 @@ var fallback_endpoint := ""
 ## How many groups the sidecar makes: 2..8, or "auto" (it picks the count per image). 8 is the API default and
 ## is not sent, so older sidecars see the same request as before.
 var groups: Variant = 8
+## How submit_image encodes the capture: PNG (lossless) or JPEG (about 5x smaller, for slow Wi-Fi). The sidecar
+## accepts both.
+@export_enum("png", "jpeg") var upload_format := "png"
+var jpeg_quality := 0.95
+## The last validated probe: probe, format, request_bytes, response_bytes, capture_to_submit_ms (from the context's
+## captured_usec: readback and resize; -1 without it), encode_ms, client_ms, server_ms.
+var last_timing: Dictionary = {}
+var _capture_to_submit_ms := -1.0
 var state := "idle"
 var last_applied: Dictionary = {}
 var session_id := Crypto.new().generate_random_bytes(16).hex_encode()
@@ -22,18 +30,39 @@ var _pending: Dictionary = {}
 var _deadline_usec := 0
 
 func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array[String], mock_scenario := "") -> String:
-	if state != "idle" or models.is_empty() or models.size() > 2 or timeout_seconds <= 0:
+	if not _can_submit(models, mock_scenario):
 		return ""
+	var image := Image.new()
+	if image.load_png_from_buffer(rgb_png) != OK or not _valid_capture(image):
+		return ""
+	_capture_to_submit_ms = (Time.get_ticks_usec() - int(capture_context.captured_usec)) / 1000.0 if capture_context.has("captured_usec") else -1.0
+	return _start(rgb_png, "png", 0.0, capture_context, models, mock_scenario)
+
+## The capture as an Image (224 x 224 RGB8/RGBA8), encoded as upload_format. No PNG decode just to check it.
+func submit_image(rgb: Image, capture_context: Dictionary, models: Array[String], mock_scenario := "") -> String:
+	if rgb == null or not _can_submit(models, mock_scenario) or not _valid_capture(rgb):
+		return ""
+	var started := Time.get_ticks_usec()
+	_capture_to_submit_ms = (started - int(capture_context.captured_usec)) / 1000.0 if capture_context.has("captured_usec") else -1.0
+	var bytes := rgb.save_jpg_to_buffer(jpeg_quality) if upload_format == "jpeg" else rgb.save_png_to_buffer()
+	if bytes.is_empty():
+		return ""
+	return _start(bytes, upload_format, (Time.get_ticks_usec() - started) / 1000.0, capture_context, models, mock_scenario)
+
+func _can_submit(models: Array[String], mock_scenario: String) -> bool:
+	if state != "idle" or models.is_empty() or models.size() > 2 or timeout_seconds <= 0:
+		return false
 	var unique := {}
 	for model in models:
 		if model.is_empty() or unique.has(model):
-			return ""
+			return false
 		unique[model] = true
-	if not mock_scenario.is_empty() and not allow_mock:
-		return ""
-	var image := Image.new()
-	if image.load_png_from_buffer(rgb_png) != OK or image.get_size() != Vector2i(224, 224) or image.get_format() not in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]:
-		return ""
+	return mock_scenario.is_empty() or allow_mock
+
+func _valid_capture(image: Image) -> bool:
+	return image.get_size() == Vector2i(224, 224) and image.get_format() in [Image.FORMAT_RGB8, Image.FORMAT_RGBA8]
+
+func _start(image_bytes: PackedByteArray, format: String, encode_ms: float, capture_context: Dictionary, models: Array[String], mock_scenario: String) -> String:
 	_serial += 1
 	_generation += 1
 	var id := "%s-%d" % [session_id, _serial]
@@ -47,12 +76,14 @@ func submit(rgb_png: PackedByteArray, capture_context: Dictionary, models: Array
 	# Duplicate values and Resources so moving/reusing the source cannot change a reply's context.
 	_pending = {"id": id, "models": models.duplicate(), "matching": matching,
 		"context": capture_context.duplicate_deep(Resource.DEEP_DUPLICATE_ALL),
-		"started_usec": Time.get_ticks_usec(), "allow_mock": allow_mock}
+		"started_usec": Time.get_ticks_usec(), "allow_mock": allow_mock, "format": format, "encode_ms": encode_ms,
+		"capture_to_submit_ms": _capture_to_submit_ms}
 	_deadline_usec = Time.get_ticks_usec() + int(timeout_seconds * 1000000)
 	var boundary := "seesaw-" + Crypto.new().generate_random_bytes(16).hex_encode()
 	var body := ("--%s\r\nContent-Disposition: form-data; name=\"metadata\"\r\nContent-Type: application/json\r\n\r\n%s\r\n" % [boundary, JSON.stringify(metadata)]).to_utf8_buffer()
-	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"image\"; filename=\"capture.png\"\r\nContent-Type: image/png\r\n\r\n" % boundary).to_utf8_buffer())
-	body.append_array(rgb_png)
+	var extension := "jpg" if format == "jpeg" else "png"
+	body.append_array(("--%s\r\nContent-Disposition: form-data; name=\"image\"; filename=\"capture.%s\"\r\nContent-Type: image/%s\r\n\r\n" % [boundary, extension, format]).to_utf8_buffer())
+	body.append_array(image_bytes)
 	body.append_array(("\r\n--%s--\r\n" % boundary).to_utf8_buffer())
 	var headers := PackedStringArray(["Content-Type: multipart/form-data; boundary=" + boundary])
 	if not mock_scenario.is_empty():
@@ -101,6 +132,12 @@ func _completed(result: int, code: int, _headers: PackedStringArray, body: Packe
 		return
 	_dispose_request()
 	response["client_total_ms"] = (Time.get_ticks_usec() - int(_pending.started_usec)) / 1000.0
+	last_timing = {"probe": _pending.id, "format": _pending.format, "request_bytes": _pending.body.size(),
+		"response_bytes": body.size(), "capture_to_submit_ms": _pending.capture_to_submit_ms, "encode_ms": _pending.encode_ms, "client_ms": response.client_total_ms,
+		"server_ms": response.server_total_ms}
+	print("seesaw probe=%s format=%s request_bytes=%d response_bytes=%d capture_to_submit_ms=%.1f encode_ms=%.1f client_ms=%.1f server_ms=%.1f" % [
+		last_timing.probe, last_timing.format, last_timing.request_bytes, last_timing.response_bytes,
+		last_timing.capture_to_submit_ms, last_timing.encode_ms, last_timing.client_ms, float(last_timing.server_ms)])
 	_set_state("awaiting_apply", _pending.id)
 	result_ready.emit(_pending.id, response, _pending.context)
 

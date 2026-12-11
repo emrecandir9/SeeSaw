@@ -106,3 +106,18 @@ def test_history_is_per_model(backend):
     backend.handle(_req("p1", _image(), models=("a",)), "valid")
     results = backend.handle(_req("p2", _image(), {"a": "p1", "b": "p1"}, models=("a", "b")), "valid")["results"]
     assert [r["matched_to"] for r in results] == ["p1", None]  # p1 never ran model b
+
+
+def test_warm_up_runs_the_auto_groups_path(backend):
+    """The warm-up runs the real probe path ("auto" groups) once per model, so the first real probe is warm."""
+    calls = []
+    real_handle = backend.handle
+
+    def recording(req, scenario):
+        calls.append((tuple(req.models), req.groups, scenario))
+        return real_handle(req, scenario)
+
+    backend.handle = recording
+    backend.warm_up()
+    assert calls == [(("a",), "auto", "valid"), (("b",), "auto", "valid")]
+    assert backend.history.get("warm-up", "a", "warm-up-a") is None  # leaves no matching history behind

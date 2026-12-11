@@ -45,7 +45,7 @@ func _read_frame(snapshot: CaptureSnapshot, provider: Node) -> void:
 		_fail("Capture readback returned no image")
 		return
 	rgb.convert(Image.FORMAT_RGB8)
-	snapshot.rgb_png = rgb.save_png_to_buffer()
+	snapshot.rgb = rgb
 	if provider != null:
 		if not is_instance_valid(provider):
 			_fail("Depth provider was removed during capture")

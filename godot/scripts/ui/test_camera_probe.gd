@@ -22,12 +22,14 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _until(condition: Callable, frames := 900) -> bool:
-	for _i in range(frames):
+## Waits by time, not frames: an uncapped frame rate ends a frame budget before the 3 s camera fallback.
+func _until(condition: Callable, seconds := 15.0) -> bool:
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		if condition.call():
 			return true
 		await process_frame
-	return false
+	return condition.call()
 
 
 func _run() -> void:
@@ -43,16 +45,28 @@ func _run() -> void:
 	var dim: Color = SeeSawOverlay.PALETTE[3] * SeeSawCameraProbe.MIN_BRIGHTNESS
 	check(absf(colored.get_pixel(1, 0).r - dim.r) < 0.01 and absf(colored.get_pixel(1, 0).g - dim.g) < 0.01, "Group 3 at zero attention is dimmed")
 
-	# Disagreement: B group 0 matched to A group 0 agrees, B group 1 matched to A group 2 differs from A's 1.
-	var la := Image.create(2, 1, false, Image.FORMAT_L8)
-	la.set_pixel(1, 0, Color8(1, 0, 0))
-	var lb := Image.create(2, 1, false, Image.FORMAT_L8)
-	lb.set_pixel(1, 0, Color8(1, 0, 0))
-	var dis := SeeSawCameraProbe.disagreement_image(la, lb, SeeSawCameraProbe.colorize(lb, [1.0, 1.0, 0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
-	check(dis.get_pixel(0, 0).a < 0.01 and dis.get_pixel(1, 0).a > 0.99, "Disagreement shows B only where it differs from A")
+	# B's colors follow the A group each B group was matched to (the window's disagreement mode: test_window_lines.gd).
+	var matched_colors := SeeSawCameraProbe.group_colors([1.0, 1.0, 0, 0, 0, 0, 0, 0], PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
+	check(matched_colors[1].is_equal_approx(SeeSawOverlay.PALETTE[2]) and matched_colors[0].is_equal_approx(SeeSawOverlay.PALETTE[0]), "B group 1 matched to A group 2 takes A's color")
 
+	# D: the start menu's /health answer is reused at once, no check during scene load.
+	SeeSawSession.reset()
+	SeeSawSession.window_lens_radius = 0.9 # stored too large: clamped to this mode's range
+	SeeSawSession.groups = 5               # chosen in a virtual room: the real world starts with it
+	SeeSawSession.remember_health({"status": "ok", "mode": "mock", "device": "cpu", "models": ["dino_vits16", "dinov2_vits14"]}, "http://127.0.0.1:8765/probe")
 	var probe: SeeSawCameraProbe = load("res://scenes/CameraProbe.tscn").instantiate()
 	root.add_child(probe)
+	check(probe.backend_ok and probe.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + probe.card.backend.text)
+	check(not probe.lens_enabled, "Real-world lens starts off")
+	check(probe.entry_hint.visible and probe.entry_hint.text() == SeeSawEntryHint.DESKTOP_TEXT, "First entry shows the help hint (desktop: the H key)")
+	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A], "Lens off: only model A is asked for")
+	check(is_equal_approx(probe.lens_radius, 0.45), "Stored lens size is clamped to the real world's range: %s" % probe.lens_radius)
+	check(probe.groups == 5 and probe.client.groups == 5, "Groups carried from the last mode: %s" % [probe.groups])
+	probe.groups = "auto"
+	probe.client.groups = "auto"
+	var answered: Array = []
+	probe.client.result_ready.connect(func(_id: String, response: Dictionary, _context: Dictionary) -> void:
+		answered.append(response.results.map(func(item: Dictionary) -> String: return item.model_id)))
 	check(await _until(func() -> bool: return probe.source_ready), "A source is ready (camera or test image)")
 	var window: MeshInstance3D = probe._window
 	var to_head: Vector3 = probe._head.global_position - window.global_position
@@ -76,9 +90,28 @@ func _run() -> void:
 	probe.view_changed.connect(func(value: String) -> void: views.append(value))
 	check(await probe.probe(), "Probe is sent")
 	check(await _until(func() -> bool: return probe.hud.probes_shown == 1 and probe.client.state == "idle"), "Result arrives")
+	check(float(probe.client.last_timing.get("capture_to_submit_ms", 0.0)) >= 0.5, "Capture to submit counts the frame readback: %s" % probe.client.last_timing.get("capture_to_submit_ms"))
 	check(views.size() >= 2 and views[0] == SeeSawCameraProbe.PROBING and probe.view == SeeSawCameraProbe.RESULT, "Live -> probing -> result: %s" % [views])
 	check(probe._result_window.visible and probe._result_window.get_parent() == probe, "The result is pinned where it was captured")
-	check(probe.last_groups_b != null and probe.card.lens_label.visible, "Model B fills the lens")
+	check(answered == [["dino_vits16"]] and probe.last_groups_b == null, "Lens off: model A only: %s" % [answered])
+	check(not probe.window_lens_label.visible, "No lens label while the lens is off")
+	# A: the lens on fills B for the picture on screen (same image, B only).
+	var input_before: Image = probe.last_input
+	probe.toggle_lens()
+	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A, SeeSawCameraProbe.MODEL_B], "Lens on: A and B for the next probe")
+	check(await _until(func() -> bool: return probe.last_groups_b != null and probe.client.state == "idle"), "Lens on: B arrives")
+	check(answered.size() == 2 and answered[1] == ["dinov2_vits14"], "One B-only fill: %s" % [answered])
+	check(probe.last_input == input_before and probe.view == SeeSawCameraProbe.RESULT, "The fill reuses the picture on screen and keeps the result view")
+	check(probe.card.lens_label.visible, "Model B fills the lens")
+	check(probe.window_lens_label.visible and probe.window_lens_label.text.begins_with("Inside: DINOv2"), "Lens label on the window: " + probe.window_lens_label.text)
+	check(probe.window_lens_label.layers == 2, "Lens label only on layer 2")
+	# Off and on again: B is kept, nothing fetched.
+	probe.toggle_lens()
+	check(not probe.window_lens_label.visible, "Lens off hides its label")
+	probe.toggle_lens()
+	for _i in range(20):
+		await process_frame
+	check(answered.size() == 2 and probe.last_groups_b != null, "Lens off and on again reuses B: %s" % [answered])
 	check(probe.last_group_count >= 2 and probe.last_group_count <= 8, "Auto made 2..8 groups: %d" % probe.last_group_count)
 	check(probe.card.bars.filter(func(bar: MeshInstance3D) -> bool: return bar.visible).size() == probe.last_group_count, "One bar per group used")
 	probe.cycle_groups(1)
@@ -110,7 +143,7 @@ func _run() -> void:
 	probe.toggle_lens_pin()
 	probe.toggle_disagreement()
 	check(probe.disagreement and "differ" in probe.card.lens_label.text, "Disagreement mode is shown on the card: " + probe.card.lens_label.text)
-	check(probe.last_disagreement != null and probe.last_disagreement.get_format() == Image.FORMAT_RGBA8, "Disagreement image is built")
+	check(probe._result_material.get_shader_parameter("b_to_a") == probe.last_alignment.b_to_a, "The window has the B-to-A matching for the disagreement outline")
 	probe.toggle_disagreement()
 	probe.set_lens_radius(9.0)
 	check(is_equal_approx(probe.lens_radius, 0.45), "Lens size is clamped")
@@ -118,11 +151,89 @@ func _run() -> void:
 	check(probe.card.backend.text.begins_with("Backend:") and probe.card.backend_detail.text.begins_with("Last probe"), "The card shows the backend and the last probe: %s | %s" % [probe.card.backend.text, probe.card.backend_detail.text])
 	probe.set_strength(2.0)
 	check(is_equal_approx(probe.strength, 1.0), "Paint strength is clamped")
+	probe.set_strength(0.0)
+	check(is_equal_approx(probe.strength, 0.1) and is_equal_approx(SeeSawSession.paint_strength, 0.1), "Paint never goes fully off (10 %%): %s" % probe.strength)
+	check(is_equal_approx(float(RenderingServer.shader_get_parameter_default(probe._result_material.shader.get_rid(), "agree_tint")), 0.10), "Agreeing lens parts get a faint tint")
 	probe.set_strength(0.6)
 	check(probe.hud.status_kind == "applied", "HUD shows it applied: " + probe.hud.status_text)
 	check(probe.last_input != null and probe.last_input.get_size() == Vector2i(224, 224) and probe.last_input.get_format() == Image.FORMAT_RGB8, "Probe input is 224 x 224 RGB")
 	check(probe.last_groups != null and probe.last_groups.get_size() == Vector2i(224, 224), "Groups image is shown")
 	check(probe.client.last_applied.has(SeeSawCameraProbe.MODEL_A), "A shown result advances matching history")
+	# Lens on during a probe's flight: the probe asks A and B (lens on), so no fill follows.
+	var flight_before := answered.size()
+	probe.toggle_lens()
+	check(await probe.probe(), "Probe with the lens off")
+	probe.toggle_lens()
+	check(await _until(func() -> bool: return answered.size() >= flight_before + 2 and probe.client.state == "idle"), "A, then one fill, arrive")
+	check(answered.slice(flight_before) == [["dino_vits16"], ["dinov2_vits14"]], "A-only, then one B-only fill: %s" % [answered.slice(flight_before)])
+	# A newer A-only result drops the old B.
+	probe.toggle_lens()
+	check(await probe.probe(), "Probe with the lens off again")
+	check(await _until(func() -> bool: return probe.client.state == "idle" and probe.view == SeeSawCameraProbe.RESULT), "Its result arrives")
+	check(probe.last_groups_b == null, "A newer A-only result drops the old B")
+	probe.toggle_lens()
+	check(await _until(func() -> bool: return probe.last_groups_b != null and probe.client.state == "idle"), "And the lens fills again")
+	# E: the settings line names a pending group count, ends with help, and has no unlabelled time.
+	check(SeeSawInfoCard.groups_chip(5, 8) == "groups 5 (next probe)", "Pending group count")
+	check(SeeSawInfoCard.groups_chip("auto", "auto") == "groups auto", "Group count in use")
+	check(SeeSawInfoCard.help_chip(true) == "☰ help" and SeeSawInfoCard.help_chip(false) == "H: help", "Help chip")
+	var chip_text: String = probe.card.chips.text
+	check(chip_text.ends_with("H: help"), "The settings line ends with help: " + chip_text)
+	check(RegEx.create_from_string("\\d\\.\\d\\d s").search(chip_text) == null, "No unlabelled time on the settings line: " + chip_text)
+	probe.cycle_groups(1)
+	check(chip_text.contains("groups") and "next probe" in probe.card.chips.text, "The card shows the pending count: " + probe.card.chips.text)
+	probe.cycle_groups(-1)
+	# B: timings on their own toggle (left stick click / T), shown above the card.
+	check(not probe.card.hud.visible, "Timings start hidden")
+	var t_key := InputEventKey.new()
+	t_key.keycode = KEY_T
+	t_key.pressed = true
+	probe._unhandled_input(t_key)
+	await process_frame
+	check(probe.card.hud.visible, "T shows the timings")
+	for _i in range(5):
+		await process_frame
+	check(probe.card.hud.position.y > SeeSawInfoCard.PAD, "Timings sit above the card's top edge: %s" % probe.card.hud.position)
+	probe._unhandled_input(t_key)
+	check(not probe.card.hud.visible, "T hides them again")
+
+	# B: ☰ opens help; while it is open the trigger does not probe, grip still changes groups.
+	probe._on_button("menu_button", "left")
+	check(probe.help.is_open and probe.help.mode == "real", "☰ opens the real world's help")
+	check(not probe.entry_hint.visible or probe.entry_hint._tween != null, "☰ dismisses the hint")
+	var shown_count: int = probe.hud.probes_shown
+	probe._on_button("trigger_click", "right")
+	for _i in range(30):
+		await process_frame
+	check(probe.hud.probes_shown == shown_count and probe.client.state == "idle", "No probe while help is open")
+	var groups_now: Variant = probe.groups
+	probe._on_button("grip_click", "right")
+	check(str(probe.groups) != str(groups_now), "Grip still works with help open")
+	probe.cycle_groups(-1)
+	probe._on_button("menu_button", "left")
+	check(not probe.help.is_open, "☰ closes help")
+
+	# C: the right trigger on a card tab presses it and does not probe.
+	probe.navigate = false
+	var tabs_pressed: Array[String] = []
+	probe.card.tab_pressed.connect(func(name: String) -> void: tabs_pressed.append(name))
+	probe.card.set_tabs(["Menu"])
+	probe.card.set_hovered_tab("Menu")
+	var probes_at_tab: int = probe.hud.probes_shown
+	probe._on_button("trigger_click", "right")
+	for _i in range(30):
+		await process_frame
+	check(tabs_pressed == ["Menu"] and probe.last_tab == "Menu", "The trigger presses the pointed tab: %s" % [tabs_pressed])
+	check(probe.hud.probes_shown == probes_at_tab and probe.client.state == "idle", "And does not probe")
+	probe.card.set_hovered_tab("")
+
+	# D: a failed check is cleared by the next successful probe.
+	probe._on_backend_checked(false, {}, probe.client.endpoint)
+	check(not probe.backend_ok and "not reachable" in probe.card.backend.text and "cable" in probe.card.backend.text, "Failure names the addresses: " + probe.card.backend.text)
+	var shown_before: int = probe.hud.probes_shown
+	check(await probe.probe(), "Probe is sent while the backend looked down")
+	check(await _until(func() -> bool: return probe.hud.probes_shown == shown_before + 1 and probe.client.state == "idle"), "Its result arrives")
+	check(await _until(func() -> bool: return probe.backend_ok and not "not reachable" in probe.card.backend.text), "Late success clears the error: " + probe.card.backend.text)
 	if not camera:
 		# The sent pixels are the test image itself (224 x 224, so the crop is the whole image).
 		var reference := Image.load_from_file(ProjectSettings.globalize_path("res://").path_join(TEST_IMAGE))

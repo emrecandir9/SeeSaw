@@ -48,6 +48,8 @@ func _run() -> void:
 
 	check(overlay.model_a_id == A and overlay.model_b_id == B, "Model IDs reach the overlay")
 	check(rim.layers == 2 and label.layers == 2, "Rim and labels are on layer 2, so captures do not see them")
+	var pill: MeshInstance3D = lens.get_node_or_null("Label/Pill")
+	check(pill != null and pill.layers == 2, "The label has a dark pill behind it, on layer 2")
 	check(lens.requested_models() == [A], "Lens off: only model A is requested")
 	await _frames()
 	check(not overlay.lens_state().enabled and not rim.visible, "Starts off")
@@ -63,7 +65,8 @@ func _run() -> void:
 	check(is_equal_approx(state.radius, lens.radius), "Radius reaches the overlay")
 	check(lens.requested_models() == [A, B], "Lens on: models A and B are requested")
 	check(label.text.contains("Inside: DINOv2") and label.text.contains("Outside: DINO v1"), "Labels name both models:\n" + label.text)
-	check(label.text.contains("no B result yet"), "Label says when B has no result yet")
+	check(label.text.contains("Probe first, then the lens shows DINOv2"), "With nothing captured, the label says to probe first:\n" + label.text)
+	check(not label.text.contains("no B result yet"), "No 'probe to fill' line: the lens fills itself")
 
 	# A B result fills the lens; the hint goes away.
 	var labels := Image.create(224, 224, false, Image.FORMAT_L8)
@@ -106,6 +109,11 @@ func _run() -> void:
 	check(label.text.contains("pinned"), "Label shows pinned")
 	_key(lens, KEY_F)
 	await _frames()
+	# The label stays upright when the hand rolls (it does not tilt with the wrist).
+	holder.rotate_object_local(Vector3.FORWARD, deg_to_rad(40.0))
+	await _frames()
+	check(label.global_basis.y.normalized().dot(Vector3.UP) > 0.99, "The label stays upright when the hand rolls: %s" % label.global_basis.y)
+	holder.rotate_object_local(Vector3.FORWARD, deg_to_rad(-40.0))
 	check(not lens.pinned and overlay.lens_state().center.is_equal_approx(holder.global_transform * Vector3(0, 0, -lens.distance)), "Unpinned lens returns to the holder")
 
 	# Resize and distance, clamped.
@@ -123,11 +131,11 @@ func _run() -> void:
 	lens._unhandled_input(wheel)
 	check(lens.distance > near, "Mouse wheel moves the lens further")
 
-	# Toggle off clears B so a stale B result cannot reappear; A only is requested again.
+	# Toggle off hides B but keeps it (the caller discards it when a newer A arrives); A only is requested again.
 	_key(lens, KEY_L)
 	await _frames()
 	check(not overlay.lens_state().enabled and not rim.visible, "L switches the lens off")
-	check(not overlay.has_layer(SeeSawOverlay.SLOT_B), "Switching off clears model B's layer")
+	check(overlay.has_layer(SeeSawOverlay.SLOT_B), "Switching off keeps model B's layer for this capture")
 	check(lens.requested_models() == [A], "Lens off again: only A")
 
 	# Headset: buttons on the left controller, and no lens while that controller is not tracked.

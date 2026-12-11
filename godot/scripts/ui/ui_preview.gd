@@ -24,8 +24,6 @@ extends Node3D
 
 const ProbeClient = preload("res://scripts/network/probe_client.gd")
 const MODEL_A := "dino_vits16"
-const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   only where the models disagree\nStick left/right   lens size\nStick up/down   lens distance\nStick click   help on / off\n< Rooms / < Menu: touch with your right hand"
-const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nStick   walk"
 
 var main: Node3D
 var demo: SeeSawDemoWorld
@@ -40,9 +38,23 @@ var _used := PackedInt32Array()
 var _attention: Array = []
 var _problem := ""
 var _probe_started_usec := 0
-var _last_latency := 0.0
 var backend_models: Array = []
-var _health: HTTPRequest
+## False after a failed backend check: the next successful result checks again, so the card's error clears.
+var backend_ok := false
+## Card tabs: the right trigger on a pointed tab opens that page; false keeps the scene (tests).
+var navigate := true
+var last_tab := ""
+var help: SeeSawHelpPanel
+var _right_hand: XRController3D
+var _suppress_next_capture := false # the trigger pressed a card tab: MainXR's capture for it is not sent
+var entry_hint: SeeSawEntryHint
+var _head: Node3D
+var _backend_check: SeeSawBackendCheck
+var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
+var _sent_capture := {}    # the capture of the probe in flight: {rgb, context, groups}
+var _last_capture := {}    # the capture model A shows now: the lens fills B for it
+var _filling := false      # a B-only request for the lens is in flight
+var _fill_after_flight := false
 
 
 func _ready() -> void:
@@ -61,6 +73,8 @@ func _ready() -> void:
 	client.allow_mock = true # the HUD labels every mock result as MOCK
 	client.endpoint = SeeSawLauncher.backend_endpoint()
 	client.fallback_endpoint = SeeSawLauncher.fallback_endpoint()
+	client.upload_format = SeeSawLauncher.upload_format()
+	groups = SeeSawSession.groups
 	client.groups = groups
 	add_child(client)
 	client.result_ready.connect(_on_result)
@@ -68,6 +82,11 @@ func _ready() -> void:
 	main.capture_completed.connect(_on_capture)
 
 	var head: Node3D = main.get_node("XROrigin3D/XRCamera3D") if main.xr_active else main.get_node("DesktopHead")
+	_head = head
+	help = SeeSawHelpPanel.new("virtual")
+	add_child(help)
+	entry_hint = SeeSawEntryHint.new()
+	add_child(entry_hint)
 	card = SeeSawInfoCard.new()
 	add_child(card)
 	card.head = head
@@ -76,34 +95,75 @@ func _ready() -> void:
 	lens = load("res://scenes/ComparisonLens.tscn").instantiate()
 	add_child(lens)
 	lens.attach(demo.overlay, MODEL_A, "")
-	lens.toggled.connect(func(_on: bool) -> void: _refresh_card())
+	lens.toggled.connect(func(on: bool) -> void:
+		if on:
+			fill_lens()
+		_refresh_card())
 	lens.disagreement_toggled.connect(func(_on: bool) -> void: _refresh_card())
 	if main.xr_active:
 		var left: XRController3D = main.get_node("XROrigin3D/LeftHand")
 		lens.holder = left
 		lens.bind_controller(left)
 		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
-		left.button_pressed.connect(func(action: String) -> void:
-			if action == "menu_button":
-				SeeSawLauncher.open(get_tree(), "rooms")
-			elif action == "primary_click":
-				card.set_help(not card.help_on))
-		right.button_pressed.connect(func(action: String) -> void:
-			if action == "grip_click":
-				cycle_groups(1))
-		card.add_hints(left, LEFT_HINTS, right, RIGHT_HINTS)
-		# Visible ways back: touch < Rooms or < Menu above the left controller with the right one.
-		SeeSawMenuButton.attach(left, right, "< Rooms", "rooms", -0.05)
-		SeeSawMenuButton.attach(left, right, "< Menu", "home", 0.05)
+		left.button_pressed.connect(_on_left_button)
+		_right_hand = right
+		card.hand = right
+		right.button_pressed.connect(_on_right_button)
+		# Ways back: tabs on the card, picked by pointing with the right controller.
+		card.set_tabs(["Rooms", "Menu"])
 	else:
 		lens.holder = head
 		lens.set_distance(1.3)
 		lens.set_radius(0.4)
 		SeeSawMenuButton.add_desktop_buttons(self, [{"text": "< Rooms", "page": "rooms"}, {"text": "< Menu", "page": "home"}])
+	# Settings from the last room (the lens itself always starts off).
+	if SeeSawSession.lens_radius >= 0.0:
+		lens.set_radius(SeeSawSession.lens_radius)
+	if SeeSawSession.lens_distance >= 0.0:
+		lens.set_distance(SeeSawSession.lens_distance)
+	lens.set_disagreement(SeeSawSession.disagreement)
 	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | G groups | H help | R reset | Backspace rooms | M menu" % demo.scenario.capitalize()
+	card.tab_pressed.connect(_on_tab_pressed)
 	card.follow(0.0, true)
 	_refresh_card()
-	_fetch_models()
+	# The start menu's /health answer, if recent, so the room knows its backend at once; a quiet re-check
+	# starts once the room is up (not during scene load, where a short timeout gave false errors).
+	var cached := SeeSawSession.fresh_health()
+	if not cached.is_empty():
+		_on_backend_checked(true, cached.parsed, cached.endpoint)
+	get_tree().create_timer(1.0).timeout.connect(_fetch_models)
+	if SeeSawSession.hint_due("virtual"):
+		entry_hint.show_for(head, 5.0, main.xr_active)
+
+
+## Left controller: ☰ help, stick click timings (the lens handles its own buttons).
+func _on_left_button(action: String) -> void:
+	if action == "menu_button":
+		toggle_help()
+	elif action == "primary_click":
+		card.set_details(not card.details_on)
+
+
+## Right controller (MainXR captures on the trigger itself): a pointed card tab takes the trigger.
+func _on_right_button(action: String) -> void:
+	if action == "trigger_click" and card.press_hovered():
+		_suppress_next_capture = true
+	elif action == "grip_click":
+		cycle_groups(1)
+
+
+func _on_tab_pressed(tab_name: String) -> void:
+	last_tab = tab_name
+	if is_instance_valid(_right_hand):
+		_right_hand.trigger_haptic_pulse("haptic", 0.0, 0.6, 0.08, 0.0)
+	if navigate:
+		SeeSawLauncher.open(get_tree(), "rooms" if tab_name == "Rooms" else "home")
+
+
+## Opens or closes the help panel in front of the user; the first-entry hint goes away.
+func toggle_help() -> void:
+	entry_hint.dismiss()
+	help.toggle(_head)
 
 
 ## Puts the user at the room's start position, facing its start direction.
@@ -117,31 +177,27 @@ func _go_to_start() -> void:
 	main.set("_pitch", 0.0)
 
 
-## Asks the sidecar which models it serves: model B is the first one that is not model A.
-func _fetch_models(base: String = client.endpoint) -> void:
-	if is_instance_valid(_health):
-		return
-	_health = HTTPRequest.new()
-	_health.timeout = 3.0
-	add_child(_health)
-	_health.request_completed.connect(_on_health.bind(base))
-	if _health.request(base.trim_suffix("/probe") + "/health") != OK:
-		_on_health(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray(), base)
+## Asks the sidecar which models it serves (primary address, then the fallback): model B is the first one
+## that is not model A.
+func _fetch_models() -> void:
+	if not is_instance_valid(_backend_check):
+		_backend_check = SeeSawBackendCheck.new()
+		add_child(_backend_check)
+		_backend_check.finished.connect(_on_backend_checked)
+	_backend_check.start(client.endpoint, client.fallback_endpoint, 5.0)
 
 
-func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, base: String = client.endpoint) -> void:
-	_health.queue_free()
-	_health = null
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
-	if (not parsed is Dictionary or not parsed.get("models") is Array) and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
-		_fetch_models(client.fallback_endpoint)
-		return
-	card.set_health(parsed if parsed is Dictionary and parsed.get("models") is Array else null, base)
-	if not parsed is Dictionary or not parsed.get("models") is Array:
-		hud.set_status("error", "Error: no sidecar at %s\nStart it in sidecar/, then capture to retry" % client.endpoint)
+func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void:
+	backend_ok = ok
+	if not ok:
+		_queued_snapshot = null
+		card.set_health_failed(SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
+		hud.set_status("error", "Error: %s\nStart the sidecar on the PC, then probe to retry" % SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
 		_problem = "The backend did not answer. Start server.py on the PC, then probe again."
 		_refresh_card()
 		return
+	SeeSawSession.remember_health(parsed, endpoint)
+	card.set_health(parsed, endpoint)
 	_problem = ""
 	backend_models = parsed.models
 	var model_b := ""
@@ -153,10 +209,24 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 	hud.set_model_ids(MODEL_A, model_b)
 	hud.set_status("ready", "Ready | %s backend, %s | trigger to probe" % [parsed.get("mode", "?"), parsed.get("device", "?")])
 	_refresh_card()
+	if _queued_snapshot != null:
+		var snapshot := _queued_snapshot
+		_queued_snapshot = null
+		_on_capture(snapshot)
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
+	if _suppress_next_capture:
+		_suppress_next_capture = false
+		return
+	if help.is_open:
+		return # reading help: the trigger does not probe
+	entry_hint.dismiss()
 	if backend_models.is_empty():
+		# Not lost: kept and sent as soon as the backend answers.
+		_queued_snapshot = snapshot
+		_problem = ""
+		card.set_state("Checking the backend…", SeeSawInfoCard.COLOR_BUSY, "The probe is sent as soon as the backend answers.")
 		_fetch_models()
 		return
 	if client.state != "idle":
@@ -166,16 +236,51 @@ func _on_capture(snapshot: CaptureSnapshot) -> void:
 		"camera_transform": snapshot.camera_transform, "view": snapshot.view, "projection": snapshot.projection,
 		"depth": snapshot.depth, "depth_available": snapshot.projection_ready(), "aim_hit": snapshot.aim_hit,
 	}
-	if client.submit(snapshot.rgb_png, context, lens.requested_models()).is_empty():
+	if client.submit_image(snapshot.rgb, context, lens.requested_models()).is_empty():
 		hud.set_status("error", "Error: the client refused the probe")
+		return
+	_sent_capture = {"rgb": snapshot.rgb, "context": context, "groups": groups}
+
+
+## Lens switched on: asks model B alone for the capture model A shows, so A and B come from one picture
+## (disagreement works at once). Nothing to do if B already matches it; waits for a probe in flight.
+func fill_lens() -> bool:
+	if not lens.enabled or lens.model_b.is_empty():
+		return false
+	if client.state != "idle":
+		_fill_after_flight = true # the probe in flight brings a new A: fill for that one
+		return false
+	if _last_capture.is_empty():
+		return false
+	var shown_b := demo.overlay.layer_info(SeeSawOverlay.SLOT_B)
+	if not shown_b.is_empty() and shown_b.capture_id == str(_last_capture.context.capture_id):
+		return false
+	var chosen: Variant = client.groups
+	client.groups = _last_capture.groups # the same grouping as the A result on screen
+	_filling = true
+	var models: Array[String] = [lens.model_b]
+	var id: String = client.submit_image(_last_capture.rgb, _last_capture.context, models)
+	client.groups = chosen
+	if id.is_empty():
+		_filling = false
+		return false
+	_refresh_card()
+	return true
 
 
 func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> void:
 	var reason: String = demo.overlay.apply_response(response, context)
+	if not backend_ok:
+		_fetch_models() # the backend answered after a failed check: refresh the card's backend line
 	if not reason.is_empty():
 		push_warning("Overlay refused probe %s: %s" % [probe_id, reason])
+	var models: Array = response.get("results", []).map(func(item: Dictionary) -> String: return item.get("model_id", ""))
+	if reason.is_empty() and MODEL_A in models:
+		_last_capture = _sent_capture
+		if not lens.model_b in models:
+			demo.overlay.clear(SeeSawOverlay.SLOT_B) # B belonged to an older capture
+	_filling = false
 	probing = false
-	_last_latency = (Time.get_ticks_usec() - _probe_started_usec) / 1000000.0
 	for item: Dictionary in response.get("results", []):
 		if item.get("model_id") == MODEL_A and item.get("labels") is Image:
 			_used = SeeSawCameraProbe.used_groups(item.labels)
@@ -185,14 +290,22 @@ func _on_result(probe_id: String, response: Dictionary, context: Dictionary) -> 
 	_refresh_card()
 	# Acknowledge only what is really on screen, so matching follows it (docs/api.md).
 	client.acknowledge(probe_id, reason.is_empty())
+	if _fill_after_flight:
+		_fill_after_flight = false
+		fill_lens()
 
 
 ## ProbeClient.state_changed: busy while a probe runs; a probe that ends without a result says why.
 func _on_state(state: String, detail: String) -> void:
-	if state == "requesting":
+	if state == "requesting" and _filling:
+		_problem = ""
+	elif state == "requesting":
 		probing = true
 		_problem = ""
 		_probe_started_usec = Time.get_ticks_usec()
+	elif state == "idle" and _filling and not detail.begins_with("Applied"):
+		_filling = false
+		_problem = "The lens could not be filled: %s" % detail
 	elif state == "idle" and probing and not detail.begins_with("Applied"):
 		probing = false
 		var lower := detail.to_lower()
@@ -207,14 +320,25 @@ func cycle_groups(direction: int) -> void:
 	var choices := SeeSawCameraProbe.GROUP_CHOICES
 	groups = choices[posmod(choices.find(groups) + direction, choices.size())]
 	client.groups = groups
+	SeeSawSession.groups = groups
 	_refresh_card()
+
+
+## Keeps the lens settings for the next room (SeeSawSession).
+func _exit_tree() -> void:
+	if lens != null:
+		SeeSawSession.lens_radius = lens.radius
+		SeeSawSession.lens_distance = lens.distance
+		SeeSawSession.disagreement = lens.disagreement
 
 
 ## The info card, worded as in the real world.
 func _refresh_card() -> void:
 	var probe_key := "Pull the right trigger" if main.xr_active else "Click or press Space"
 	var has_result := last_group_count > 0 and demo.overlay.has_layer(SeeSawOverlay.SLOT_A)
-	if probing:
+	if _filling:
+		card.set_state(card.title.text, card.title.modulate, "Filling the lens with %s…" % SeeSawInfoCard.MODEL_NAMES.get(lens.model_b, lens.model_b))
+	elif probing:
 		card.set_state("Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0), SeeSawInfoCard.COLOR_BUSY,
 			"The transformers are grouping this view.")
 	elif has_result:
@@ -229,13 +353,11 @@ func _refresh_card() -> void:
 	if not _problem.is_empty():
 		card.help.text = _problem
 		card.help.modulate = SeeSawInfoCard.COLOR_ERROR
-	var chips: Array[String] = ["groups %s" % str(groups), "lens %s%s" % ["on" if lens.enabled else "off", ", pinned" if lens.enabled and lens.pinned else ""]]
+	var used: Variant = _last_capture.groups if has_result and not _last_capture.is_empty() else groups
+	var chips: Array[String] = [SeeSawInfoCard.groups_chip(groups, used), "lens %s%s" % ["on" if lens.enabled else "off", ", pinned" if lens.enabled and lens.pinned else ""]]
 	if lens.disagreement:
 		chips.append("only differences")
-	if has_result and _last_latency > 0.0:
-		chips.append("%.2f s" % _last_latency)
-	if not card.help_on:
-		chips.append("stick click: help" if main.xr_active else "H: help")
+	chips.append(SeeSawInfoCard.help_chip(main.xr_active))
 	card.set_chips(chips)
 	if has_result:
 		card.show_bars(_attention, _used)
@@ -249,9 +371,18 @@ func _refresh_card() -> void:
 		card.set_lens_text("")
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if is_instance_valid(_right_hand) and _right_hand.get_has_tracking_data():
+		point_with(_right_hand.global_position, -_right_hand.global_basis.z, delta)
 	if probing:
 		card.title.text = "Looking  %.1f s" % ((Time.get_ticks_usec() - _probe_started_usec) / 1000000.0)
+
+
+## The right controller ray over the card: highlights the tab it points at and shows the pointer where the ray
+## meets the card. The room's own aiming beam (to the surface behind) hides meanwhile, so one line shows.
+func point_with(origin: Vector3, direction: Vector3, delta := 0.0) -> void:
+	card.point_at(origin, direction, delta)
+	main.aim_beam_hidden = card.pointer_visible()
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -259,9 +390,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if event.keycode == KEY_G:
 		cycle_groups(-1 if event.shift_pressed else 1)
+	elif event.keycode == KEY_T:
+		card.set_details(not card.details_on)
 	elif event.keycode == KEY_H:
-		card.set_help(not card.help_on)
-		_refresh_card()
+		toggle_help()
 	elif event.keycode == KEY_R:
 		demo.overlay.reset()
 		client.reset_session()

@@ -123,11 +123,11 @@ def _decode_image(image_bytes: bytes, probe_id: str) -> np.ndarray:
     try:
         image = Image.open(io.BytesIO(image_bytes))  # reads the header only
     except unreadable as exc:
-        raise invalid(f"image is not a readable PNG: {exc}", probe_id) from None
+        raise invalid(f"image is not a readable PNG or JPEG: {exc}", probe_id) from None
 
     # Check the header before decoding pixels, so a wrong or huge image costs nothing.
-    if image.format != "PNG":
-        raise invalid(f"image must be a PNG, got {image.format}", probe_id)
+    if image.format not in ("PNG", "JPEG"):
+        raise invalid(f"image must be a PNG or JPEG, got {image.format}", probe_id)
     if image.size != (IMAGE_SIZE, IMAGE_SIZE):
         raise invalid(f"image must be {IMAGE_SIZE}x{IMAGE_SIZE}, got {image.width}x{image.height}", probe_id)
     if image.mode not in ("RGB", "RGBA"):
@@ -136,7 +136,7 @@ def _decode_image(image_bytes: bytes, probe_id: str) -> np.ndarray:
     try:
         image.load()
     except unreadable as exc:
-        raise invalid(f"image is not a readable PNG: {exc}", probe_id) from None
+        raise invalid(f"image is not a readable PNG or JPEG: {exc}", probe_id) from None
     return np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
 
 

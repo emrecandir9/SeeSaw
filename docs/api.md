@@ -19,7 +19,7 @@ Default address: `http://127.0.0.1:8765` (Link mode, everything on the lab PC). 
 
 | Part | Content |
 | --- | --- |
-| `image` | PNG, exactly 224 × 224, RGB or RGBA (alpha is dropped). The capture camera's view, top row first. |
+| `image` | PNG or JPEG, exactly 224 × 224, RGB or RGBA (alpha is dropped). The capture camera's view, top row first. JPEG (quality 95) is about 4× smaller to upload and is the Quest app's default; PNG stays valid for every client. |
 | `metadata` | JSON string, fields below |
 
 ```json
@@ -105,7 +105,7 @@ No partial results: either every requested model succeeded, or the response is a
 
 | HTTP | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_input` | Bad metadata, image not a 224 × 224 RGB/RGBA PNG, missing form part, malformed multipart body, unknown mock scenario, `X-Mock-Scenario` sent to a real server |
+| 400 | `invalid_input` | Bad metadata, image not a 224 × 224 RGB/RGBA PNG or JPEG, missing form part, malformed multipart body, unknown mock scenario, `X-Mock-Scenario` sent to a real server |
 | 503 | `model_unavailable` | A requested model is not loaded |
 | 500 | `processing_error` | Anything that failed while processing |
 

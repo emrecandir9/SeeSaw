@@ -53,7 +53,7 @@ def main():
             env["SEESAW_SHOTS"] = str(Path(args.shots).resolve())
         run = subprocess.run(
             [args.godot, "--path", str(ROOT / "godot"), "--rendering-method", args.rendering_method,
-             "--resolution", "1100x720", "--script", TESTS[args.test]],
+             "--resolution", "1100x720", "--always-on-top", "--script", TESTS[args.test]],
             env=env, timeout=180)
         return run.returncode
     finally:

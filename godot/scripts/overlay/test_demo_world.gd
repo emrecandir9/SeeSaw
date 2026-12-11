@@ -102,8 +102,10 @@ func _run() -> void:
 	var total := 0
 	for y in range(10, 214):
 		for x in range(10, 214):
-			total += 1
 			var group := int(labels.get_pixel(x, y).r * 255.0 + 0.5)
+			if _near_border(labels, x, y, group):
+				continue # group borders carry a thin dark line (test_overlay.gd checks it)
+			total += 1
 			var expected := SeeSawOverlay.PALETTE[group]
 			var color := image.get_pixel(x, y)
 			if absf(color.r - expected.r) < 0.03 and absf(color.g - expected.g) < 0.03 and absf(color.b - expected.b) < 0.03:
@@ -177,3 +179,12 @@ func _save(image: Image, name: String) -> void:
 		return
 	DirAccess.make_dir_recursive_absolute(evidence)
 	image.save_png(evidence.path_join(name + ".png"))
+
+
+## True if a label within 2 pixels (left, right, up, down) differs from `group`.
+func _near_border(labels: Image, x: int, y: int, group: int) -> bool:
+	for d in [-2, -1, 1, 2]:
+		for at: Vector2i in [Vector2i(x + d, y), Vector2i(x, y + d)]:
+			if int(labels.get_pixel(at.x, at.y).r * 255.0 + 0.5) != group:
+				return true
+	return false

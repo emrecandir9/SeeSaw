@@ -39,7 +39,10 @@ From the repository root, with Godot 4.7.2 and a Python environment with `sideca
 | Client loop (B) | `python tools/test_overlay_loop.py --godot <godot>` | Display; starts the mock |
 | HUD (Y1) | `godot --headless --path godot --script res://scripts/ui/test_latency_hud.gd` | — |
 | Lens (Y2) | `godot --headless --path godot --script res://scripts/ui/test_comparison_lens.gd` | — |
-| UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` | Display; starts the mock |
+| Real-world result window: border lines, disagreement outline | `godot --path godot --script res://scripts/ui/test_window_lines.gd` | Display |
+| Session, backend check, help, card tabs, card layout | `godot --headless --path godot --script res://scripts/ui/test_<session\|backend_check\|help_panel\|card_tabs\|info_card>.gd` | — |
+| Start menu | `godot --headless --path godot --script res://scripts/ui/test_launcher.gd` (without `--headless` and with `SEESAW_SHOTS=<dir>`: screenshots) | — |
+| UI loop (Y1/Y2) | `python tools/test_ui_loop.py --godot <godot>` and `--test camera` (real world) | Display; starts the mock |
 
 CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import and a parse of every script. The rendered tests above run only locally.
 
@@ -49,8 +52,8 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 
 1. Backend, from `sidecar/`: `python server.py` (real model with FeatUp; on a machine without FeatUp add `--upsampler nearest`, which does not satisfy A4). Wait for the warm-up and check `curl http://127.0.0.1:8765/health`.
 2. Godot 4.7.2: open `godot/project.godot` and press **Play**: the start menu offers **Virtual room** and **Real world**. Over Link, add `--xr-mode on` in **Debug → Customize Run Instances…** ([ui.md](ui.md#in-a-quest-3-over-link-no-android-export)); the real-world camera needs the native SeeSaw Quest app ([camera-probe.md](camera-probe.md)).
-3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Right thumbstick** walks forward, back, left and right in the direction you look and stops at walls and furniture (you can also walk for real inside the Quest boundary). **Left controller** holds the lens: trigger on/off, **X** pins it in the world, **Y** switches the optional disagreement mode (B only where it differs from A), thumbstick moves and resizes it. The HUD at the lower left shows status, timings and the model names.
-4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, B lens disagreement mode, wheel distance, [ ] size, R reset.
+3. Headset controls: **right trigger** captures the view you are looking at; the overlay paints the groups on the room, brighter where attention is higher, and the aimed group is highlighted. **Right thumbstick** walks forward, back, left and right in the direction you look and stops at walls and furniture (you can also walk for real inside the Quest boundary). **Left controller** holds the lens: trigger on/off, **X** pins it in the world, **Y** switches the optional disagreement mode (B only where it differs from A), thumbstick moves and resizes it; the lens starts off. **☰ on the left controller** opens the help panel with every control; **left stick click** opens the timings above the info card. Full table: [camera-probe.md](camera-probe.md#every-time).
+4. Desktop (no headset): WASD, hold right mouse to look, click or Space to capture, L lens, F pin, B lens disagreement mode, wheel distance, [ ] size, H help, T timings, R reset.
 
 **Troubleshooting**
 
@@ -60,6 +63,7 @@ CI runs the repository checks, the sidecar tests, `test_g2.py`, the Godot import
 | `server.py` exits about FeatUp | FeatUp not installed: install it (CUDA + `nvcc`, [sidecar/README.md](../sidecar/README.md)) or use `--upsampler nearest` |
 | HUD: `MOCK BACKEND` | The sidecar runs with `--mock`: fixture maps, not a model. Never use for evidence of A3–A9 |
 | Lens shows nothing inside | No model B on this backend yet, or no probe since the lens was switched on: capture again |
+| Need the headset's own log (timings per probe) | `tools/quest.sh pull-logs`: copies the Godot logs to `reports/logs/`; each probe has a `seesaw probe=` line with upload format, bytes, encode, client and server time |
 | First probe takes ~2 s | Cold start (K-means and CUDA warm-up). Report warm median separately |
 | App starts on the desktop, not in the headset | `--xr-mode on` missing, Link not active, or Link not the active OpenXR runtime |
 

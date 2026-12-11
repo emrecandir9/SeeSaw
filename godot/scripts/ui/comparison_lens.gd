@@ -56,9 +56,14 @@ var _controller: XRController3D
 
 @onready var _rim: MeshInstance3D = $Rim
 @onready var _label: Label3D = $Label
+var _pill: MeshInstance3D
 
 
 func _ready() -> void:
+	# A dark pill behind the label, so it reads over any painted surface.
+	_pill = SeeSawInfoCard.rounded_panel(Vector2(0.1, 0.05), Color(0.05, 0.06, 0.09, 0.8), 0.012, 9)
+	_pill.name = "Pill"
+	_label.add_child(_pill)
 	_refresh()
 
 
@@ -89,9 +94,8 @@ func set_enabled(value: bool) -> void:
 	if value == enabled:
 		return
 	enabled = value
-	if not enabled and overlay != null:
-		# An old B result must not reappear the next time the lens is switched on.
-		overlay.clear(SeeSawOverlay.SLOT_B)
+	# Off hides B but keeps it: it belongs to the capture on screen, so switching back on shows it at once.
+	# The caller discards it when a newer A-only result arrives, so a stale B never reappears.
 	_push()
 	_refresh()
 	toggled.emit(enabled)
@@ -188,13 +192,34 @@ func _process(delta: float) -> void:
 			set_radius(radius * exp(stick.x * delta))
 	if not pinned and is_instance_valid(holder):
 		global_transform = holder.global_transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -distance))
+	_keep_label_upright()
 	_push()
-	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_B)
+	var b_ready := overlay == null or overlay.has_layer(SeeSawOverlay.SLOT_A) or overlay.has_layer(SeeSawOverlay.SLOT_B)
 	var agreement := _agreement_text()
 	if b_ready != _label.get_meta("b_ready", true) or agreement != _label.get_meta("agreement", ""):
 		_label.set_meta("b_ready", b_ready)
 		_label.set_meta("agreement", agreement)
 		_refresh()
+
+
+## The label (and its pill) stays upright and turns to face the viewer, instead of rolling with the wrist.
+func _keep_label_upright() -> void:
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var toward := (camera.global_position - _label.global_position) if camera != null else global_basis.z
+	toward.y = 0.0
+	if toward.length() < 0.001:
+		toward = Vector3.BACK
+	_label.global_basis = Basis.looking_at(-toward.normalized(), Vector3.UP)
+
+
+## Sizes the pill to the label text (the text grows with distance, see _refresh).
+func _fit_pill() -> void:
+	var box := _label.get_aabb()
+	var size := Vector2(box.size.x + 0.03 * distance, box.size.y + 0.02 * distance)
+	(_pill.mesh as QuadMesh).size = size
+	_pill.material_override.set_shader_parameter("size", size)
+	_pill.material_override.set_shader_parameter("radius", 0.012 * distance / 0.35)
+	_pill.position = box.get_center() + Vector3(0, 0, -0.001)
 
 
 ## The disagreement line of the label: a hint naming the button while the mode is off.
@@ -239,8 +264,8 @@ func _refresh() -> void:
 		lines.append("Inside: no model B on this backend")
 	else:
 		lines.append("Inside: " + MODEL_NAMES.get(model_b, model_b))
-		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_B):
-			lines.append("(no B result yet: probe to fill)")
+		if overlay != null and not overlay.has_layer(SeeSawOverlay.SLOT_A) and not overlay.has_layer(SeeSawOverlay.SLOT_B):
+			lines.append("Probe first, then the lens shows " + MODEL_NAMES.get(model_b, model_b))
 	lines.append("Outside: " + MODEL_NAMES.get(model_a, model_a))
 	if not model_b.is_empty():
 		lines.append(_agreement_text())
@@ -248,4 +273,5 @@ func _refresh() -> void:
 		lines.append("pinned")
 	_label.text = "\n".join(lines)
 	_label.modulate = COLOR_PINNED if pinned else COLOR_HELD
+	_fit_pill.call_deferred() # after Label3D rebuilt its mesh
 	_push()
