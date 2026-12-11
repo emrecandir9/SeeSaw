@@ -236,6 +236,14 @@ func set_health(parsed: Variant, endpoint: String) -> void:
 		backend_detail.text = "Start sidecar/server.py on the PC; with the cable: tools/quest.sh connect"
 
 
+## The backend check failed: `message` names every address tried (SeeSawBackendCheck.failure_message).
+func set_health_failed(message: String) -> void:
+	_health = ""
+	backend.text = message
+	backend.modulate = COLOR_ERROR
+	backend_detail.text = "Start sidecar/server.py on the PC; with the cable: tools/quest.sh connect"
+
+
 ## "127.0.0.1:8765" from "http://127.0.0.1:8765/probe".
 static func host(endpoint: String) -> String:
 	return endpoint.get_slice("/", 2) if endpoint.count("/") >= 2 else endpoint

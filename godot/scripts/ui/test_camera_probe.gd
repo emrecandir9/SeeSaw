@@ -22,12 +22,14 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _until(condition: Callable, frames := 900) -> bool:
-	for _i in range(frames):
+## Waits by time, not frames: an uncapped frame rate ends a frame budget before the 3 s camera fallback.
+func _until(condition: Callable, seconds := 15.0) -> bool:
+	var deadline := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < deadline:
 		if condition.call():
 			return true
 		await process_frame
-	return false
+	return condition.call()
 
 
 func _run() -> void:
@@ -51,8 +53,12 @@ func _run() -> void:
 	var dis := SeeSawCameraProbe.disagreement_image(la, lb, SeeSawCameraProbe.colorize(lb, [1.0, 1.0, 0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 2, -1, -1, -1, -1, -1, -1]))
 	check(dis.get_pixel(0, 0).a < 0.01 and dis.get_pixel(1, 0).a > 0.99, "Disagreement shows B only where it differs from A")
 
+	# D: the start menu's /health answer is reused at once, no check during scene load.
+	SeeSawSession.reset()
+	SeeSawSession.remember_health({"status": "ok", "mode": "mock", "device": "cpu", "models": ["dino_vits16", "dinov2_vits14"]}, "http://127.0.0.1:8765/probe")
 	var probe: SeeSawCameraProbe = load("res://scenes/CameraProbe.tscn").instantiate()
 	root.add_child(probe)
+	check(probe.backend_ok and probe.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + probe.card.backend.text)
 	check(await _until(func() -> bool: return probe.source_ready), "A source is ready (camera or test image)")
 	var window: MeshInstance3D = probe._window
 	var to_head: Vector3 = probe._head.global_position - window.global_position
@@ -123,6 +129,13 @@ func _run() -> void:
 	check(probe.last_input != null and probe.last_input.get_size() == Vector2i(224, 224) and probe.last_input.get_format() == Image.FORMAT_RGB8, "Probe input is 224 x 224 RGB")
 	check(probe.last_groups != null and probe.last_groups.get_size() == Vector2i(224, 224), "Groups image is shown")
 	check(probe.client.last_applied.has(SeeSawCameraProbe.MODEL_A), "A shown result advances matching history")
+	# D: a failed check is cleared by the next successful probe.
+	probe._on_backend_checked(false, {}, probe.client.endpoint)
+	check(not probe.backend_ok and "not reachable" in probe.card.backend.text and "cable" in probe.card.backend.text, "Failure names the addresses: " + probe.card.backend.text)
+	var shown_before: int = probe.hud.probes_shown
+	check(await probe.probe(), "Probe is sent while the backend looked down")
+	check(await _until(func() -> bool: return probe.hud.probes_shown == shown_before + 1 and probe.client.state == "idle"), "Its result arrives")
+	check(await _until(func() -> bool: return probe.backend_ok and not "not reachable" in probe.card.backend.text), "Late success clears the error: " + probe.card.backend.text)
 	if not camera:
 		# The sent pixels are the test image itself (224 x 224, so the crop is the whole image).
 		var reference := Image.load_from_file(ProjectSettings.globalize_path("res://").path_join(TEST_IMAGE))

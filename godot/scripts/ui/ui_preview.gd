@@ -42,7 +42,8 @@ var _problem := ""
 var _probe_started_usec := 0
 var _last_latency := 0.0
 var backend_models: Array = []
-var _health: HTTPRequest
+var _backend_check: SeeSawBackendCheck
+var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
 
 
 func _ready() -> void:
@@ -103,7 +104,12 @@ func _ready() -> void:
 	main.get_node("Debug/Instructions").text = "Virtual room: %s | WASD move | hold right mouse to look | click / Space capture\nL lens | F pin lens | B lens disagreement | wheel lens distance | [ ] lens size | G groups | H help | R reset | Backspace rooms | M menu" % demo.scenario.capitalize()
 	card.follow(0.0, true)
 	_refresh_card()
-	_fetch_models()
+	# The start menu's /health answer, if recent, so the room knows its backend at once; a quiet re-check
+	# starts once the room is up (not during scene load, where a short timeout gave false errors).
+	var cached := SeeSawSession.fresh_health()
+	if not cached.is_empty():
+		_on_backend_checked(true, cached.parsed, cached.endpoint)
+	get_tree().create_timer(1.0).timeout.connect(_fetch_models)
 
 
 ## Puts the user at the room's start position, facing its start direction.
@@ -117,31 +123,26 @@ func _go_to_start() -> void:
 	main.set("_pitch", 0.0)
 
 
-## Asks the sidecar which models it serves: model B is the first one that is not model A.
-func _fetch_models(base: String = client.endpoint) -> void:
-	if is_instance_valid(_health):
-		return
-	_health = HTTPRequest.new()
-	_health.timeout = 3.0
-	add_child(_health)
-	_health.request_completed.connect(_on_health.bind(base))
-	if _health.request(base.trim_suffix("/probe") + "/health") != OK:
-		_on_health(HTTPRequest.RESULT_CANT_CONNECT, 0, PackedStringArray(), PackedByteArray(), base)
+## Asks the sidecar which models it serves (primary address, then the fallback): model B is the first one
+## that is not model A.
+func _fetch_models() -> void:
+	if not is_instance_valid(_backend_check):
+		_backend_check = SeeSawBackendCheck.new()
+		add_child(_backend_check)
+		_backend_check.finished.connect(_on_backend_checked)
+	_backend_check.start(client.endpoint, client.fallback_endpoint, 5.0)
 
 
-func _on_health(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, base: String = client.endpoint) -> void:
-	_health.queue_free()
-	_health = null
-	var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
-	if (not parsed is Dictionary or not parsed.get("models") is Array) and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
-		_fetch_models(client.fallback_endpoint)
-		return
-	card.set_health(parsed if parsed is Dictionary and parsed.get("models") is Array else null, base)
-	if not parsed is Dictionary or not parsed.get("models") is Array:
-		hud.set_status("error", "Error: no sidecar at %s\nStart it in sidecar/, then capture to retry" % client.endpoint)
+func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void:
+	if not ok:
+		_queued_snapshot = null
+		card.set_health_failed(SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
+		hud.set_status("error", "Error: %s\nStart the sidecar on the PC, then probe to retry" % SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
 		_problem = "The backend did not answer. Start server.py on the PC, then probe again."
 		_refresh_card()
 		return
+	SeeSawSession.remember_health(parsed, endpoint)
+	card.set_health(parsed, endpoint)
 	_problem = ""
 	backend_models = parsed.models
 	var model_b := ""
@@ -153,10 +154,18 @@ func _on_health(result: int, code: int, _headers: PackedStringArray, body: Packe
 	hud.set_model_ids(MODEL_A, model_b)
 	hud.set_status("ready", "Ready | %s backend, %s | trigger to probe" % [parsed.get("mode", "?"), parsed.get("device", "?")])
 	_refresh_card()
+	if _queued_snapshot != null:
+		var snapshot := _queued_snapshot
+		_queued_snapshot = null
+		_on_capture(snapshot)
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
 	if backend_models.is_empty():
+		# Not lost: kept and sent as soon as the backend answers.
+		_queued_snapshot = snapshot
+		_problem = ""
+		card.set_state("Checking the backend…", SeeSawInfoCard.COLOR_BUSY, "The probe is sent as soon as the backend answers.")
 		_fetch_models()
 		return
 	if client.state != "idle":

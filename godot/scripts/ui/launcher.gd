@@ -344,29 +344,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			show_page("home")
 
 
-## Shows whether the sidecar answers, and in which mode, before a mode is chosen.
-func _check_backend(base: String = backend_endpoint()) -> void:
-	var request := HTTPRequest.new()
-	request.timeout = 3.0
-	add_child(request)
-	request.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-		request.queue_free()
-		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
-		if parsed is Dictionary:
+## Shows whether the sidecar answers, and in which mode, before a mode is chosen; the answer is kept
+## (SeeSawSession) so the chosen mode knows its backend at once.
+func _check_backend() -> void:
+	var check := SeeSawBackendCheck.new()
+	add_child(check)
+	check.finished.connect(func(ok: bool, parsed: Dictionary, endpoint: String) -> void:
+		check.queue_free()
+		if ok:
+			SeeSawSession.remember_health(parsed, endpoint)
 			var models := PackedStringArray()
 			for model: Variant in parsed.get("models", []):
 				models.append(SeeSawInfoCard.MODEL_NAMES.get(model, str(model)))
 			var mode := str(parsed.get("mode", "?"))
-			backend_label.text = "Backend ready: %s · %s · %s  (%s)" % [mode.to_upper(), parsed.get("device", "?"), ", ".join(models), SeeSawInfoCard.host(base)]
+			backend_label.text = "Backend ready: %s · %s · %s  (%s)" % [mode.to_upper(), parsed.get("device", "?"), ", ".join(models), SeeSawInfoCard.host(endpoint)]
 			backend_label.modulate = SeeSawInfoCard.COLOR_MOCK if mode == "mock" else SeeSawInfoCard.COLOR_OK
-		elif base != fallback_endpoint() and not fallback_endpoint().is_empty():
-			_check_backend(fallback_endpoint())
-			return
 		else:
-			backend_label.text = "Backend not reachable at %s: start sidecar/server.py on the PC" % SeeSawInfoCard.host(base)
+			backend_label.text = SeeSawBackendCheck.failure_message(backend_endpoint(), fallback_endpoint()) + ": start sidecar/server.py on the PC"
 			backend_label.modulate = SeeSawInfoCard.COLOR_ERROR)
-	request.request(_health_url(base))
-
-
-static func _health_url(base: String) -> String:
-	return base.trim_suffix("/probe") + "/health"
+	check.start(backend_endpoint(), fallback_endpoint(), 5.0)

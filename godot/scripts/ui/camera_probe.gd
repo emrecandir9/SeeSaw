@@ -200,6 +200,8 @@ var _right: XRController3D
 var _left: XRController3D
 var _probe_started_usec := 0
 var _boundary_timer: Timer
+var backend_ok := false
+var _backend_check: SeeSawBackendCheck
 
 
 func _ready() -> void:
@@ -222,7 +224,11 @@ func _ready() -> void:
 	card.bind_client(client)
 	hud.set_model_ids(MODEL_A, MODEL_B)
 	card.add_hints(_left, LEFT_HINTS, _right, RIGHT_HINTS)
-	_check_backend(client.endpoint)
+	# The start menu's /health answer, if recent; a quiet re-check starts once the mode is up.
+	var cached := SeeSawSession.fresh_health()
+	if not cached.is_empty():
+		_on_backend_checked(true, cached.parsed, cached.endpoint)
+	get_tree().create_timer(1.0).timeout.connect(_check_backend)
 	if xr_active:
 		SeeSawMenuButton.attach(_left, _right)
 	else:
@@ -366,20 +372,22 @@ const LEFT_HINTS := "Trigger   lens on / off\nX   pin / pick up the lens\nY   on
 const RIGHT_HINTS := "Trigger   probe\nGrip   number of groups\nA   show / hide result\nB   pin / follow head\nStick up/down   paint\nStick click   camera image"
 
 
-## Asks the backend's /health (then the fallback address) and shows the answer on the card.
-func _check_backend(base: String) -> void:
-	var request := HTTPRequest.new()
-	request.timeout = 3.0
-	add_child(request)
-	request.request_completed.connect(func(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
-		request.queue_free()
-		var parsed: Variant = JSON.parse_string(body.get_string_from_utf8()) if result == HTTPRequest.RESULT_SUCCESS and code == 200 else null
-		if not parsed is Dictionary and base != client.fallback_endpoint and not client.fallback_endpoint.is_empty():
-			_check_backend(client.fallback_endpoint)
-			return
-		card.set_health(parsed, base))
-	if request.request(base.trim_suffix("/probe") + "/health") != OK:
-		card.set_health(null, base)
+## Asks the backend's /health (primary, then the fallback address) and shows the answer on the card.
+func _check_backend() -> void:
+	if not is_instance_valid(_backend_check):
+		_backend_check = SeeSawBackendCheck.new()
+		add_child(_backend_check)
+		_backend_check.finished.connect(_on_backend_checked)
+	_backend_check.start(client.endpoint, client.fallback_endpoint, 5.0)
+
+
+func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void:
+	backend_ok = ok
+	if ok:
+		SeeSawSession.remember_health(parsed, endpoint)
+		card.set_health(parsed, endpoint)
+	else:
+		card.set_health_failed(SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
 
 
 ## Help on: the controller labels, the camera / backend line and the latency HUD. Off: just the card.
@@ -725,6 +733,8 @@ func _on_result(probe_id: String, response: Dictionary, _context: Dictionary) ->
 		hud.set_status("error", "Error: no %s result" % MODEL_A)
 		_set_view(LIVE)
 		return
+	if not backend_ok:
+		_check_backend() # the backend answered after all: show it as ready again
 	var a: Dictionary = results[MODEL_A]
 	last_attention = a.attention_norm
 	_used = used_groups(a.labels)

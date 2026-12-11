@@ -47,8 +47,12 @@ func _shot(name: String) -> void:
 
 
 func _run() -> void:
+	# D: the start menu's /health answer is reused at once, no check during scene load.
+	SeeSawSession.reset()
+	SeeSawSession.remember_health({"status": "ok", "mode": "mock", "device": "cpu", "models": ["dino_vits16", "dinov2_vits14"]}, "http://127.0.0.1:8765/probe")
 	preview = load("res://scenes/UIPreview.tscn").instantiate()
 	root.add_child(preview)
+	check(not preview.backend_models.is_empty() and preview.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + preview.card.backend.text)
 	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
 		"Depth calibrated and backend models fetched")
 	var has_b: bool = "dinov2_vits14" in preview.backend_models
@@ -75,6 +79,15 @@ func _run() -> void:
 		print("A/B agreement on this capture: %.1f %%, b_to_a %s" % [alignment.agreement * 100.0, alignment.b_to_a])
 		await _shot("preview_disagreement.png")
 		preview.lens.set_disagreement(false)
+
+	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
+	preview.backend_models = []
+	preview._on_backend_checked(false, {}, preview.client.endpoint)
+	check("not reachable" in preview.card.backend.text and "cable" in preview.card.backend.text, "Failure names the addresses: " + preview.card.backend.text)
+	var shown_before: int = preview.hud.probes_shown
+	check(await _probe(), "A probe while the backend is unknown is queued and sent")
+	check(preview.hud.probes_shown == shown_before + 1, "Exactly one probe was sent: %d" % (preview.hud.probes_shown - shown_before))
+	check(not preview.backend_models.is_empty() and not "not reachable" in preview.card.backend.text, "Late success clears the error: " + preview.card.backend.text)
 
 	var key := InputEventKey.new()
 	key.keycode = KEY_R
