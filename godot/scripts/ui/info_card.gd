@@ -76,7 +76,6 @@ var backend_detail: Label3D
 var details: Label3D
 var bars: Array[MeshInstance3D] = []
 var hud: SeeSawLatencyHUD
-var help_on := false
 var details_on := false
 var _health := "" # what /health said: mode, device, models
 var _endpoint := ""
@@ -202,11 +201,6 @@ func show_bars(attention: Array, used: PackedInt32Array) -> void:
 
 func hide_bars() -> void:
 	show_bars([], PackedInt32Array())
-
-
-## Help on or off (the help panel is the mode's; the card only keeps the state).
-func set_help(on: bool) -> void:
-	help_on = on
 
 
 ## Details on: the latency HUD (stage times), above the card so it stays in view.

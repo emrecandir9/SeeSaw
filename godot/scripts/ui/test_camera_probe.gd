@@ -62,6 +62,7 @@ func _run() -> void:
 	root.add_child(probe)
 	check(probe.backend_ok and probe.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + probe.card.backend.text)
 	check(not probe.lens_enabled, "Real-world lens starts off")
+	check(probe.entry_hint.visible and probe.entry_hint.text().contains("☰"), "First entry shows the help hint")
 	check(probe.requested_models() == [SeeSawCameraProbe.MODEL_A], "Lens off: only model A is asked for")
 	check(is_equal_approx(probe.lens_radius, 0.45), "Stored lens size is clamped to the real world's range: %s" % probe.lens_radius)
 	check(probe.groups == 5 and probe.client.groups == 5, "Groups carried from the last mode: %s" % [probe.groups])
@@ -195,6 +196,22 @@ func _run() -> void:
 	check(probe.card.hud.position.y > SeeSawInfoCard.PAD, "Timings sit above the card's top edge: %s" % probe.card.hud.position)
 	probe._unhandled_input(t_key)
 	check(not probe.card.hud.visible, "T hides them again")
+
+	# B: ☰ opens help; while it is open the trigger does not probe, grip still changes groups.
+	probe._on_button("menu_button", "left")
+	check(probe.help.is_open and probe.help.mode == "real", "☰ opens the real world's help")
+	check(not probe.entry_hint.visible or probe.entry_hint._tween != null, "☰ dismisses the hint")
+	var shown_count: int = probe.hud.probes_shown
+	probe._on_button("trigger_click", "right")
+	for _i in range(30):
+		await process_frame
+	check(probe.hud.probes_shown == shown_count and probe.client.state == "idle", "No probe while help is open")
+	var groups_now: Variant = probe.groups
+	probe._on_button("grip_click", "right")
+	check(str(probe.groups) != str(groups_now), "Grip still works with help open")
+	probe.cycle_groups(-1)
+	probe._on_button("menu_button", "left")
+	check(not probe.help.is_open, "☰ closes help")
 
 	# D: a failed check is cleared by the next successful probe.
 	probe._on_backend_checked(false, {}, probe.client.endpoint)

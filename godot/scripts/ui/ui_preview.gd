@@ -39,6 +39,9 @@ var _attention: Array = []
 var _problem := ""
 var _probe_started_usec := 0
 var backend_models: Array = []
+var help: SeeSawHelpPanel
+var entry_hint: SeeSawEntryHint
+var _head: Node3D
 var _backend_check: SeeSawBackendCheck
 var _queued_snapshot: CaptureSnapshot # one trigger press kept while the backend is being checked
 var _sent_capture := {}    # the capture of the probe in flight: {png, context, groups}
@@ -71,6 +74,11 @@ func _ready() -> void:
 	main.capture_completed.connect(_on_capture)
 
 	var head: Node3D = main.get_node("XROrigin3D/XRCamera3D") if main.xr_active else main.get_node("DesktopHead")
+	_head = head
+	help = SeeSawHelpPanel.new("virtual")
+	add_child(help)
+	entry_hint = SeeSawEntryHint.new()
+	add_child(entry_hint)
 	card = SeeSawInfoCard.new()
 	add_child(card)
 	card.head = head
@@ -89,11 +97,7 @@ func _ready() -> void:
 		lens.holder = left
 		lens.bind_controller(left)
 		var right: XRController3D = main.get_node("XROrigin3D/RightHand")
-		left.button_pressed.connect(func(action: String) -> void:
-			if action == "menu_button":
-				SeeSawLauncher.open(get_tree(), "rooms")
-			elif action == "primary_click":
-				card.set_details(not card.details_on))
+		left.button_pressed.connect(_on_left_button)
 		right.button_pressed.connect(func(action: String) -> void:
 			if action == "grip_click":
 				cycle_groups(1))
@@ -120,6 +124,22 @@ func _ready() -> void:
 	if not cached.is_empty():
 		_on_backend_checked(true, cached.parsed, cached.endpoint)
 	get_tree().create_timer(1.0).timeout.connect(_fetch_models)
+	if SeeSawSession.hint_due("virtual"):
+		entry_hint.show_for(head)
+
+
+## Left controller: ☰ help, stick click timings (the lens handles its own buttons).
+func _on_left_button(action: String) -> void:
+	if action == "menu_button":
+		toggle_help()
+	elif action == "primary_click":
+		card.set_details(not card.details_on)
+
+
+## Opens or closes the help panel in front of the user; the first-entry hint goes away.
+func toggle_help() -> void:
+	entry_hint.dismiss()
+	help.toggle(_head)
 
 
 ## Puts the user at the room's start position, facing its start direction.
@@ -171,6 +191,9 @@ func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
+	if help.is_open:
+		return # reading help: the trigger does not probe
+	entry_hint.dismiss()
 	if backend_models.is_empty():
 		# Not lost: kept and sent as soon as the backend answers.
 		_queued_snapshot = snapshot
@@ -331,8 +354,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_T:
 		card.set_details(not card.details_on)
 	elif event.keycode == KEY_H:
-		card.set_help(not card.help_on)
-		_refresh_card()
+		toggle_help()
 	elif event.keycode == KEY_R:
 		demo.overlay.reset()
 		client.reset_session()

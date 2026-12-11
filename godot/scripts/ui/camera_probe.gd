@@ -193,7 +193,8 @@ var _result_material: ShaderMaterial
 var _pending_transform := Transform3D()
 var card: SeeSawInfoCard
 var _problem := ""
-var help_on := true
+var help: SeeSawHelpPanel
+var entry_hint: SeeSawEntryHint
 var _used: PackedInt32Array
 var _right: XRController3D
 var _left: XRController3D
@@ -202,6 +203,7 @@ var _boundary_timer: Timer
 var backend_ok := false
 var window_lens_label: Label3D # the lens's models, above the lens circle on the result window
 var _window_lens_pill: MeshInstance3D
+var _lens_center := Vector2(0.5, 0.5) # window uv
 var _shown_input: Image        # the picture model A shows now: the lens fills B for it
 var _shown_groups: Variant = "auto"
 var _shown_labels_a: Image
@@ -219,6 +221,10 @@ func _ready() -> void:
 	card = SeeSawInfoCard.new()
 	add_child(card)
 	card.head = _head
+	help = SeeSawHelpPanel.new("real")
+	add_child(help)
+	entry_hint = SeeSawEntryHint.new()
+	add_child(entry_hint)
 	client = ProbeClient.new()
 	client.allow_mock = true # the HUD labels mock results as MOCK
 	groups = SeeSawSession.groups
@@ -238,6 +244,8 @@ func _ready() -> void:
 	if not cached.is_empty():
 		_on_backend_checked(true, cached.parsed, cached.endpoint)
 	get_tree().create_timer(1.0).timeout.connect(_check_backend)
+	if SeeSawSession.hint_due("real"):
+		entry_hint.show_for(_head)
 	if xr_active:
 		SeeSawMenuButton.attach(_left, _right)
 	else:
@@ -409,12 +417,10 @@ func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void
 		card.set_health_failed(SeeSawBackendCheck.failure_message(client.endpoint, client.fallback_endpoint))
 
 
-## Help on: the controller labels, the camera / backend line and the latency HUD. Off: just the card.
-func set_help(on: bool) -> void:
-	help_on = on
-	card.set_help(on)
-	_refresh_details()
-	_set_view(view)
+## ☰ (desktop H): the help panel in front of the user; the first-entry hint goes away.
+func toggle_help() -> void:
+	entry_hint.dismiss()
+	help.toggle(_head)
 
 
 ## Timings (latency HUD) and the camera line on or off: left stick click, desktop T.
@@ -723,6 +729,8 @@ func _set_source_text(text: String) -> void:
 
 ## Captures the camera's view as it is drawn now and sends it to both models. Returns false if nothing was sent.
 func probe() -> bool:
+	if help.is_open:
+		return false # reading help: the trigger does not probe
 	if not source_ready or client.state != "idle":
 		if not source_ready:
 			hud.set_status("error", "Error: no camera image yet")
@@ -741,6 +749,7 @@ func probe() -> bool:
 		return false
 	last_input = image
 	_sent_groups = groups
+	entry_hint.dismiss()
 	# The frozen frame under the groups: on the desktop (nothing to see through), or with the camera image on.
 	_result_material.set_shader_parameter("camera_tex", ImageTexture.create_from_image(image))
 	_result_material.set_shader_parameter("camera_alpha", 1.0 if not xr_active else (0.6 if show_camera else 0.0))
@@ -1017,7 +1026,7 @@ func _place_lens_label() -> void:
 		lines.append("pinned")
 	window_lens_label.text = "\n".join(lines)
 	var size := (_result_window.mesh as QuadMesh).size
-	var center: Vector2 = _result_material.get_shader_parameter("lens_center")
+	var center := _lens_center
 	var top := Vector3((center.x - 0.5) * size.x, (0.5 - center.y + lens_radius) * size.y + 0.05, 0.004)
 	window_lens_label.position = top
 	var text_size := window_lens_label.get_aabb().size
@@ -1053,7 +1062,8 @@ func _aim_lens() -> void:
 		return
 	var hit := local_from + local_direction * t
 	var size := (_result_window.mesh as QuadMesh).size
-	_result_material.set_shader_parameter("lens_center", Vector2(hit.x / size.x + 0.5, 0.5 - hit.y / size.y))
+	_lens_center = Vector2(hit.x / size.x + 0.5, 0.5 - hit.y / size.y)
+	_result_material.set_shader_parameter("lens_center", _lens_center)
 	_place_lens_label()
 
 
@@ -1103,7 +1113,7 @@ func _on_button(action: String, side: String) -> void:
 			"primary_click":
 				toggle_details()
 			"menu_button":
-				SeeSawLauncher.open(get_tree())
+				toggle_help()
 
 
 func _toggle_flip() -> void:
@@ -1164,7 +1174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_T:
 				toggle_details()
 			KEY_H:
-				set_help(not help_on)
+				toggle_help()
 			KEY_M:
 				SeeSawLauncher.open(get_tree())
 

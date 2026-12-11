@@ -53,6 +53,7 @@ func _run() -> void:
 	preview = load("res://scenes/UIPreview.tscn").instantiate()
 	root.add_child(preview)
 	check(not preview.backend_models.is_empty() and preview.card.backend.text.begins_with("Backend: MOCK"), "Cached health shows the backend at once: " + preview.card.backend.text)
+	check(preview.entry_hint.visible and preview.entry_hint.text().contains("☰"), "First entry shows the help hint")
 	check(await _until(func() -> bool: return preview.demo.depth_provider.calibrated and not preview.backend_models.is_empty()),
 		"Depth calibrated and backend models fetched")
 	var answered: Array = [] # model IDs of each result, in order
@@ -135,6 +136,29 @@ func _run() -> void:
 	preview._unhandled_key_input(t_key)
 	check(not preview.card.hud.visible, "T hides them again")
 
+	# B: ☰ opens help; while it is open the trigger does not probe, grip still changes groups.
+	preview._on_left_button("menu_button")
+	check(preview.help.is_open and preview.help.mode == "virtual", "☰ opens the virtual room's help")
+	var probes_before: int = preview.hud.probes_shown
+	var head_node: Camera3D = preview.main.get_node("DesktopHead")
+	preview.main.get_node("CaptureRig").request_capture(head_node.global_transform, preview.main.aim_hit)
+	for _i in range(60):
+		await process_frame
+	check(preview.hud.probes_shown == probes_before and preview.client.state == "idle", "No probe while help is open")
+	var groups_before: Variant = preview.groups
+	preview.cycle_groups(1)
+	check(str(preview.groups) != str(groups_before), "Grip still works with help open")
+	preview.cycle_groups(-1)
+	preview._on_left_button("menu_button")
+	check(not preview.help.is_open, "☰ closes help")
+	var h_key := InputEventKey.new()
+	h_key.keycode = KEY_H
+	h_key.pressed = true
+	preview._unhandled_key_input(h_key)
+	check(preview.help.is_open, "H opens help on the desktop")
+	preview._unhandled_key_input(h_key)
+	check(not preview.help.is_open, "H closes it")
+
 	# D: a trigger press while the backend is unknown is queued, sent once the check answers, and clears the error.
 	preview.backend_models = []
 	preview._on_backend_checked(false, {}, preview.client.endpoint)
@@ -166,6 +190,7 @@ func _run() -> void:
 	check(preview.groups == chosen_groups and preview.client.groups == chosen_groups, "Groups carried: %s" % [preview.groups])
 	check(is_equal_approx(preview.lens.radius, 0.2) and preview.lens.disagreement, "Lens size and disagreement carried")
 	check(not preview.lens.enabled, "The lens starts off in the next room")
+	check(not preview.entry_hint.visible, "The help hint shows only the first time")
 	print("UIPreview checks (%s): %s" % ["models A and B" if has_b else "model A only", "PASS" if errors == 0 else "FAIL (%d)" % errors])
 	preview.queue_free()
 	await process_frame
