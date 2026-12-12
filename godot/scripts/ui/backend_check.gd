@@ -31,6 +31,7 @@ func start(primary: String, fallback: String, timeout_s := 5.0) -> void:
 
 func _next() -> void:
 	if _queue.is_empty():
+		SeeSawSession.forget_health()
 		running = false
 		_log(false, tried[0] if not tried.is_empty() else "-")
 		finished.emit(false, {}, tried[0] if not tried.is_empty() else "")

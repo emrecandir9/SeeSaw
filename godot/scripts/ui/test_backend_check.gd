@@ -34,6 +34,7 @@ func _run() -> void:
 	var outcome: Array = []
 	node.finished.connect(func(ok: bool, _parsed: Dictionary, endpoint: String) -> void: outcome.append([ok, endpoint]))
 	check(not node.running, "Not running before start")
+	SeeSawSession.remember_health({"models": []}, "old")
 	node.start("http://127.0.0.1:9/probe", "http://127.0.0.1:10/probe", 1.0)
 	check(node.running, "Running after start")
 	for _i in range(600):
@@ -43,5 +44,6 @@ func _run() -> void:
 	check(outcome.size() == 1 and outcome[0][0] == false, "Both refused: one failure: %s" % [outcome])
 	check(node.tried == ["http://127.0.0.1:9/probe", "http://127.0.0.1:10/probe"], "Tried primary, then fallback: %s" % [node.tried])
 	check(not node.running, "Not running after the answer")
+	check(SeeSawSession.fresh_health().is_empty(), "Failed health check invalidates previous success")
 	print("Backend check checks: %s" % ("PASS" if errors == 0 else "FAIL (%d)" % errors))
 	quit(1 if errors else 0)

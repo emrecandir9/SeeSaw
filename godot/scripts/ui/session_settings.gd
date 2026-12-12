@@ -31,7 +31,13 @@ static func remember_health(parsed: Dictionary, endpoint: String) -> void:
 	_health_msec = Time.get_ticks_msec()
 
 
-## The last /health answer and the address that gave it, if it is at most `max_age_s` old; else {}.
+## A failed live check invalidates a previous success across modes.
+static func forget_health() -> void:
+	_health = {}
+	_health_msec = 0
+
+
+## The last /health answer and its address, within max_age_s; else {}.
 static func fresh_health(max_age_s := 60.0) -> Dictionary:
 	if _health.is_empty() or Time.get_ticks_msec() - _health_msec > max_age_s * 1000.0:
 		return {}

@@ -55,6 +55,7 @@ var _sent_capture := {}    # the capture of the probe in flight: {rgb, context, 
 var _last_capture := {}    # the capture model A shows now: the lens fills B for it
 var _filling := false      # a B-only request for the lens is in flight
 var _fill_after_flight := false
+var _reset_usec := -1
 
 
 func _ready() -> void:
@@ -218,6 +219,8 @@ func _on_backend_checked(ok: bool, parsed: Dictionary, endpoint: String) -> void
 
 
 func _on_capture(snapshot: CaptureSnapshot) -> void:
+	if snapshot.captured_usec <= _reset_usec:
+		return # Readback began before reset.
 	if _suppress_next_capture:
 		_suppress_next_capture = false
 		return
@@ -398,11 +401,25 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_H:
 		toggle_help()
 	elif event.keycode == KEY_R:
-		demo.overlay.reset()
-		client.reset_session()
-		last_group_count = 0
-		_refresh_card()
+		reset_probe()
 	elif event.keycode == KEY_M:
 		SeeSawLauncher.open(get_tree())
 	elif event.keycode == KEY_BACKSPACE:
 		SeeSawLauncher.open(get_tree(), "rooms")
+
+
+func reset_probe() -> void:
+	_reset_usec = Time.get_ticks_usec()
+	_queued_snapshot = null
+	_sent_capture = {}
+	_last_capture = {}
+	_filling = false
+	_fill_after_flight = false
+	probing = false
+	_problem = ""
+	_used = PackedInt32Array()
+	_attention = []
+	last_group_count = 0
+	demo.overlay.reset()
+	client.reset_session()
+	_refresh_card()

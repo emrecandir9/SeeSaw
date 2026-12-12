@@ -233,6 +233,16 @@ func _run() -> void:
 	await process_frame
 	check(not preview.demo.overlay.has_layer(&"a") and not preview.demo.overlay.has_layer(&"b"), "R clears the overlay")
 	check(preview.hud.status_kind == "reset", "HUD shows the reset")
+	check(preview._last_capture.is_empty() and preview._sent_capture.is_empty() and not preview._filling and not preview._fill_after_flight, "Reset clears capture and fill state")
+	preview.lens.set_enabled(false)
+	var after_reset := answered.size()
+	preview.lens.set_enabled(true)
+	for _i in range(10):
+		await process_frame
+	check(answered.size() == after_reset and not preview.demo.overlay.has_layer(&"b"), "Reset then lens cannot resurrect an old capture")
+	preview._on_capture(preview.main.last_capture)
+	check(preview.client.state == "idle", "Capture predating reset is rejected")
+
 
 	# H: settings carry into the next room; the lens always starts off.
 	preview.cycle_groups(1)

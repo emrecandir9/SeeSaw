@@ -250,6 +250,16 @@ func _run() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(folder.path_join("camera_probe.png"))
+
+	# Reserve capture before the first await: a fill and another trigger cannot steal it.
+	probe.lens_enabled = false
+	probe.last_groups_b = null
+	probe.probe() # deliberately not awaited; now suspended at frame_post_draw
+	check(probe._capturing, "Readback reserves the client immediately")
+	check(not await probe.probe(), "Second trigger during readback is rejected")
+	probe.toggle_lens()
+	check(probe.client.state == "idle" and probe._fill_after_flight, "Lens fill waits for reserved capture")
+	check(await _until(func() -> bool: return not probe._capturing and probe.client.state == "idle" and probe.last_groups_b != null), "Capture and lens finish without a refused probe")
 	print("CameraProbe checks (%s): %s" % [probe.source_name, "PASS" if errors == 0 else "FAIL (%d)" % errors])
 	probe.queue_free()
 	await process_frame

@@ -242,6 +242,7 @@ var _shown_input: Image        # the picture model A shows now: the lens fills B
 var _shown_groups: Variant = "auto"
 var _shown_labels_a: Image
 var _sent_groups: Variant = "auto"
+var _capturing := false # reserve the client before waiting for readback
 var _filling := false
 var _fill_after_flight := false
 var _backend_check: SeeSawBackendCheck
@@ -780,16 +781,25 @@ func _set_source_text(text: String) -> void:
 func probe() -> bool:
 	if help.is_open:
 		return false # reading help: the trigger does not probe
-	if not source_ready or client.state != "idle":
+	if not source_ready or _capturing or client.state != "idle":
 		if not source_ready:
 			hud.set_status("error", "Error: no camera image yet")
 		else:
 			client.note_ignored("busy")
 		return false
 	_problem = ""
+	_capturing = true
 	var captured := Time.get_ticks_usec() # the press: readback and resize count toward capture_to_submit_ms
 	await RenderingServer.frame_post_draw
+	if not is_inside_tree() or is_queued_for_deletion():
+		_capturing = false
+		return false
 	var image := _crop_viewport.get_texture().get_image()
+	_capturing = false
+	if image == null or image.is_empty():
+		_fill_after_flight = false
+		hud.set_status("error", "Error: no camera image yet")
+		return false
 	image.convert(Image.FORMAT_RGB8)
 	if image.get_size() != Vector2i(SIZE, SIZE):
 		image.resize(SIZE, SIZE, Image.INTERPOLATE_LANCZOS)
@@ -823,7 +833,7 @@ func requested_models() -> Array[String]:
 func fill_lens() -> bool:
 	if not lens_enabled:
 		return false
-	if client.state != "idle":
+	if _capturing or client.state != "idle":
 		_fill_after_flight = true
 		return false
 	if _shown_input == null or last_groups_b != null:
