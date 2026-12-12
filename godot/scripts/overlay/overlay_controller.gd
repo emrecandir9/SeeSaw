@@ -239,7 +239,7 @@ func disagreement_enabled() -> bool:
 
 
 ## How B's groups line up with A's: ready only when both slots hold a result of the same capture.
-## b_to_a[i] = the A group that B group i overlaps most (one-to-one, largest overlaps first);
+## b_to_a[i] = the A group that B group i overlaps most (optimal one-to-one overlap);
 ## agreement = share of the label map's pixels where B's matched group equals A's group (0..1).
 func alignment() -> Dictionary:
 	return _alignment.duplicate()
@@ -256,8 +256,8 @@ func _update_alignment() -> void:
 	_push_disagreement()
 
 
-## Matches B's groups to A's by pixel overlap of two label maps of the same capture. Greedy one-to-one:
-## the largest remaining overlap is paired first, so two B groups never take the same A color.
+## Matches B's groups to A's by pixel overlap of two label maps of the same capture. Maximum-weight one-to-one:
+## ties choose the lexicographically first mapping, including empty groups.
 static func align_groups(labels_a: Image, labels_b: Image) -> Dictionary:
 	var a := labels_a.get_data()
 	var b := labels_b.get_data()
@@ -265,28 +265,33 @@ static func align_groups(labels_a: Image, labels_b: Image) -> Dictionary:
 	overlap.resize(GROUPS * GROUPS) # [b * GROUPS + a]
 	for i in a.size():
 		overlap[b[i] * GROUPS + a[i]] += 1
-	var b_to_a := PackedInt32Array()
-	b_to_a.resize(GROUPS)
-	b_to_a.fill(-1)
-	var a_taken := PackedByteArray()
-	a_taken.resize(GROUPS)
-	var agreeing := 0
-	for _pair in GROUPS:
-		var best := -1
-		var best_b := 0
-		var best_a := 0
-		for gb in GROUPS:
-			if b_to_a[gb] != -1:
+	# Exact maximum-overlap assignment. 256 states instead of 8! permutations.
+	var scores := PackedInt32Array()
+	var choices := PackedInt32Array()
+	scores.resize(1 << GROUPS)
+	scores.fill(-1)
+	choices.resize(1 << GROUPS)
+	scores[0] = 0
+	for mask in range(1, 1 << GROUPS):
+		var count := 0
+		for bit in GROUPS:
+			if mask & (1 << bit):
+				count += 1
+		var gb := GROUPS - count
+		for ga in GROUPS:
+			if not (mask & (1 << ga)):
 				continue
-			for ga in GROUPS:
-				if a_taken[ga] == 0 and overlap[gb * GROUPS + ga] > best:
-					best = overlap[gb * GROUPS + ga]
-					best_b = gb
-					best_a = ga
-		b_to_a[best_b] = best_a
-		a_taken[best_a] = 1
-		agreeing += best
-	return {"b_to_a": b_to_a, "agreement": float(agreeing) / maxf(a.size(), 1.0)}
+			var score := overlap[gb * GROUPS + ga] + scores[mask ^ (1 << ga)]
+			if score > scores[mask]:
+				scores[mask] = score
+				choices[mask] = ga
+	var b_to_a := PackedInt32Array()
+	var remaining := (1 << GROUPS) - 1
+	for gb in GROUPS:
+		var ga := choices[remaining]
+		b_to_a.append(ga)
+		remaining ^= 1 << ga
+	return {"b_to_a": b_to_a, "agreement": float(scores[(1 << GROUPS) - 1]) / maxf(a.size(), 1.0)}
 
 
 func _push_disagreement() -> void:
@@ -411,7 +416,7 @@ func group_at_point(slot: StringName, point: Vector3, normal := Vector3.ZERO) ->
 	var tan_incidence := sqrt(1.0 - incidence * incidence) / incidence
 	if depth > captured + depth_bias + depth_slope_bias * texel * tan_incidence:
 		return -1
-	return int((layer.labels as Image).get_pixel(px, py).r * 255.0 + 0.5)
+	return displayed_group(layer.labels, uv)
 
 
 func _set_overlay_alpha(value: float) -> void:
@@ -448,3 +453,25 @@ func _full_attention() -> PackedFloat32Array:
 	all.resize(GROUPS)
 	all.fill(1.0)
 	return all
+
+
+## CPU counterpart of seesaw_groups.gdshaderinc: select the group actually painted.
+## Raw labels remain untouched for overlap statistics and temporal matching.
+static func displayed_group(labels: Image, uv: Vector2) -> int:
+	var size := labels.get_size()
+	var t := uv * Vector2(size) - Vector2(0.5, 0.5)
+	var base := Vector2i(floori(t.x), floori(t.y))
+	var f := t - Vector2(base)
+	var shares := PackedFloat64Array()
+	shares.resize(GROUPS)
+	for y in range(-2, 4):
+		for x in range(-2, 4):
+			var at := (base + Vector2i(x, y)).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+			var group := clampi(roundi(labels.get_pixelv(at).r * 255.0), 0, GROUPS - 1)
+			var d := Vector2(x, y) - f
+			shares[group] += exp(-d.length_squared() / (2.0 * 0.9 * 0.9))
+	var best := 0
+	for group in range(1, GROUPS):
+		if shares[group] > shares[best]:
+			best = group
+	return best

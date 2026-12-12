@@ -183,6 +183,11 @@ bool inside_lens(vec3 world, vec3 eye) {
 	return distance(eye + ray * t, lens_center) <= lens_radius;
 }
 
+// Shared view origin plus the current eye offset (zero for a mono camera).
+vec3 render_eye_world(mat4 view_to_world, vec3 eye_offset) {
+	return (view_to_world * vec4(eye_offset, 1.0)).xyz;
+}
+
 void fragment() {
 	if ((CAMERA_VISIBLE_LAYERS & OVERLAY_VISIBLE_BIT) == 0u) {
 		discard;
@@ -195,7 +200,9 @@ void fragment() {
 	// samples only the layers it shows (A outside the lens, B inside, both in the disagreement mode).
 	vec4 jac_a = texel_jacobian(v_world, cap_view_a, cap_proj_a, labels_a);
 	vec4 jac_b = texel_jacobian(v_world, cap_view_b, cap_proj_b, labels_b);
-	bool in_lens = lens_enabled && inside_lens(v_world, CAMERA_POSITION_WORLD);
+	// EYE_OFFSET is zero in mono; in multiview it is relative to the shared view.
+	vec3 eye_world = render_eye_world(INV_VIEW_MATRIX, EYE_OFFSET);
+	bool in_lens = lens_enabled && inside_lens(v_world, eye_world);
 	LayerSample sa = no_sample();
 	LayerSample sb = sa;
 	if (valid_a && (!in_lens || (disagreement_mode && valid_b))) {

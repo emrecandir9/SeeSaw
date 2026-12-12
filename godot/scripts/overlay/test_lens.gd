@@ -14,6 +14,7 @@ const POSE_A := Transform3D(Basis(), Vector3(0, 1.5, 0))
 const IPD := 0.065
 
 var errors := 0
+var _simulated_multiview := false
 var world: Node3D
 var overlay: SeeSawOverlay
 var provider: SeeSawCaptureDepth
@@ -72,6 +73,16 @@ func _run() -> void:
 
 	await _test_model_ids_and_atomic_pairs()
 	await _test_lens_per_eye()
+	# Exercise the production eye-origin helper with simulated multiview built-ins.
+	# Ordinary Camera3D views alone cannot catch a shared-midpoint regression.
+	var production: Shader = overlay.material().shader
+	var simulated := Shader.new()
+	simulated.code = production.code.replace("void fragment() {", "uniform mat4 test_head;\nuniform vec3 test_eye;\nvoid fragment() {").replace("render_eye_world(INV_VIEW_MATRIX, EYE_OFFSET)", "render_eye_world(test_head, test_eye)")
+	overlay.material().shader = simulated
+	_simulated_multiview = true
+	await _test_lens_per_eye()
+	_simulated_multiview = false
+	overlay.material().shader = production
 	await _test_lens_off_and_missing_b()
 	await _test_aim_both_slots()
 	await _test_disagreement_mode()
@@ -167,7 +178,7 @@ func _test_lens_per_eye() -> void:
 					var ok := _close(pixel, SeeSawOverlay.PALETTE[0], 0.03)
 					stats["a_ok" if ok else "a_bad"] += 1
 		print("%s: %s" % [name, stats])
-		check(stats["a_bad"] + stats["b_bad"] + stats["clean_bad"] <= 0.005 * (stats["a_ok"] + stats["b_ok"] + stats["clean_ok"]), "%s: pixels disagree with the lens oracle: %s" % [name, stats])
+		check(stats["a_bad"] + stats["b_bad"] + stats["clean_bad"] <= (0.0 if _simulated_multiview else 0.005) * (stats["a_ok"] + stats["b_ok"] + stats["clean_ok"]), "%s: pixels disagree with the lens oracle: %s" % [name, stats])
 		check(stats["a_ok"] > 1500, "%s: expected model A outside the lens, got %d" % [name, stats["a_ok"]])
 		if name != "stepped_aside":
 			check(stats["b_ok"] > 150, "%s: expected model B inside the lens, got %d" % [name, stats["b_ok"]])
@@ -338,6 +349,11 @@ func _capture_depth(camera: Camera3D, probe_id: String) -> Image:
 
 
 func _render(pose: Transform3D) -> Image:
+	if _simulated_multiview:
+		var offset := Vector3(-IPD * 0.5 if pose.origin.x < 0 else IPD * 0.5, 0, 0)
+		var shared_view := Transform3D(pose.basis, pose.origin - pose.basis * offset)
+		overlay.material().set_shader_parameter("test_head", Projection(shared_view))
+		overlay.material().set_shader_parameter("test_eye", offset)
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(224, 224)
 	viewport.msaa_3d = Viewport.MSAA_DISABLED
