@@ -64,12 +64,12 @@ class Session:
     # --- reading -----------------------------------------------------------------------------------------
     def read_folder(self, folder: Path) -> None:
         if (folder / "session.txt").exists():
-            self.header = [line for line in (folder / "session.txt").read_text().splitlines() if line.strip()]
+            self.header = [line for line in (folder / "session.txt").read_text(encoding="utf-8").splitlines() if line.strip()]
         for path in sorted(folder.glob("*.log")):
             if path.name.startswith("sidecar"):
-                self.read_sidecar(path.read_text(errors="replace"))
+                self.read_sidecar(path.read_text(encoding="utf-8", errors="replace"))
             else:
-                self.read_app(path.read_text(errors="replace"))
+                self.read_app(path.read_text(encoding="utf-8", errors="replace"))
 
     def read_app(self, text: str) -> None:
         for line in text.splitlines():
@@ -298,7 +298,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     text = summarize(args.folder)
     if args.output:
-        args.output.write_text(text)
+        args.output.write_text(text, encoding="utf-8")
     else:
         print(text, end="")
 
