@@ -1,0 +1,13 @@
+{
+  "started": "2026-12-11T16:27:44",
+  "host": "moneo",
+  "gpu": "NVIDIA RTX 4000 Ada Generation, 615.71.10",
+  "repo_commit": "e555b5b",
+  "repo_branch": "main",
+  "headset_model": "Quest 3S",
+  "headset_os": "14",
+  "app_version": "versionName=0.1.0",
+  "adb_reverse": "UsbFfs tcp:8765 tcp:8765",
+  "server_health": "{\"status\":\"ok\",\"mode\":\"real\",\"models\":[\"dino_vits16\",\"dinov2_vits14\"],\"device\":\"cuda\"}",
+  "note": "lens inferred from response_bytes > 1500"
+}
