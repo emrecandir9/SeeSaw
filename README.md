@@ -6,11 +6,12 @@ The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attent
 
 ## Status
 
-Updated 11 Dec 2026. The mandatory features run together in the headset; several acceptance rows still need their records, and the release is not tagged yet.
+Updated 15 Dec 2026. The mandatory features run together in the headset, and every acceptance row except A12 has headset evidence.
 
 - **Works on the Quest 3S** as a native app: a start menu with two modes, **Virtual room** (four rooms: test room, living room, street, saloon) and **Real world** (the Quest passthrough camera, groups shown on a window over the camera view). Both use the real models with FeatUp on a GPU machine reached over the USB cable or Wi-Fi.
-- **Measured on the headset (11 Dec):** about 41 ms server time for model A, 82 ms with the lens on (both models), 0.25–0.6 s from capture to result. Evidence: [the 11 Dec session](docs/evidence/headset-2026-12-11/quest-session-review.md).
-- **Still open before submission:** the G3 release assembly ([PR #31](https://github.com/emrecandir9/SeeSaw/pull/31)), a clean-checkout run by a teammate (A12), the remaining acceptance rows, the release tag, the video and the defense. Status per row: [acceptance record](docs/testing.md#acceptance-record).
+- **Latency on the headset** (Biswarup, CREMI machine, headset on USB): median 98.5 ms from trigger press to result with the lens off and 100.4 ms with it on; 12.6 and 16.6 ms on the server. That run had no FeatUp, which adds about 25–30 ms of server time per model. Evidence: [latency run](docs/evidence/headset-2026-12-11-moneo/README.md).
+- **Headset sessions:** [11 Dec](docs/evidence/headset-2026-12-11/quest-session-review.md) and [15 Dec, the presentation run](docs/evidence/headset-2026-12-15/README.md).
+- **Still open:** a clean-checkout run by a teammate (A12). Status per row: [acceptance record](docs/testing.md#acceptance-record).
 - **Out of scope:** painting the real room's surfaces (MR, stage 2); the real world uses a flat window instead. See [known limitations](docs/testing.md#known-limitations-so-far).
 
 ## Quick start
