@@ -30,7 +30,7 @@ The latency figures for this release are Biswarup's measurement on CREMI `moneo`
 - **A9:** the result card with groups, attention bars, backend, models and per-probe times is readable in the headset.
 - **CAM:** camera feed in Real world mode, upright, permission granted, groups on the camera window.
 
-Not covered: A2 (a delayed result after real movement), A10 (frame rate), A11 (disconnect and retry), A12, and the lens in both eyes for A8.
+Not in the recording: A2 (a delayed result after real movement), A6 (newly revealed surfaces), A10 (frame rate), A11 (disconnect and retry), A12, and the lens in both eyes for A8. A2, A6, A8 (both eyes), A10 and A11 were checked by hand on the headset after the recording and all worked (reported by Emre; no recording or log, no frame rate number). A12 is still open.
 
 ## Notes
 
