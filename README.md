@@ -1,70 +1,137 @@
-# See/Saw
+<h1 align="center">See/Saw</h1>
 
-A Meta Quest 3S VR proof of concept for probing Vision Transformer attention in a 3D scene. The user aims a controller and captures a view. A Python sidecar runs a frozen DINO v1 ViT-S/16 (model A) on the capture, groups the patch features into eight clusters, upsamples them with FeatUp, and returns the groups with their attention. The Godot client paints those groups back onto the scene geometry and colors them by attention. A world-space lens shows a second model's grouping of the same capture (model B, DINOv2 ViT-S/14), so the two models can be compared on the same surfaces.
+<p align="center">
+  Probing Vision Transformer attention inside a 3D scene, on a Meta Quest 3S.
+</p>
 
-The project reimplements *See/Saw: Embodied Probing of Vision Transformer Attention in Virtual Reality* (Xie and Lin, SIGGRAPH Posters 2026) for the Augmented and Virtual Reality course, University of Bordeaux. Everything is built from scratch in this repository.
+<p align="center">
+  <img src="docs/evidence/headset-2026-12-15/040s_street_groups.jpg" width="32%" alt="Street scene with DINO v1 feature groups painted on the walls, door and props">
+  <img src="docs/evidence/headset-2026-12-15/159s_living_room_wall_4_groups.jpg" width="32%" alt="Living room wall with four DINO v1 groups: the wall, the side wall, the TV and furniture, and the floor">
+  <img src="docs/evidence/headset-2026-12-15/187s_real_world_groups_paint60.jpg" width="32%" alt="Passthrough camera view of a lab desk with DINO v1 groups painted at 60 percent opacity over the monitors, wall and desk">
+</p>
+<p align="center">
+  <sub>Captured in the headset with DINO v1 groups. Left: street scene. Middle: living room wall with four groups: wall, side wall, TV and furniture, floor. Right: real world through the passthrough camera, painted at 60 % so the room stays visible.</sub>
+</p>
 
-## Status
+## Overview
 
-Updated 15 Dec 2026. The mandatory features run together in the headset, and every acceptance row except A12 has headset evidence.
+The user aims a controller and captures a view. A Python server runs a frozen ViT on the capture, groups its patch features into clusters, upsamples them with FeatUp, and returns each group with its attention. The Godot client paints the groups back onto the scene geometry, brighter where attention is higher. A world-space lens shows a second model's grouping of the same capture, so the two models can be compared on the same surfaces.
 
-- **Works on the Quest 3S** as a native app: a start menu with two modes, **Virtual room** (four rooms: test room, living room, street, saloon) and **Real world** (the Quest passthrough camera, groups shown on a window over the camera view). Both use the real models with FeatUp on a GPU machine reached over the USB cable or Wi-Fi.
-- **Latency on the headset** (Biswarup, CREMI machine, headset on USB): median 98.5 ms from trigger press to result with the lens off and 100.4 ms with it on; 12.6 and 16.6 ms on the server. That run had no FeatUp, which adds about 25–30 ms of server time per model. Evidence: [latency run](docs/evidence/headset-2026-12-11-moneo/README.md).
-- **Headset sessions:** [11 Dec](docs/evidence/headset-2026-12-11/quest-session-review.md) and [15 Dec, the presentation run](docs/evidence/headset-2026-12-15/README.md).
-- **Still open:** a clean-checkout run by a teammate (A12). Status per row: [acceptance record](docs/testing.md#acceptance-record).
-- **Out of scope:** painting the real room's surfaces (MR, stage 2); the real world uses a flat window instead. See [known limitations](docs/testing.md#known-limitations-so-far).
+- **Model A:** DINO v1 ViT-S/16, painted on the scene.
+- **Model B:** DINOv2 ViT-S/14, shown inside the lens, with an optional mode that shows only where the models disagree.
+- **Modes:** Virtual room (test room, living room, street, saloon) and Real world (Quest passthrough camera, groups shown on a window over the camera view).
 
-## Quick start
+This is a reimplementation of *See/Saw: Embodied Probing of Vision Transformer Attention in Virtual Reality* (Xie and Lin, SIGGRAPH Posters 2026), built from scratch for the Augmented and Virtual Reality course at the University of Bordeaux.
 
-1. **Backend** (GPU machine, Python 3.11): set up `sidecar/` as in [sidecar/README.md](sidecar/README.md), then `python server.py` from `sidecar/` (real models with FeatUp). For Godot work without the model stack, `python server.py --mock` answers with fixtures; mock output is never evidence.
-2. **Desktop** (no headset): open `godot/project.godot` in Godot 4.7.2 and press Play. The start menu opens; controls are in [docs/camera-probe.md](docs/camera-probe.md#every-time).
-3. **Quest 3S:** one-time Android setup and deployment in [docs/camera-probe.md](docs/camera-probe.md#one-time-setup). Build and install with Godot's Remote Deploy, or export an APK to `build/seesaw-quest.apk` (not in git) and run `tools/quest.sh install`, which also connects the headset to the backend over USB. `tools/quest.sh pull-logs` copies the app's logs.
-4. **Tests:** every suite and its command is in [docs/testing.md](docs/testing.md#running-every-test). The `/probe` contract is [docs/api.md](docs/api.md).
+## Latency
 
-Engine: **Godot 4.7.2-stable** (standard build).
+Quest 3S connected over USB to a GPU machine, with FeatUp on (warm medians):
 
-| Date | Milestone |
+| | Lens off (model A) | Lens on (models A and B) |
+| --- | --- | --- |
+| Trigger press to result | about 123 ms | about 155 ms |
+| Server time | about 37 ms | about 71 ms |
+
+These combine the [headset run](docs/evidence/headset-2026-12-11-moneo/README.md) (FeatUp off: 98.5 and 100.4 ms press to result, 12.6 and 16.6 ms on the server) with the FeatUp stage measured on the GPU server: 24.8 ms for DINO v1 and 29.8 ms for DINOv2 ([bench](docs/evidence/e3/jessica-bench-2026-12-03.md)).
+
+## Installation
+
+Requirements:
+
+- A machine with an NVIDIA GPU, CUDA and `nvcc` for the server (FeatUp compiles a CUDA kernel). Without a GPU the server runs with coarser labels or in mock mode.
+- Python 3.11
+- Godot 4.7.2-stable, standard build
+- For the headset: a Meta Quest 3S in developer mode, Android Studio (SDK Platform 36, Build-Tools 36.1.0, Platform-Tools, Command-line Tools) and a USB-C cable
+
+### 1. Server
+
+```bash
+git clone https://github.com/emrecandir9/SeeSaw.git
+cd SeeSaw/sidecar
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+Install the CUDA build of PyTorch for your CUDA version from [pytorch.org](https://pytorch.org), then:
+
+```bash
+pip install "setuptools<81" wheel
+pip install --no-build-isolation -r requirements-ml.txt
+pip install --no-deps --no-build-isolation -r requirements-featup.txt
+```
+
+`requirements-featup.txt` needs `nvcc` matching PyTorch's CUDA version. To work on the Godot client only, `pip install -r requirements.txt` is enough for mock mode.
+
+### 2. Godot client for the Quest
+
+1. In Godot, open **Editor → Editor Settings → Export → Android** and set *Java SDK Path* (Android Studio's `jbr` folder) and *Android SDK Path*.
+2. Install the export templates: **Editor → Manage Export Templates → Download and Install**.
+3. Open `godot/project.godot`, then **Project → Install Android Build Template**.
+4. Turn on developer mode for the headset in the Meta Horizon phone app, connect it by USB-C and accept *Allow USB debugging* in the headset.
+
+The OpenXR plugin and the *SeeSaw Quest* export preset are already in the repository. Details and troubleshooting: [docs/camera-probe.md](docs/camera-probe.md#one-time-setup).
+
+## Running
+
+Start the server from `sidecar/`. On first start it downloads the DINO v1 and DINOv2 weights (about 90 MB each) and the FeatUp checkpoints.
+
+```bash
+python server.py                       # real models with FeatUp
+python server.py --upsampler nearest   # real models without FeatUp (no CUDA)
+python server.py --mock                # fixture answers, no models
+```
+
+Check that it answers with `curl http://127.0.0.1:8765/health`.
+
+**On the Quest:** let the headset reach the server over the cable, then deploy from Godot with the **Remote Deploy** button (Android icon, top right), preset *SeeSaw Quest*. Allow the camera permission the first time.
+
+```bash
+tools/quest.sh connect
+```
+
+To install a prebuilt APK instead, export it to `build/seesaw-quest.apk` and run `tools/quest.sh install`, which also connects the headset and starts the app.
+
+**On the desktop** (no headset): open `godot/project.godot` and press Play.
+
+Controls for both are listed in [docs/camera-probe.md](docs/camera-probe.md#every-time). To run the server on a remote GPU machine or over Wi-Fi, see the same document.
+
+## Repository layout
+
+| Path | Contents |
 | --- | --- |
-| 1 Dec | Single-model end-to-end VR loop on the lab PC with measured latency; model B chosen (decided 2 Dec: A = DINO v1, B = DINOv2) |
-| 8 Dec | All mandatory features integrated and tested |
-| 9 Dec | Clean-checkout acceptance and release candidate |
-| 15 / 18 Dec | Defense / final submission |
+| `sidecar/` | Python server: models, clustering, FeatUp, `/probe` endpoint, tests |
+| `godot/` | Godot client: XR rig, scenes, shaders, lens, UI |
+| `tools/` | Quest install script, prop downloader, client test loops |
+| `docs/` | API contract, testing, implementation plan, headset evidence |
 
-## Plan
+## Documentation
 
-The full implementation plan is in [docs/plan/SeeSaw_Implementation_Plan_v2.pdf](docs/plan/SeeSaw_Implementation_Plan_v2.pdf). It covers scope, hardware, ownership, architecture, the `/probe` API contract, the model B options, the day-by-day schedule, the issue register and the acceptance matrix (A1 to A12).
+- [API contract](docs/api.md) for `/probe`
+- [Testing](docs/testing.md): how to run every suite, and the acceptance record
+- [Implementation plan](docs/plan/SeeSaw_Implementation_Plan_v2.pdf)
+- [Contributing](CONTRIBUTING.md)
 
 ## Team
 
 | Member | Area |
 | --- | --- |
-| Emre Candir ([@emrecandir9](https://github.com/emrecandir9)) | Python sidecar: models A and B, attention, K-means, FeatUp, matching, mock mode |
-| Gloria García Cuenco ([@gloriacuenco](https://github.com/gloriacuenco)) | XR, capture rig, project settings, networking, final assembly |
-| Biswarup Mukherjee ([@BiswarupMukherjee1](https://github.com/BiswarupMukherjee1)) | Demo scene, shaders, projection and overlay |
-| Yernur Polatbek ([@KurosJS](https://github.com/KurosJS)) | Comparison lens, latency HUD, optional MR, test documentation |
+| Emre Candir ([@emrecandir9](https://github.com/emrecandir9)) | Python server: models, attention, clustering, FeatUp, matching |
+| Gloria García Cuenco ([@gloriacuenco](https://github.com/gloriacuenco)) | XR, capture rig, networking, final assembly |
+| Biswarup Mukherjee ([@BiswarupMukherjee1](https://github.com/BiswarupMukherjee1)) | Scenes, shaders, projection and overlay |
+| Yernur Polatbek ([@KurosJS](https://github.com/KurosJS)) | Comparison lens, latency HUD, test documentation |
 
-Each Godot scene has exactly one editor. Ask the owner to change a scene you don't own.
+## Credits
 
-## Working on this repository
+| Component | Source | License |
+| --- | --- | --- |
+| See/Saw paper (Xie and Lin, SIGGRAPH Posters 2026) | Design reference, no code reused | Cited |
+| DINO ViT-S/16 (Caron et al., 2021) | [facebookresearch/dino](https://github.com/facebookresearch/dino) | Apache-2.0 |
+| DINOv2 ViT-S/14 (Oquab et al., 2023) | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2) | Apache-2.0 |
+| FeatUp JBU upsamplers (Fu et al., ICLR 2024) | [mhamilton723/FeatUp](https://github.com/mhamilton723/FeatUp) | MIT |
+| CLIP fork used by FeatUp | [mhamilton723/CLIP](https://github.com/mhamilton723/CLIP) | MIT |
+| timm (model B comparison only) | [huggingface/pytorch-image-models](https://github.com/huggingface/pytorch-image-models) | Apache-2.0 |
+| Godot Engine 4.7.2 | [godotengine.org](https://godotengine.org) | MIT |
+| Godot OpenXR Vendors plugin | [GodotVR/godot_openxr_vendors](https://github.com/GodotVR/godot_openxr_vendors) | MIT; vendor loaders Apache-2.0; Meta OpenXR SDK under its own license |
+| 55 furniture and street props | [Poly Haven](https://polyhaven.com/models), authors in [CREDITS.md](godot/assets/props/CREDITS.md) | CC0 1.0 |
 
-- `main` is the only shared branch. Keep it runnable.
-- Branch from `main` as `<name>/<issue>-<short-description>`, for example `emre/E1-sidecar-baseline`.
-- Open a pull request into `main`. CI must pass and one teammate must approve before it can merge.
-- Releases are tags on `main` named `vX.Y.Z` (for example `v0.1.0-rc1`).
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules.
-
-## Credits and licenses
-
-| What | Used for | Source | License |
-| --- | --- | --- | --- |
-| *See/Saw: Embodied Probing of Vision Transformer Attention in Virtual Reality*, Xie and Lin, SIGGRAPH Posters 2026 | The design this project reimplements | Paper | Cited, no code reused |
-| DINO ViT-S/16 (Caron et al., 2021) | Model A, code and pretrained weights | [facebookresearch/dino](https://github.com/facebookresearch/dino), loaded with `torch.hub` at a pinned commit | Apache-2.0 |
-| DINOv2 ViT-S/14 (Oquab et al., 2023) | Model B, code and pretrained weights | [facebookresearch/dinov2](https://github.com/facebookresearch/dinov2), loaded with `torch.hub` at a pinned commit | Apache-2.0 |
-| FeatUp JBU upsamplers (Fu et al., ICLR 2024) | Pixel labels for both models; pretrained `dino16` and `dinov2` JBU checkpoints, SHA-256 pinned | [mhamilton723/FeatUp](https://github.com/mhamilton723/FeatUp) | MIT |
-| CLIP (fork used by FeatUp) | Model B comparison script only | [mhamilton723/CLIP](https://github.com/mhamilton723/CLIP) | MIT |
-| timm | Supervised ViT candidate in the model B comparison | [huggingface/pytorch-image-models](https://github.com/huggingface/pytorch-image-models) | Apache-2.0 |
-| PyTorch, torchvision, scikit-learn, FastAPI and the other Python packages | Sidecar | [sidecar/requirements*.txt](sidecar) | Their own open-source licenses |
-| Godot Engine 4.7.2 | Client | [godotengine.org](https://godotengine.org) | MIT |
-| Godot OpenXR Vendors plugin | Quest build | [GodotVR/godot_openxr_vendors](https://github.com/GodotVR/godot_openxr_vendors), in `godot/addons/godotopenxrvendors/` | MIT; vendor loaders under Apache-2.0, and the Meta OpenXR SDK under its own license (`meta/LICENSE-SDK`) |
-| 55 furniture and street props | Living room, street and saloon scenes | [Poly Haven](https://polyhaven.com/models), downloaded by `tools/fetch_props.py`; authors in [godot/assets/props/CREDITS.md](godot/assets/props/CREDITS.md) | CC0 1.0 |
+Other Python dependencies are listed in [sidecar/requirements*.txt](sidecar) under their own licenses.

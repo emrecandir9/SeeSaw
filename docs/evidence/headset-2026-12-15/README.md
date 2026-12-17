@@ -40,5 +40,5 @@ Not in the recording: A2 (a delayed result after real movement), A6 (newly revea
 ## Files
 
 - `040s_street_groups.jpg`, `095s_street_lens_disagreement.jpg`
-- `135s_living_room_groups.jpg`, `170s_living_room_lens_disagreement.jpg`
-- `215s_real_world_groups.jpg`, `245s_real_world_lens.jpg`
+- `135s_living_room_groups.jpg`, `159s_living_room_wall_4_groups.jpg`, `170s_living_room_lens_disagreement.jpg`
+- `187s_real_world_groups_paint60.jpg` (paint at 60 %), `215s_real_world_groups.jpg`, `245s_real_world_lens.jpg`
